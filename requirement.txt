@@ -1,0 +1,4 @@
+System Requirement:
+- Flask
+- mysql-connector-python
+- python-dotenv
