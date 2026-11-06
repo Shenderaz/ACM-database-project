@@ -85,21 +85,39 @@ body {
 }
  
 /* ---------- Login card ---------- */
-.login-wrapper {
-  display: flex;
-  justify-content: center;
-  padding: 60px 24px;
-}
- 
-.login-card {
+/* include email in the input rules */
+input[type="text"],
+input[type="email"],
+input[type="password"] { \
   width: 100%;
-  max-width: 440px;
-  background: var(--card-bg);
+  height: 50px;
+  padding: 0 18px;
+  font-family: inherit;
+  font-size: 17px;
+  color: var(--text);
+  background: #fff;
   border: 2px solid var(--border);
-  border-top: 8px solid var(--green-dark);
-  border-radius: 10px;
-  padding: 36px 36px 28px;
-  box-shadow: 0 2px 8px rgba(45, 80, 22, 0.08);
+  border-radius: 6px;
+}
+
+
+
+/* hide the empty error box */
+.error-message:empty { display: none; }
+
+/* keyboard focus for the button and links */
+.btn:focus-visible,
+.link:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* darker placeholder (the old one was about 3:1 on white) */
+input::placeholder { color: #767064; }
+
+/* small screens */
+@media (max-width: 400px) {
+  main { padding: 28px 20px; }
 }
  
 .login-title {
@@ -107,11 +125,6 @@ body {
   font-family: var(--font-heading);
   font-size: 32px;
   color: var(--text);
-}
- 
-.login-subtitle {
-  margin: 0 0 28px;
-  color: var(--text-muted);
 }
  
 /* ---------- Form ---------- */
@@ -144,7 +157,7 @@ input[type="password"] {
  
 input::placeholder { color: #9a9486; }
  
-input[type="text"]:focus,
+input[type="email"]:focus,
 input[type="password"]:focus {
   outline: none;
   border-color: var(--green-dark);
