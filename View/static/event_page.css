@@ -1,0 +1,447 @@
+
+/* ---------- Theme ---------- */
+:root {
+  --green: #2d5016;
+  --green-dark: #274512;
+  --gold: #e0a82e;
+  --cream: #f5f0e8;
+  --white: #fff;
+  --brown: #8a6a2f;
+  --ink: #1c1c1c;
+  --line: #e6dfd2;
+
+  --blue-bg: #cfe1f5;
+  --blue-ink: #2f5b8f;
+
+  --serif: "Playfair Display", Georgia, serif;
+  --sans: "Outfit", system-ui, sans-serif;
+}
+
+/* ---------- Global ---------- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--sans);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* ---------- Header ---------- */
+.header {
+  background: var(--green);
+  color: var(--white);
+  border-bottom: 3px solid var(--gold);
+  padding: 26px 38px 0;
+}
+
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+/* ---------- Brand ---------- */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.logo {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--green);
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+
+.brand h1 {
+  font-family: var(--serif);
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.brand p {
+  margin-top: 6px;
+  color: #9cc069;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ---------- User Profile ---------- */
+.user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #3b6fd4;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.user strong {
+  display: block;
+  font-size: 15px;
+}
+
+.user small {
+  color: #9cc069;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ---------- Navigation Tabs ---------- */
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-top: 22px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 22px;
+  color: #e8f0dc;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 8px 8px 0 0;
+}
+
+.tab:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.tab.active {
+  background: var(--cream);
+  color: var(--green);
+}
+
+.tab.admin {
+  color: var(--gold);
+}
+
+/* ---------- Main Layout ---------- */
+main {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 40px 38px 80px;
+}
+
+/* ---------- Statistics ---------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 20px;
+}
+
+.stat {
+  min-height: 186px;
+  padding: 28px 30px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.stat .icon {
+  display: block;
+  height: 34px;
+  font-size: 28px;
+  line-height: 1;
+}
+
+/* ---------- Statistic Icon Colors ---------- */
+.i-purple {
+  color: #7b6fc9;
+}
+
+.i-gold {
+  color: #e0a82e;
+}
+
+.i-green {
+  color: #2f9e6b;
+}
+
+.i-indigo {
+  color: #5a3d9a;
+}
+
+.i-brown {
+  color: var(--brown);
+}
+
+/* ---------- Statistic Content ---------- */
+.stat .num {
+  margin-top: 8px;
+  color: var(--green);
+  font-family: var(--serif);
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.stat .label {
+  margin-top: 8px;
+  color: var(--brown);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+/* ---------- Section Header ---------- */
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 54px 0 24px;
+}
+
+.section-head h2 {
+  font-family: var(--serif);
+  font-size: 32px;
+}
+
+.section-head p {
+  margin-top: 8px;
+  color: var(--brown);
+  font-size: 16px;
+}
+
+/* ---------- Buttons ---------- */
+.actions {
+  display: flex;
+  gap: 14px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 26px;
+  border: 2px solid var(--green);
+  border-radius: 6px;
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--green);
+}
+
+.btn-outline:hover {
+  background: rgba(45, 80, 22, 0.07);
+}
+
+.btn-solid {
+  background: var(--green);
+  color: var(--white);
+}
+
+.btn-solid:hover {
+  background: var(--green-dark);
+}
+
+/* ---------- Filters ---------- */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+
+.filters input,
+.filters select {
+  height: 48px;
+  padding: 0 16px;
+  background: var(--white);
+  color: var(--ink);
+  border: 1px solid #d9d2c4;
+  border-radius: 6px;
+  font-family: var(--sans);
+  font-size: 16px;
+}
+
+.filters input {
+  width: 312px;
+}
+
+.filters select {
+  padding-right: 10px;
+}
+
+/* ---------- Event Grid ---------- */
+.events {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 26px;
+}
+
+/* ---------- Event Cards ---------- */
+.card {
+  padding: 24px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--brown);
+  border-radius: 8px;
+}
+
+/* ---------- Event Card Types ---------- */
+.card.t-winter {
+  border-top-color: #7a5a2a;
+}
+
+.card.t-friends {
+  border-top-color: #c4512f;
+}
+
+.card.t-market {
+  border-top-color: var(--green);
+}
+
+/* ---------- Event Card Header ---------- */
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.card h3 {
+  margin: 20px 0 18px;
+  font-family: var(--serif);
+  font-size: 20px;
+}
+
+/* ---------- Event Tags ---------- */
+.tag {
+  padding: 7px 12px;
+  background: #ebe6dc;
+  color: #5c4a2a;
+  border-radius: 4px;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.t-friends .tag {
+  background: #f8e3dc;
+  color: #c4512f;
+}
+
+.t-market .tag {
+  background: #e2ecd9;
+  color: var(--green);
+}
+
+/* ---------- Event Status ---------- */
+.status {
+  padding: 7px 12px;
+  background: var(--blue-bg);
+  color: var(--blue-ink);
+  border-radius: 4px;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.status.completed {
+  background: #dcebd2;
+  color: var(--green);
+}
+
+.status.cancelled {
+  background: #f3d9d9;
+  color: #9a2f2f;
+}
+
+/* ---------- Event Metadata ---------- */
+.meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 20px;
+}
+
+.meta dt {
+  color: var(--brown);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.meta dd {
+  margin-top: 6px;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.meta .full {
+  grid-column: 1 / -1;
+}
+
+/* ---------- Empty State ---------- */
+.empty {
+  grid-column: 1 / -1;
+  padding: 48px 0;
+  color: var(--brown);
+  text-align: center;
+}
+
+/* ---------- Responsive Design ---------- */
+@media (max-width: 700px) {
+  .header,
+  main {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .tabs {
+    overflow-x: auto;
+  }
+
+  .filters input {
+    width: 100%;
+  }
+}
