@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, render_template
 from Controller.routes.event_routes import event_bp
 
 
@@ -13,6 +13,11 @@ def create_app():
         event_bp,
         url_prefix="/events"
     )
+
+    # Default homepage: Login
+    @app.get("/")
+    def home():
+        return render_template("Login.html")
 
     return app
 

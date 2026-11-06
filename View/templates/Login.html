@@ -2,6 +2,7 @@
 <link rel="stylesheet" href="styles.css">
 <html lang="en">
 <head>
+  <link rel="stylesheet" href="{{ url_for('static', filename='Styles.css') }}">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login</title>
@@ -21,7 +22,10 @@
         <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
       </div>
 
-      <button type="submit">Log In</button>
+      <!--Remove this when login functionality is implemented-->
+      <a href="{{ url_for('events.index') }}" class="login-btn">Login</a>
+      <!--Add this back when login functionality is implemented-->
+      <!-- <button type="submit">Log In</button> -->
  
       <p id="error-message" role="alert"></p>
     </form>
