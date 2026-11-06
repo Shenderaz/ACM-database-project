@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from datetime import date
-from database import get_connection
+from Database.database import get_connection
 
 @dataclass
 class Event:
@@ -12,7 +12,7 @@ class Event:
     def save(self):
         conn = get_connection()
         cursor = conn.cursor()
-        # Insert the event into the database
+
         try:
             cursor.execute("""
                 INSERT INTO events
@@ -36,12 +36,75 @@ class Event:
             conn.close()
 
     @staticmethod
-    def get_all():
+    def get_all(type_id=None, status=None, search="", sort="newest"):
         conn = get_connection()
         cursor = conn.cursor(dictionary=True)
 
         try:
-            cursor.execute("SELECT * FROM events")
+            query = """
+                SELECT
+                    e.id,
+                    e.type_id,
+                    e.location,
+                    e.event_date AS date,
+                    e.status,
+                    e.status AS statusSlug,
+                    e.attendance,
+                    e.volunteers,
+                    e.volunteer_hours AS volunteerHours,
+                    e.impact,
+                    t.name AS typeName,
+                    t.slug AS typeSlug
+                FROM events e
+                JOIN event_types t
+                    ON e.type_id = t.id
+                WHERE 1 = 1
+            """
+
+            params = []
+
+            if type_id:
+                query += " AND e.type_id = %s"
+                params.append(type_id)
+
+            if status:
+                query += " AND e.status = %s"
+                params.append(status)
+
+            if search:
+                query += """
+                    AND (
+                        e.location LIKE %s
+                        OR e.impact LIKE %s
+                        OR t.name LIKE %s
+                    )
+                """
+                pattern = f"%{search}%"
+                params.extend([pattern, pattern, pattern])
+
+            if sort == "oldest":
+                query += " ORDER BY e.event_date ASC, e.id ASC"
+            else:
+                query += " ORDER BY e.event_date DESC, e.id DESC"
+
+            cursor.execute(query, tuple(params))
+            return cursor.fetchall()
+
+        finally:
+            cursor.close()
+            conn.close()
+
+    @staticmethod
+    def get_types():
+        conn = get_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        try:
+            cursor.execute("""
+                SELECT id, name, slug
+                FROM event_types
+                ORDER BY name
+            """)
             return cursor.fetchall()
 
         finally:

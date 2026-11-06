@@ -1,3 +1,7 @@
+-- Remove when all sql files are finished. Use schema.sql instead.
+CREATE DATABASE IF NOT EXISTS acm_database;
+USE acm_database;
+
 
 CREATE TABLE event_types (
   id   INT AUTO_INCREMENT PRIMARY KEY,

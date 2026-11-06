@@ -1,24 +1,24 @@
 from flask import Flask
+from Controller.routes.event_routes import event_bp
 
-from routes.event_routes import event_bp
-from routes.event_type_routes import event_type_bp
 
 def create_app():
-    app = Flask(__name__)
-
-    app.register_blueprint(
-        event_bp,
-        url_prefix="/api/events"
+    app = Flask(
+        __name__,
+        template_folder="View/templates",
+        static_folder="View/static"
     )
 
     app.register_blueprint(
-        event_type_bp,
-        url_prefix="/api/event-types"
+        event_bp,
+        url_prefix="/events"
     )
 
     return app
 
+
 app = create_app()
+
 
 if __name__ == "__main__":
     app.run(debug=True)
