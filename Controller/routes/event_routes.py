@@ -1,11 +1,37 @@
-
 from flask import Blueprint, render_template, request, abort, redirect, url_for
 from datetime import date
 from Model.event_model import Event
 
 event_bp = Blueprint("events", __name__)
 
+# Shared header info for every events page
+ORG = {
+    "shortName": "ACM",
+    "name": "ACM"
+}
 
+# Temporary user information until login is finished
+TEMP_USER = {
+    "initials": "JD",
+    "fullName": "Example User",
+    "username": "example",
+    "role": "User",
+    "isAdmin": False
+}
+
+
+def page(template, **context):
+    """Render an events template with the shared header info."""
+    return render_template(
+        template,
+        org=ORG,
+        user=TEMP_USER,
+        activeTab="events",
+        **context
+    )
+
+
+# List all events
 @event_bp.get("/")
 def index():
     selected_type = request.args.get("type")
@@ -19,22 +45,6 @@ def index():
         search=search,
         sort=sort
     )
-
-    event_types = Event.get_types()
-
-    org = {
-        "shortName": "ACM",
-        "name": "ACM"
-    }
-
-    # Temporary user information
-    user = {
-        "initials": "JD",
-        "fullName": "Example User",
-        "username": "example",
-        "role": "User",
-        "isAdmin": False
-    }
 
     # Temporary statistics until other models are ready
     stats = {
@@ -52,21 +62,30 @@ def index():
         {"id": "cancelled", "name": "Cancelled"}
     ]
 
-    return render_template(
+    return page(
         "event_page.html",
-        org=org,
-        user=user,
         stats=stats,
         events=events,
-        eventTypes=event_types,
+        eventTypes=Event.get_types(),
         statuses=statuses,
+        maxEvents=len(events),
         filters={
             "type": selected_type,
             "status": selected_status,
             "q": search,
             "sort": sort
-        },
-        activeTab="events"
+        }
+    )
+
+
+# Display the form for creating an event
+@event_bp.get("/new")
+def new():
+    return page(
+        "event_form.html",
+        eventTypes=Event.get_types(),
+        error=None,
+        form={}
     )
 
 
@@ -78,21 +97,7 @@ def detail(event_id):
     if event is None:
         abort(404)
 
-    return render_template(
-        "event_detail.html",
-        event=event
-    )
-
-
-# Display the form for creating an event
-@event_bp.get("/new")
-def new():
-    event_types = Event.get_types()
-
-    return render_template(
-        "event_form.html",
-        eventTypes=event_types
-    )
+    return page("event_detail.html", event=event)
 
 
 # Create a new event
@@ -105,16 +110,18 @@ def create():
     location = (data.get("location") or "").strip()
     event_date = data.get("event_date")
 
-    if not type_id or not location or not event_date:
-        error = "Please fill in the event type, location, and date."
+    def form_error(message):
         if request.is_json:
-            return {"error": error}, 400
-        return render_template(
+            return {"error": message}, 400
+        return page(
             "event_form.html",
             eventTypes=Event.get_types(),
-            error=error,
+            error=message,
             form=data
         ), 400
+
+    if not type_id or not location or not event_date:
+        return form_error("Please fill in the event type, location, and date.")
 
     try:
         event = Event(
@@ -124,15 +131,7 @@ def create():
         )
         event.save()
     except ValueError:
-        error = "The event type or date is not valid."
-        if request.is_json:
-            return {"error": error}, 400
-        return render_template(
-            "event_form.html",
-            eventTypes=Event.get_types(),
-            error=error,
-            form=data
-        ), 400
+        return form_error("The event type or date is not valid.")
 
     if request.is_json:
         return {"message": "Event created", "id": event.id}, 201

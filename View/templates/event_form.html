@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>New Event · {{ org.shortName }}</title>
+
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='event_page.css') }}">
+
+    <style>
+      .event-form { max-width: 560px; }
+      .event-form .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+      .event-form label { font-weight: 600; }
+      .event-form input,
+      .event-form select { padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; font: inherit; }
+      .form-error { color: #b42318; background: #fef3f2; border: 1px solid #fecdca;
+                    padding: 10px 12px; border-radius: 8px; margin-bottom: 16px; }
+    </style>
+</head>
+
+<body>
+
+  <!-- ---------- Header ---------- -->
+  <header class="header">
+    <div class="header-top">
+      <div class="brand">
+        <div class="logo"><i class="bi bi-flower1" aria-hidden="true"></i></div>
+        <div>
+          <h1>{{ org.shortName }} Dashboard</h1>
+          <p>{{ org.name }}</p>
+        </div>
+      </div>
+      <div class="user">
+        <div class="avatar">{{ user.initials }}</div>
+        <div>
+          <strong>{{ user.fullName }}</strong>
+          <small>{{ user.username }} · {{ user.role }}</small>
+        </div>
+      </div>
+    </div>
+
+    <nav class="tabs" aria-label="Main">
+      {% for tab in ['events', 'volunteers', 'donors', 'attendees', 'inventory', 'statistics'] %}
+        <a class="tab {% if activeTab == tab %}active{% endif %}" href="/{{ tab }}"
+           {% if activeTab == tab %}aria-current="page"{% endif %}>{{ tab | capitalize }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+
+  <!-- ---------- Main Content ---------- -->
+  <main>
+    <div class="section-head">
+      <div>
+        <h2>New Event</h2>
+        <p>Add a community event to the calendar.</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-outline" href="/events/">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+          Back to Events
+        </a>
+      </div>
+    </div>
+
+    <article class="card event-form">
+
+      {% if error %}
+        <p class="form-error" role="alert">{{ error }}</p>
+      {% endif %}
+
+      <form method="post" action="/events/">
+
+        <div class="field">
+          <label for="type_id">Event type</label>
+          <select id="type_id" name="type_id" required>
+            <option value="">Choose a type</option>
+            {% for type in eventTypes %}
+              <option value="{{ type.id }}"
+                {% if form.type_id | string == type.id | string %}selected{% endif %}>
+                {{ type.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="location">Location</label>
+          <input id="location" name="location" type="text" required
+                 placeholder="e.g. Berea Community Center"
+                 value="{{ form.location | default('', true) }}">
+        </div>
+
+        <div class="field">
+          <label for="event_date">Date</label>
+          <input id="event_date" name="event_date" type="date" required
+                 value="{{ form.event_date | default('', true) }}">
+        </div>
+
+        <button class="btn btn-solid" type="submit">
+          <i class="bi bi-check-lg" aria-hidden="true"></i>
+          Create Event
+        </button>
+
+      </form>
+    </article>
+  </main>
+
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ event.location }} · {{ org.shortName }}</title>
+
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='event_page.css') }}">
+</head>
+
+<body>
+
+  <!-- ---------- Header ---------- -->
+  <header class="header">
+    <div class="header-top">
+      <div class="brand">
+        <div class="logo"><i class="bi bi-flower1" aria-hidden="true"></i></div>
+        <div>
+          <h1>{{ org.shortName }} Dashboard</h1>
+          <p>{{ org.name }}</p>
+        </div>
+      </div>
+      <div class="user">
+        <div class="avatar">{{ user.initials }}</div>
+        <div>
+          <strong>{{ user.fullName }}</strong>
+          <small>{{ user.username }} · {{ user.role }}</small>
+        </div>
+      </div>
+    </div>
+
+    <nav class="tabs" aria-label="Main">
+      {% for tab in ['events', 'volunteers', 'donors', 'attendees', 'inventory', 'statistics'] %}
+        <a class="tab {% if activeTab == tab %}active{% endif %}" href="/{{ tab }}"
+           {% if activeTab == tab %}aria-current="page"{% endif %}>{{ tab | capitalize }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+
+  <!-- ---------- Main Content ---------- -->
+  <main>
+    <div class="section-head">
+      <div>
+        <h2>{{ event.location }}</h2>
+        <p>{{ event.typeName }} · {{ event.date.strftime('%B %d, %Y') }}</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-outline" href="/events/">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+          Back to Events
+        </a>
+      </div>
+    </div>
+
+    <article class="card">
+      <div class="card-top">
+        <span class="tag">{{ event.typeName }}</span>
+        {% if event.status %}
+          <span class="status {{ event.status }}">{{ event.status }}</span>
+        {% endif %}
+      </div>
+
+      <dl class="meta">
+        <div>
+          <dt>Date</dt>
+          <dd>{{ event.date.strftime('%b %d, %Y') }}</dd>
+        </div>
+        <div>
+          <dt>Attendance</dt>
+          <dd>{{ event.attendance if event.attendance is not none else '—' }}</dd>
+        </div>
+        <div>
+          <dt>Volunteers</dt>
+          <dd>{{ event.volunteers if event.volunteers is not none else '—' }}</dd>
+        </div>
+        <div>
+          <dt>Vol. Hours</dt>
+          <dd>{{ event.volunteerHours if event.volunteerHours is not none else 0 }}h</dd>
+        </div>
+        <div class="full">
+          <dt>Impact</dt>
+          <dd>{{ event.impact or '—' }}</dd>
+        </div>
+      </dl>
+    </article>
+  </main>
+
+</body>
+</html>
