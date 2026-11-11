@@ -110,3 +110,32 @@ class Event:
         finally:
             cursor.close()
             conn.close()
+
+    @staticmethod
+    def get_by_id(event_id):
+        conn = get_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        try:
+            cursor.execute("""
+                SELECT
+                    e.id,
+                    e.type_id,
+                    e.location,
+                    e.event_date AS date,
+                    e.status,
+                    e.attendance,
+                    e.volunteers,
+                    e.volunteer_hours AS volunteerHours,
+                    e.impact,
+                    t.name AS typeName
+                FROM events e
+                JOIN event_types t
+                    ON e.type_id = t.id
+                WHERE e.id = %s
+            """, (event_id,))
+            return cursor.fetchone()
+
+        finally:
+            cursor.close()
+            conn.close()
