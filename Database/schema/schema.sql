@@ -51,3 +51,17 @@ CREATE TABLE IF NOT EXISTS donors (
 
 );
 
+-- volunteers table --
+CREATE TABLE IF NOT EXISTS volunteers (
+  id                  INT AUTO_INCREMENT PRIMARY KEY,
+  name                VARCHAR(150) NOT NULL,
+  email               VARCHAR(255) NULL,
+  phone               VARCHAR(20)  NULL,
+  preferred_contact   ENUM('email','phone') NOT NULL,
+  age                 INT NULL,
+  gender              VARCHAR(20) NULL,
+  event_preferences   TEXT NULL,
+  hours_contributed    INT NOT NULL DEFAULT 0,
+  events_participated  INT NOT NULL DEFAULT 0,
+  status              ENUM('new','active','inactive') NOT NULL DEFAULT 'new'
+);
