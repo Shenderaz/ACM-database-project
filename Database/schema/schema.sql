@@ -35,3 +35,19 @@ CREATE TABLE IF NOT EXISTS events (
   FOREIGN KEY (type_id) REFERENCES event_types(id)
 );
 
+
+-- Donors table
+CREATE TABLE IF NOT EXISTS donors (
+  id                  INT AUTO_INCREMENT PRIMARY KEY,
+  name                VARCHAR(150) NOT NULL,
+  email               VARCHAR(255) NULL,
+  phone               VARCHAR(20)  NULL,
+  preferred_contact   ENUM('email','phone') NOT NULL,
+  amount_donated      INT NOT NULL DEFAULT 0,
+  last_donation_date  DATE NULL,
+  grant_awarded       INT NOT NULL DEFAULT 0,
+  resources_donated   TEXT NULL,
+  status              ENUM('new','active','lapsed') NOT NULL DEFAULT 'new',
+
+);
+
