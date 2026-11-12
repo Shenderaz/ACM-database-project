@@ -65,3 +65,16 @@ CREATE TABLE IF NOT EXISTS volunteers (
   events_participated  INT NOT NULL DEFAULT 0,
   status              ENUM('new','active','inactive') NOT NULL DEFAULT 'new'
 );
+
+-- Attendees Table --
+CREATE TABLE IF NOT EXISTS attendees (
+  id                  INT AUTO_INCREMENT PRIMARY KEY,
+  personal_identifier  VARCHAR(150) NOT NULL,
+  email               VARCHAR(255) NULL,
+  phone               VARCHAR(20)  NULL,
+  preferred_contact   ENUM('email','phone') NOT NULL,
+  age                 INT NULL,
+  gender              VARCHAR(20) NULL,
+  entry_type          ENUM('Staff Entry', 'Survey') NOT NULL
+);
+
