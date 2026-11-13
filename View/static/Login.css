@@ -1,0 +1,118 @@
+/* ---------- Theme ---------- */
+:root {
+  --green-dark: #2d5016;
+  --green-darker: #244010;
+  --gold: #d4a53a;
+  --cream: #7045ab;
+  --border: #e3dccd;
+  --text: #1f2a14;
+  --text-muted: #8a6d2f;
+  --danger: #b8431f;
+ 
+  --font-heading: "Fraunces", Georgia, serif;
+  --font-body: "Outfit", system-ui, sans-serif;
+}
+ 
+* { box-sizing: border-box; }
+ 
+/* ---------- Page ---------- */
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  background: var(--cream);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+   background-image: url('../static/Pictures/ACM.png');
+}
+ 
+/* ---------- Login box ---------- */
+main {
+  width: 100%;
+  max-width: 440px;
+  padding: 36px;
+  background: #fff;
+  border: 2px solid var(--border);
+  border-top: 8px solid var(--green-dark);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(45, 80, 22, 0.08);
+}
+ 
+.login-title {
+  margin: 0 0 28px;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 34px;
+  color: var(--text);
+}
+ 
+/* ---------- Form ---------- */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+ 
+label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+ 
+input[type="email"],
+input[type="password"] {
+  height: 50px;
+  padding: 0 18px;
+  font-family: inherit;
+  font-size: 17px;
+  color: var(--text);
+  background: #fff;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+}
+ 
+input::placeholder { color: #9a9486; }
+ 
+input[type="email"]:focus,
+input[type="password"]:focus {
+  outline: none;
+  border-color: var(--green-dark);
+  box-shadow: 0 0 0 3px rgba(45, 80, 22, 0.15);
+}
+ 
+button[type="submit"] {
+  width: 100%;
+  height: 50px;
+  margin-top: 4px;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--green-dark);
+  border: 2px solid var(--green-dark);
+  border-radius: 4px;
+  cursor: pointer;
+}
+ 
+button[type="submit"]:hover { background: var(--green-darker); }
+ 
+/* Hidden while empty; shows once JS puts text in it */
+#error-message {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  font-size: 15px;
+  color: var(--danger);
+  background: #fbeee9;
+  border: 1px solid #efc9bb;
+  border-radius: 6px;
+}
+ 
+#error-message:empty { display: none; }
+ 
