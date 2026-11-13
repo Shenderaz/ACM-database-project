@@ -1,17 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="stylesheet" href="{{ url_for('static', filename='Styles.css') }}">
+  <link rel="stylesheet" href="../static/Login.css">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main>
+  <main class="login-container">
     <h1 class="login-title">Log In</h1>
 
     <form id="login-form" action="#" method="post">
@@ -24,11 +23,8 @@
         <label for="password">Password</label>
         <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
       </div>
-
-      <!--Remove this when login functionality is implemented-->
-      <a href="{{ url_for('events.index') }}" class="login-btn">Login</a>
-      <!--Add this back when login functionality is implemented-->
-      <!-- <button type="submit">Log In</button> -->
+      <a href="event_page.html" class="btn btn-primary">Log In</a>
+      
  
       <p id="error-message" role="alert"></p>
     </form>
