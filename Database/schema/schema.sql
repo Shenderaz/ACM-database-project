@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS donors (
   last_donation_date  DATE NULL,
   grant_awarded       INT NOT NULL DEFAULT 0,
   resources_donated   TEXT NULL,
-  status              ENUM('new','active','lapsed') NOT NULL DEFAULT 'new',
+  status              ENUM('new','active','lapsed') NOT NULL DEFAULT 'new'
 
 );
 
