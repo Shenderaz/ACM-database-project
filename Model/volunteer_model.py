@@ -11,7 +11,7 @@ TABLE_FIELDS = [
 @dataclass
 class Volunteer:
     name: str
-    preferred_contact: str              # 'email' | 'phone'
+    preferred_contact: str              
     email: str | None = None
     phone: str | None = None
     age: int | None = None
@@ -19,7 +19,7 @@ class Volunteer:
     event_preferences: str | None = None
     hours_contributed: int = 0
     events_participated: int = 0
-    status: str = "new"                 # 'new' | 'active' | 'inactive'
+    status: str = "new"
     id: int | None = None
 
     def save(self):

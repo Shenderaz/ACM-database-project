@@ -12,14 +12,14 @@ TABLE_FIELDS = [
 @dataclass
 class Donor:
     name: str
-    preferred_contact: str              # 'email' | 'phone'
+    preferred_contact: str              
     email: str | None = None
     phone: str | None = None
     amount_donated: int = 0
     last_donation_date: date | None = None
     grant_awarded: int = 0
     resources_donated: str | None = None
-    status: str = "new"                 # 'new' | 'active' | 'lapsed'
+    status: str = "new"
     id: int | None = None
 
     def save(self):
