@@ -1,8 +1,8 @@
 
 /* ---------- Theme ---------- */
 :root {
-  --green: #2d5016;
-  --green-dark: #274512;
+  --green: #305448;
+  --green-dark: #26443a;
   --gold: #e0a82e;
   --cream: #f5f0e8;
   --white: #fff;
@@ -81,7 +81,7 @@ a {
 
 .brand p {
   margin-top: 6px;
-  color: #9cc069;
+  color: #a3c4b8;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -117,7 +117,7 @@ a {
 }
 
 .user small {
-  color: #9cc069;
+  color: #a3c4b8;
   font-size: 12px;
   font-weight: 500;
 }
@@ -134,7 +134,7 @@ a {
   align-items: center;
   gap: 6px;
   padding: 12px 22px;
-  color: #e8f0dc;
+  color: #e4eeea;
   font-size: 15px;
   font-weight: 600;
   border-radius: 8px 8px 0 0;
@@ -192,7 +192,7 @@ main {
 }
 
 .i-green {
-  color: #2f9e6b;
+  color: #305448;
 }
 
 .i-indigo {
@@ -269,7 +269,7 @@ main {
 }
 
 .btn-outline:hover {
-  background: rgba(45, 80, 22, 0.07);
+  background: rgba(48, 84, 72, 0.07);
 }
 
 .btn-solid {
@@ -370,7 +370,7 @@ main {
 }
 
 .t-market .tag {
-  background: #e2ecd9;
+  background: #dde9e4;
   color: var(--green);
 }
 
@@ -387,7 +387,7 @@ main {
 }
 
 .status.completed {
-  background: #dcebd2;
+  background: #dde9e4;
   color: var(--green);
 }
 

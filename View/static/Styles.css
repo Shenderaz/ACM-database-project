@@ -1,13 +1,13 @@
 /* ---------- Theme ---------- */
 :root {
-  --green-dark: #2d5016;
-  --green-darker: #244010;
-  --green-light: #a8c58a;
+  --green-dark: #305448;
+  --green-darker: #26443a;
+  --green-light: #a3c4b8;
   --gold: #d4a53a;
   --cream: #f5f0e8;
   --card-bg: #ffffff;
   --border: #e3dccd;
-  --text: #1f2a14;
+  --text: #1d2b27;
   --text-muted: #8a6d2f;
   --danger: #b8431f;
  
@@ -26,7 +26,7 @@ main {
   border: 2px solid var(--border);
   border-top: 8px solid var(--green-dark);
   border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(45, 80, 22, 0.08);
+  box-shadow: 0 2px 8px rgba(48, 84, 72, 0.08);
 }
  
 body {
@@ -99,7 +99,7 @@ body {
   border-top: 8px solid var(--green-dark);
   border-radius: 10px;
   padding: 36px 36px 28px;
-  box-shadow: 0 2px 8px rgba(45, 80, 22, 0.08);
+  box-shadow: 0 2px 8px rgba(48, 84, 72, 0.08);
 }
  
 .login-title {
@@ -148,7 +148,7 @@ input[type="text"]:focus,
 input[type="password"]:focus {
   outline: none;
   border-color: var(--green-dark);
-  box-shadow: 0 0 0 3px rgba(45, 80, 22, 0.15);
+  box-shadow: 0 0 0 3px rgba(48, 84, 72, 0.15);
 }
  
 .form-row {
