@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Volunteers · AMC Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../static/volunteers.css">
+</head>
+<body>
+
+  <!-- Header / Nav -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-logo"><img src="../static/Logos/ACM_logo.png" alt="ACM Logo">
+  </a></div>
+          <div>
+            <div class="brand-title">AMC Dashboard</div>
+            <div class="brand-sub">Appalachian Community Meal Project</div>
+          </div>
+        </div>
+      </div>
+      <nav class="tabs">
+        <a href="#" class="tab">Events</a>
+        <a href="Volunteer_Page.html" class="tab is-active">Volunteers</a>
+        <a href="#" class="tab">Donors</a>
+        <a href="#" class="tab">Attendees</a>
+        <a href="#" class="tab">Inventory</a>
+        <a href="#" class="tab">Statistics</a>
+        <!-- <a href="#" class="tab tab-gold">⚙ Users</a> -->
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="container main">
+
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Volunteers</h1>
+        <p class="page-sub">3 active · 668 total hours logged</p>
+      </div>
+      <div class="page-actions">
+        <form class="filters" method="get" action="#">
+          <input type="text" name="q" placeholder="Search volunteers…">
+          <select name="status">
+            <option value="All">All Statuses</option>
+            <option>Active</option>
+            <option>Inactive</option>
+            <option>Pending</option>
+          </select>
+          <button type="submit" class="btn btn-secondary">Search</button>
+        </form>
+        <a href="#add-volunteer" class="btn btn-primary">+ Add Volunteer</a>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Preferred Contact</th>
+            <th>Age / Gender</th>
+            <th>Preferences</th>
+            <th>Current Events</th>
+            <th class="center">Past Events</th>
+            <th>Hours</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <tr>
+            <td class="strong nowrap">Rosa Martinez</td>
+            <td>
+              <div class="contact">
+                <div class="contact-primary"><span class="tag tag-email">EMAIL</span><span>rosa@email.com</span></div>
+                <div class="contact-secondary">(828) 555-0173</div>
+              </div>
+            </td>
+            <td class="nowrap">34 · Female</td>
+            <td>
+              <div class="chips">
+                <span class="chip chip-food-sharing">Food Sharing</span>
+                <span class="chip chip-friends-giving">Friends Giving</span>
+              </div>
+            </td>
+            <td>
+              <div class="assignments">
+                <span class="assignment">Friends Giving — Nov 22, Maple Community Center</span>
+              </div>
+            </td>
+            <td class="center">12</td>
+            <td class="strong nowrap">144h</td>
+            <td><span class="badge badge-green">Active</span></td>
+            <td>
+              <div class="row-actions">
+                <a href="#edit-V001" class="btn btn-secondary btn-sm">Edit</a>
+                <a href="#remove-V001" class="btn btn-danger">Remove</a>
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="strong nowrap">James Okafor</td>
+            <td>
+              <div class="contact">
+                <div class="contact-primary"><span class="tag tag-phone">PHONE</span><span>(828) 555-0248</span></div>
+                <div class="contact-secondary">james@email.com</div>
+              </div>
+            </td>
+            <td class="nowrap">28 · Male</td>
+            <td>
+              <div class="chips">
+                <span class="chip chip-gardening">Gardening</span>
+                <span class="chip chip-free-market">Free Market</span>
+              </div>
+            </td>
+            <td>
+              <div class="assignments">
+                <span class="assignment">Gardening — Sep 20, Community Garden Lot 7</span>
+                <span class="assignment">Free Market — Oct 4, Riverside Park Pavilion</span>
+              </div>
+            </td>
+            <td class="center">7</td>
+            <td class="strong nowrap">56h</td>
+            <td><span class="badge badge-green">Active</span></td>
+            <td>
+              <div class="row-actions">
+                <a href="#edit-V002" class="btn btn-secondary btn-sm">Edit</a>
+                <a href="#remove-V002" class="btn btn-danger">Remove</a>
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="strong nowrap">Priya Nair</td>
+            <td>
+              <div class="contact">
+                <div class="contact-primary"><span class="tag tag-email">EMAIL</span><span>priya@email.com</span></div>
+                <div class="contact-secondary">(828) 555-0319</div>
+              </div>
+            </td>
+            <td class="nowrap">45 · Female</td>
+            <td>
+              <div class="chips">
+                <span class="chip chip-winter-solstice">Winter Solstice</span>
+                <span class="chip chip-community-event">Community Event</span>
+              </div>
+            </td>
+            <td>
+              <div class="assignments">
+                <span class="assignment">Winter Solstice — Dec 21, Town Square</span>
+              </div>
+            </td>
+            <td class="center">20</td>
+            <td class="strong nowrap">260h</td>
+            <td><span class="badge badge-green">Active</span></td>
+            <td>
+              <div class="row-actions">
+                <a href="#edit-V003" class="btn btn-secondary btn-sm">Edit</a>
+                <a href="#remove-V003" class="btn btn-danger">Remove</a>
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="strong nowrap">Sam Chen</td>
+            <td>
+              <div class="contact">
+                <div class="contact-primary"><span class="tag tag-phone">PHONE</span><span>(828) 555-0462</span></div>
+                <div class="contact-secondary">sam@email.com</div>
+              </div>
+            </td>
+            <td class="nowrap">22 · Non-binary</td>
+            <td>
+              <div class="chips">
+                <span class="chip chip-gardening">Gardening</span>
+              </div>
+            </td>
+            <td>
+              <div class="assignments">
+                <span class="assignment">Gardening — Sep 20, Community Garden Lot 7</span>
+              </div>
+            </td>
+            <td class="center">3</td>
+            <td class="strong nowrap">18h</td>
+            <td><span class="badge badge-amber">Pending</span></td>
+            <td>
+              <div class="row-actions">
+                <a href="#edit-V004" class="btn btn-secondary btn-sm">Edit</a>
+                <a href="#remove-V004" class="btn btn-danger">Remove</a>
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="strong nowrap">Amara Diallo</td>
+            <td>
+              <div class="contact">
+                <div class="contact-primary"><span class="tag tag-email">EMAIL</span><span>amara@email.com</span></div>
+                <div class="contact-secondary">(828) 555-0694</div>
+              </div>
+            </td>
+            <td class="nowrap">30 · Female</td>
+            <td>
+              <div class="chips">
+                <span class="chip chip-community-event">Community Event</span>
+              </div>
+            </td>
+            <td><span class="muted">None</span></td>
+            <td class="center">0</td>
+            <td class="strong nowrap">0h</td>
+            <td><span class="badge badge-red">Inactive</span></td>
+            <td>
+              <div class="row-actions">
+                <a href="#edit-V006" class="btn btn-secondary btn-sm">Edit</a>
+                <a href="#remove-V006" class="btn btn-danger">Remove</a>
+              </div>
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    AMC Dashboard · All data is for community use only
+  </footer>
+
+
+  <!-- ═════ Add Volunteer modal ═════ -->
+  <div class="modal" id="add-volunteer">
+    <a href="#" class="modal-backdrop" aria-label="Close"></a>
+    <div class="modal-box modal-md">
+      <div class="modal-head modal-head-green">
+        <div class="modal-title">Add New Volunteer</div>
+        <a href="#" class="modal-close" aria-label="Close">✕</a>
+      </div>
+      <form method="post" action="#" class="modal-body">
+        <div class="form-grid">
+          <div class="span-2">
+            <label for="add-name">Full Name</label>
+            <input id="add-name" name="name" type="text" required>
+          </div>
+          <div>
+            <label for="add-age">Age</label>
+            <input id="add-age" name="age" type="number" min="1" required>
+          </div>
+          <div>
+            <label for="add-gender">Gender</label>
+            <input id="add-gender" name="gender" type="text" required placeholder="e.g. Female, Male, Non-binary">
+          </div>
+          <div>
+            <label for="add-email">Email</label>
+            <input id="add-email" name="email" type="email" required>
+          </div>
+          <div>
+            <label for="add-phone">Phone</label>
+            <input id="add-phone" name="phone" type="tel" required>
+          </div>
+
+          <div class="span-2">
+            <label>Preferred Contact</label>
+            <div class="toggle-group">
+              <input type="radio" id="add-pc-email" name="preferred_contact" value="email" checked>
+              <label for="add-pc-email" class="toggle">Email</label>
+              <input type="radio" id="add-pc-phone" name="preferred_contact" value="phone">
+              <label for="add-pc-phone" class="toggle">Phone</label>
+            </div>
+          </div>
+
+          <div class="span-2">
+            <label>Event Preferences</label>
+            <div class="toggle-group wrap">
+              <input type="checkbox" id="add-p1" name="preferences" value="Free Market">
+              <label for="add-p1" class="toggle toggle-free-market">Free Market</label>
+              <input type="checkbox" id="add-p2" name="preferences" value="Gardening">
+              <label for="add-p2" class="toggle toggle-gardening">Gardening</label>
+              <input type="checkbox" id="add-p3" name="preferences" value="Food Sharing">
+              <label for="add-p3" class="toggle toggle-food-sharing">Food Sharing</label>
+              <input type="checkbox" id="add-p4" name="preferences" value="Friends Giving">
+              <label for="add-p4" class="toggle toggle-friends-giving">Friends Giving</label>
+              <input type="checkbox" id="add-p5" name="preferences" value="Winter Solstice">
+              <label for="add-p5" class="toggle toggle-winter-solstice">Winter Solstice</label>
+              <input type="checkbox" id="add-p6" name="preferences" value="Community Event">
+              <label for="add-p6" class="toggle toggle-community-event">Community Event</label>
+            </div>
+          </div>
+
+          <div>
+            <label for="add-status">Status</label>
+            <select id="add-status" name="status">
+              <option selected>Active</option>
+              <option>Inactive</option>
+              <option>Pending</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary">Add Volunteer</button>
+          <a href="#" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- ═════ Edit modal (example: V001) — copy per volunteer, change the id ═════ -->
+  <div class="modal" id="edit-V001">
+    <a href="#" class="modal-backdrop" aria-label="Close"></a>
+    <div class="modal-box modal-lg">
+      <div class="modal-head modal-head-green">
+        <div>
+          <div class="modal-title">Edit Volunteer — Rosa Martinez</div>
+          <div class="modal-subtitle">V001 · All fields required before saving</div>
+        </div>
+        <a href="#" class="modal-close" aria-label="Close">✕</a>
+      </div>
+      <form method="post" action="#" class="modal-body">
+        <div class="form-grid">
+          <div class="span-2">
+            <label for="e1-name">Full Name</label>
+            <input id="e1-name" name="name" type="text" required value="Rosa Martinez">
+          </div>
+          <div>
+            <label for="e1-age">Age</label>
+            <input id="e1-age" name="age" type="number" min="1" required value="34">
+          </div>
+          <div>
+            <label for="e1-gender">Gender</label>
+            <input id="e1-gender" name="gender" type="text" required value="Female">
+          </div>
+          <div>
+            <label for="e1-email">Email</label>
+            <input id="e1-email" name="email" type="email" required value="rosa@email.com">
+          </div>
+          <div>
+            <label for="e1-phone">Phone</label>
+            <input id="e1-phone" name="phone" type="tel" required value="(828) 555-0173">
+          </div>
+
+          <div class="span-2">
+            <label>Preferred Contact</label>
+            <div class="toggle-group">
+              <input type="radio" id="e1-pc-email" name="preferred_contact" value="email" checked>
+              <label for="e1-pc-email" class="toggle">Email</label>
+              <input type="radio" id="e1-pc-phone" name="preferred_contact" value="phone">
+              <label for="e1-pc-phone" class="toggle">Phone</label>
+            </div>
+          </div>
+
+          <div class="span-2">
+            <label>Event Preferences</label>
+            <div class="toggle-group wrap">
+              <input type="checkbox" id="e1-p1" name="preferences" value="Free Market">
+              <label for="e1-p1" class="toggle toggle-free-market">Free Market</label>
+              <input type="checkbox" id="e1-p2" name="preferences" value="Gardening">
+              <label for="e1-p2" class="toggle toggle-gardening">Gardening</label>
+              <input type="checkbox" id="e1-p3" name="preferences" value="Food Sharing" checked>
+              <label for="e1-p3" class="toggle toggle-food-sharing">Food Sharing</label>
+              <input type="checkbox" id="e1-p4" name="preferences" value="Friends Giving" checked>
+              <label for="e1-p4" class="toggle toggle-friends-giving">Friends Giving</label>
+              <input type="checkbox" id="e1-p5" name="preferences" value="Winter Solstice">
+              <label for="e1-p5" class="toggle toggle-winter-solstice">Winter Solstice</label>
+              <input type="checkbox" id="e1-p6" name="preferences" value="Community Event">
+              <label for="e1-p6" class="toggle toggle-community-event">Community Event</label>
+            </div>
+          </div>
+
+          <div class="span-2">
+            <label for="e1-events">Current Event Assignments <span class="hint">(one per line)</span></label>
+            <textarea id="e1-events" name="current_events" rows="3">Friends Giving — Nov 22, Maple Community Center</textarea>
+          </div>
+          <div>
+            <label for="e1-past">Past Events</label>
+            <input id="e1-past" name="past_events" type="number" min="0" required value="12">
+          </div>
+          <div>
+            <label for="e1-hours">Total Hours</label>
+            <input id="e1-hours" name="total_hours" type="number" min="0" required value="144">
+          </div>
+          <div>
+            <label for="e1-status">Status</label>
+            <select id="e1-status" name="status">
+              <option selected>Active</option>
+              <option>Inactive</option>
+              <option>Pending</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+          <button type="reset" class="btn btn-secondary">Reset</button>
+          <a href="#" class="btn btn-secondary push-right">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- ═════ Remove modal (example: V001) — copy per volunteer, change the id ═════ -->
+  <div class="modal" id="remove-V001">
+    <a href="#" class="modal-backdrop" aria-label="Close"></a>
+    <div class="modal-box modal-sm">
+      <div class="modal-head modal-head-red">
+        <div class="warn-icon">⚠️</div>
+        <div>
+          <div class="modal-title">Permanently Remove Volunteer</div>
+          <div class="modal-subtitle">This action cannot be undone</div>
+        </div>
+      </div>
+      <form method="post" action="#" class="modal-body">
+        <div class="danger-box">
+          <div class="danger-title">The following will be permanently deleted:</div>
+          <ul>
+            <li>Volunteer profile for Rosa Martinez</li>
+            <li>All contact information (email &amp; phone)</li>
+            <li>12 past event records</li>
+            <li>144 hours of logged volunteer work</li>
+            <li>1 active event assignment</li>
+            <li>Event preferences and historical data</li>
+          </ul>
+        </div>
+        <label for="rm1-confirm" class="label-plain">Type <strong>Rosa Martinez</strong> to confirm removal:</label>
+        <input id="rm1-confirm" name="confirm_name" type="text" required autocomplete="off" placeholder="Enter volunteer name…">
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-danger btn-block">Permanently Remove</button>
+          <a href="#" class="btn btn-secondary btn-block">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</body>
+</html>

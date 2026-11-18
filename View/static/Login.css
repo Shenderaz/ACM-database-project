@@ -3,7 +3,7 @@
   --green-dark: #2d5016;
   --green-darker: #244010;
   --gold: #d4a53a;
-  --cream: #7045ab;
+  --purple: #7045ab;
   --border: #e3dccd;
   --text: #1f2a14;
   --text-muted: #8a6d2f;
@@ -23,11 +23,15 @@ body {
   justify-content: center;
   align-items: center;
   padding: 24px;
-  background: var(--cream);
+  /* background: var(--purple); */
   color: var(--text);
   font-family: var(--font-body);
   font-size: 16px;
-   background-image: url('../static/Pictures/ACM.png');
+  background-image: url('../static/Pictures/1000061740.png');
+  background-size: cover;
+  background-position: center 55%;
+  background-repeat: no-repeat;
+  min-height: 100vh;
 }
  
 /* ---------- Login box ---------- */
