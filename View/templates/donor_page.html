@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include "_head.html" %}
+    <title>Donors · {{ org.shortName }}</title>
+</head>
+<body>
+{% include "_header.html" %}
+
+  <main>
+
+    <!-- ---------- Statistics ---------- -->
+    <section class="stats" aria-label="Donation summary">
+      <div class="stat">
+        <span class="icon i-green"><i class="bi bi-heart-fill" aria-hidden="true"></i></span>
+        <div class="num">{{ stats.totalDonors }}</div>
+        <div class="label">Total Donors</div>
+      </div>
+      <div class="stat">
+        <span class="icon i-purple"><i class="bi bi-gift-fill" aria-hidden="true"></i></span>
+        <div class="num">{{ stats.totalDonations }}</div>
+        <div class="label">Donations</div>
+      </div>
+      <div class="stat">
+        <span class="icon i-gold"><i class="bi bi-cash-coin" aria-hidden="true"></i></span>
+        <div class="num">${{ "{:,.2f}".format(stats.totalAmount) }}</div>
+        <div class="label">Total Donated</div>
+      </div>
+      <div class="stat">
+        <span class="icon i-indigo"><i class="bi bi-calendar-week" aria-hidden="true"></i></span>
+        <div class="num">${{ "{:,.2f}".format(stats.lastWeek) }}</div>
+        <div class="label">Last 7 Days</div>
+      </div>
+      <div class="stat">
+        <span class="icon i-brown"><i class="bi bi-calendar-month" aria-hidden="true"></i></span>
+        <div class="num">${{ "{:,.2f}".format(stats.lastMonth) }}</div>
+        <div class="label">Last Month</div>
+      </div>
+      <div class="stat">
+        <span class="icon i-green"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+        <div class="num">${{ "{:,.2f}".format(stats.lastQuarter) }}</div>
+        <div class="label">Last Quarter</div>
+      </div>
+    </section>
+
+    <!-- ---------- Section Header ---------- -->
+    <div class="section-head">
+      <div>
+        <h2>Donors</h2>
+        <p>{{ donors | length }} donor(s) shown. Thank you to everyone who supports ACM.</p>
+      </div>
+      <div class="actions">
+        <button class="btn btn-outline" type="button" onclick="window.print()">
+          <i class="bi bi-printer" aria-hidden="true"></i>
+          Print Results
+        </button>
+        <a class="btn btn-solid" href="/donors/new">
+          <i class="bi bi-plus-lg" aria-hidden="true"></i>
+          New Donor
+        </a>
+      </div>
+    </div>
+
+    <!-- ---------- Filters ---------- -->
+    <form class="filters" method="get" action="/donors/">
+      <input type="search" name="q" value="{{ filters.q }}"
+             placeholder="Search by name or email…" aria-label="Search donors">
+
+      <select name="type" aria-label="Donor type" onchange="this.form.submit()">
+        <option value="">All Types</option>
+        {% for t in donorTypes %}
+          <option value="{{ t }}" {% if filters.type == t %}selected{% endif %}>{{ t | capitalize }}</option>
+        {% endfor %}
+      </select>
+
+      <select name="sort" aria-label="Sort order" onchange="this.form.submit()">
+        <option value="recent" {% if filters.sort == 'recent' %}selected{% endif %}>Most Recent</option>
+        <option value="amount" {% if filters.sort == 'amount' %}selected{% endif %}>Highest Total</option>
+        <option value="name" {% if filters.sort == 'name' %}selected{% endif %}>Name A–Z</option>
+      </select>
+
+      <button class="btn btn-solid" type="submit">Search</button>
+    </form>
+
+    <!-- ---------- Donor Table ---------- -->
+    {% if donors %}
+      <table class="data-table">
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th class="num">Donations</th>
+          <th class="num">Total</th>
+          <th>Last Donation</th>
+        </tr>
+        {% for d in donors %}
+          <tr>
+            <td><a href="/donors/{{ d.id }}">{{ d.name }}</a></td>
+            <td><span class="badge">{{ d.donorType }}</span></td>
+            <td class="num">{{ d.donationCount }}</td>
+            <td class="num">${{ "{:,.2f}".format(d.totalAmount) }}</td>
+            <td>{{ d.lastDonation.strftime('%b %d, %Y') if d.lastDonation else '—' }}</td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p class="empty">No donors match your search. Clear the search or add a new donor.</p>
+    {% endif %}
+
+  </main>
+</body>
+</html>

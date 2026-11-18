@@ -41,6 +41,7 @@ def setup_database():
     try:
         run_sql_file(cursor, "schema.sql")
         run_sql_file(cursor, "event_schema.sql")
+        run_sql_file(cursor, "donor_schema.sql")
 
         conn.commit()
 

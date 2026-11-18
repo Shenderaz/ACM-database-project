@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include "_head.html" %}
+    <title>New Donor · {{ org.shortName }}</title>
+</head>
+<body>
+{% include "_header.html" %}
+
+  <main>
+    <div class="section-head">
+      <div>
+        <h2>New Donor</h2>
+        <p>Add a person or group who supports ACM.</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-outline" href="/donors/">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+          Back to Donors
+        </a>
+      </div>
+    </div>
+
+    <article class="card simple-form">
+      {% if error %}
+        <p class="form-error" role="alert">{{ error }}</p>
+      {% endif %}
+
+      <form method="post" action="/donors/">
+        <div class="field">
+          <label for="name">Name</label>
+          <input id="name" name="name" type="text" required
+                 value="{{ form.name | default('', true) }}">
+        </div>
+
+        <div class="field">
+          <label for="donor_type">Donor type</label>
+          <select id="donor_type" name="donor_type">
+            {% for t in donorTypes %}
+              <option value="{{ t }}" {% if form.donor_type == t %}selected{% endif %}>{{ t | capitalize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="email">Email (optional)</label>
+          <input id="email" name="email" type="email"
+                 value="{{ form.email | default('', true) }}">
+        </div>
+
+        <div class="field">
+          <label for="phone">Phone (optional)</label>
+          <input id="phone" name="phone" type="tel"
+                 value="{{ form.phone | default('', true) }}">
+        </div>
+
+        <button class="btn btn-solid" type="submit">
+          <i class="bi bi-check-lg" aria-hidden="true"></i>
+          Save Donor
+        </button>
+      </form>
+    </article>
+  </main>
+</body>
+</html>
