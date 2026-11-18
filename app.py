@@ -1,4 +1,4 @@
-from flask import Flask, render_template
+from flask import Flask, render_template, request, redirect, url_for
 from Controller.routes.event_routes import event_bp
 from Controller.routes.donor_routes import donor_bp
 from Controller.routes.volunteer_routes import volunteer_bp
@@ -22,6 +22,21 @@ def create_app():
     @app.get("/")
     def home():
         return render_template("Login.html")
+
+    @app.post("/login")
+    def login():
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "")
+
+        if not email or not password:
+            return render_template(
+                "Login.html",
+                error="Please enter your email and password."
+            ), 400
+
+        # TODO: verify credentials once a users table exists in the schema.
+        # For now, any submitted email/password continues to the events page.
+        return redirect(url_for("events.index"))
 
     return app
 
