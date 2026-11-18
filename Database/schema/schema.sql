@@ -18,7 +18,7 @@ INSERT IGNORE INTO event_types (name, slug) VALUES
   ('Food Sharing',    'food-sharing'),    
   ('Friendsgiving',   'friendsgiving'),    
   ('Winter Solstice', 'winter-solstice'), 
-  ('Special Event',   'special-event');   
+  ('Community Events', 'community-events')
 
 
 -- Events Table --
@@ -27,9 +27,11 @@ CREATE TABLE IF NOT EXISTS events (
   type_id          INT NOT NULL,                     -- FK -> event_types.id
   location         VARCHAR(120) NOT NULL,
   event_date       DATE NOT NULL,
-  status           ENUM('upcoming','completed','cancelled') NOT NULL DEFAULT 'upcoming',
+  status           ENUM('upcoming','active','completed','cancelled') NOT NULL DEFAULT 'upcoming',
   attendance       INT NULL,
   volunteers       INT NOT NULL DEFAULT 0,
+  event_budget     INT NOT NULL DEFAULT 0,
+  volunteers_needed INT NOT NULL DEFAULT 0,
   volunteer_hours  INT NOT NULL DEFAULT 0,
   impact           TEXT NULL,
   FOREIGN KEY (type_id) REFERENCES event_types(id)
@@ -56,7 +58,7 @@ CREATE TABLE IF NOT EXISTS events (
 -- Donors table
 CREATE TABLE IF NOT EXISTS donors (
   id                  INT AUTO_INCREMENT PRIMARY KEY,
-  name                VARCHAR(150) NOT NULL,
+  fullname            VARCHAR(150) NOT NULL,
   email               VARCHAR(255) NULL,
   phone               VARCHAR(20)  NULL,
   preferred_contact   ENUM('email','phone') NOT NULL,
@@ -64,14 +66,14 @@ CREATE TABLE IF NOT EXISTS donors (
   last_donation_date  DATE NULL,
   grant_awarded       INT NOT NULL DEFAULT 0,
   resources_donated   TEXT NULL,
-  status              ENUM('new','active','lapsed') NOT NULL DEFAULT 'new',
+  status              ENUM('active','lapsed') NOT NULL DEFAULT 'active'
 
 );
 
 -- volunteers table --
 CREATE TABLE IF NOT EXISTS volunteers (
   id                  INT AUTO_INCREMENT PRIMARY KEY,
-  name                VARCHAR(150) NOT NULL,
+  fullname            VARCHAR(150) NOT NULL,
   email               VARCHAR(255) NULL,
   phone               VARCHAR(20)  NULL,
   preferred_contact   ENUM('email','phone') NOT NULL,
@@ -80,7 +82,7 @@ CREATE TABLE IF NOT EXISTS volunteers (
   event_preferences   TEXT NULL,
   hours_contributed    INT NOT NULL DEFAULT 0,
   events_participated  INT NOT NULL DEFAULT 0,
-  status              ENUM('new','active','inactive') NOT NULL DEFAULT 'new'
+  status              ENUM('active','inactive', 'pending') NOT NULL DEFAULT 'active'
 );
 
 -- Attendees Table --
