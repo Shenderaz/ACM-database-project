@@ -1,4 +1,3 @@
-
 from flask import Blueprint, render_template, request, abort
 from Model.event_model import Event
 
@@ -46,9 +45,10 @@ def index():
     }
 
     statuses = [
-        {"id": "upcoming", "name": "Upcoming"},
-        {"id": "completed", "name": "Completed"},
-        {"id": "cancelled", "name": "Cancelled"}
+    {"id": "upcoming", "name": "Upcoming"},
+    {"id": "active", "name": "Active"},
+    {"id": "completed", "name": "Completed"},
+    {"id": "cancelled", "name": "Cancelled"}
     ]
 
     return render_template(
