@@ -33,6 +33,23 @@ CREATE TABLE IF NOT EXISTS events (
   volunteer_hours  INT NOT NULL DEFAULT 0,
   impact           TEXT NULL,
   FOREIGN KEY (type_id) REFERENCES event_types(id)
+
+-- Financial information
+    money_donated        DECIMAL(10,2) NOT NULL DEFAULT 0.00
+                         CHECK (money_donated >= 0),
+
+    current_budget       DECIMAL(10,2) NOT NULL DEFAULT 0.00
+                         CHECK (current_budget >= 0),
+
+    current_costs        DECIMAL(10,2) NOT NULL DEFAULT 0.00
+                         CHECK (current_costs >= 0),
+
+    total_donation_count INT NOT NULL DEFAULT 0
+                         CHECK (total_donation_count >= 0),
+
+    -- Food and dietary information
+    dietary_restrictions TEXT NULL,
+    food_preferences     TEXT NULL,
 );
 
 
@@ -78,3 +95,40 @@ CREATE TABLE IF NOT EXISTS attendees (
   entry_type          ENUM('Staff Entry', 'Survey') NOT NULL
 );
 
+-- Inventory Table --
+CREATE TABLE IF NOT EXISTS inventory (
+    id                   INT AUTO_INCREMENT PRIMARY KEY,
+    item_code            VARCHAR(20) NOT NULL UNIQUE,
+    donor_id             INT NULL,
+    item_name            VARCHAR(150) NOT NULL,
+    category             ENUM('Clothing','Books & Media','Food','Household','Toys & Games') NOT NULL,
+    quantity             INT NOT NULL DEFAULT 1
+                         CHECK (quantity >= 0),
+    item_condition       ENUM('New','Good','Fair','Poor') NOT NULL DEFAULT 'Good',
+    date_received        DATE NOT NULL,
+    notes                TEXT NULL,
+
+    fk_inventory_donor FOREIGN KEY (donor_id) REFERENCES donors(id) ON DELETE SET NULL
+);
+
+-- Event Inventory Table --
+CREATE TABLE IF NOT EXISTS event_inventory (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+
+    event_id INT NOT NULL,
+    inventory_id INT NOT NULL,
+
+    quantity_allocated INT NOT NULL DEFAULT 0
+        CHECK (quantity_allocated >= 0),
+
+    quantity_distributed INT NOT NULL DEFAULT 0
+        CHECK (quantity_distributed >= 0),
+
+    CHECK (quantity_distributed <= quantity_allocated),
+
+    UNIQUE (event_id, inventory_id),
+
+    FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+
+    FOREIGN KEY (inventory_id) REFERENCES inventory(id) ON DELETE CASCADE
+);
