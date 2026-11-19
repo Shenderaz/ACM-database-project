@@ -18,7 +18,7 @@ INSERT IGNORE INTO event_types (name, slug) VALUES
   ('Food Sharing',    'food-sharing'),    
   ('Friendsgiving',   'friendsgiving'),    
   ('Winter Solstice', 'winter-solstice'), 
-  ('Community Events', 'community-events')
+  ('Community Events', 'community-events');
 
 
 -- Events Table --
@@ -30,11 +30,11 @@ CREATE TABLE IF NOT EXISTS events (
   status           ENUM('upcoming','active','completed','cancelled') NOT NULL DEFAULT 'upcoming',
   attendance       INT NULL,
   volunteers       INT NOT NULL DEFAULT 0,
-  event_budget     INT NOT NULL DEFAULT 0,
+  event_budget     DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   volunteers_needed INT NOT NULL DEFAULT 0,
   volunteer_hours  INT NOT NULL DEFAULT 0,
   impact           TEXT NULL,
-  FOREIGN KEY (type_id) REFERENCES event_types(id)
+  FOREIGN KEY (type_id) REFERENCES event_types(id),
 
 -- Financial information
     money_donated        DECIMAL(10,2) NOT NULL DEFAULT 0.00
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS events (
 
     -- Food and dietary information
     dietary_restrictions TEXT NULL,
-    food_preferences     TEXT NULL,
+    food_preferences     TEXT NULL
 );
 
 
@@ -110,7 +110,10 @@ CREATE TABLE IF NOT EXISTS inventory (
     date_received        DATE NOT NULL,
     notes                TEXT NULL,
 
-    fk_inventory_donor FOREIGN KEY (donor_id) REFERENCES donors(id) ON DELETE SET NULL
+    CONSTRAINT fk_inventory_donor
+    FOREIGN KEY (donor_id)
+    REFERENCES donors(id)
+    ON DELETE SET NULL
 );
 
 -- Event Inventory Table --

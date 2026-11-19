@@ -4,9 +4,11 @@ from Controller.routes.inventory_routes import inventory_bp
 from Controller.routes.attendee_routes import attendee_bp
 from Controller.routes.donor_routes import donor_bp
 from Controller.routes.volunteer_routes import volunteer_bp
-
+from Database.setup_db import setup_database
 
 def create_app():
+    setup_database()
+
     app = Flask(
         __name__,
         template_folder="View/templates",

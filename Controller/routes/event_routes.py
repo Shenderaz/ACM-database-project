@@ -93,6 +93,19 @@ def new():
         eventTypes=event_types
     )
 
+@event_bp.get("/history")
+def history():
+    events = Event.get_all(sort="newest")
+
+    past_events = [
+        event for event in events
+        if event["status"] in ("completed", "cancelled")
+    ]
+
+    return render_template(
+        "event_history.html",
+        events=past_events
+    )
 
 # Create a new event
 @event_bp.post("/")
