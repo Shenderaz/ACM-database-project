@@ -1,9 +1,10 @@
-
 import os
 from pathlib import Path
 
 import mysql.connector
 from dotenv import load_dotenv
+
+from Database.run_sql_file import update_events_table
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -39,10 +40,19 @@ def setup_database():
     cursor = conn.cursor()
 
     try:
+        # Create database and missing tables
         run_sql_file(cursor, "schema.sql")
         conn.commit()
 
+        # Add missing columns to existing events table
+        update_events_table(cursor)
+        conn.commit()
+
         print("Database setup completed successfully!")
+
+    except Exception:
+        conn.rollback()
+        raise
 
     finally:
         cursor.close()

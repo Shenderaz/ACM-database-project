@@ -1,10 +1,8 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <title>{{ org.shortName }} Dashboard</title>
 
@@ -15,12 +13,8 @@
     >
 
     <!-- Google Fonts -->
-    <link rel="preconnect"
-          href="https://fonts.googleapis.com">
-
-    <link rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
     <link
         href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap"
@@ -34,320 +28,356 @@
     >
 </head>
 
-
 <body>
 
-  <!-- ---------- Header ---------- -->
-  <header class="header">
+    <!-- Header -->
+    <header class="header">
+        <div class="header-top">
 
-    <div class="header-top">
+            <div class="brand">
+                <div class="logo">
+                    <i class="bi bi-flower1" aria-hidden="true"></i>
+                </div>
 
-      <!-- Brand -->
-      <div class="brand">
-        <div class="logo">
-          <i class="bi bi-flower1" aria-hidden="true"></i>
+                <div>
+                    <h1>{{ org.shortName }} Dashboard</h1>
+                    <p>{{ org.name }}</p>
+                </div>
+            </div>
+
+            <div class="user">
+                <div class="avatar">
+                    {{ user.initials }}
+                </div>
+
+                <div>
+                    <strong>{{ user.fullName }}</strong>
+                    <small>
+                        {{ user.username }} · {{ user.role }}
+                    </small>
+                </div>
+            </div>
+
         </div>
 
-        <div>
-          <h1>{{ org.shortName }} Dashboard</h1>
-          <p>{{ org.name }}</p>
-        </div>
-      </div>
+        <!-- Navigation -->
+        <nav class="tabs" aria-label="Main">
 
-      <!-- User Profile -->
-      <div class="user">
-        <div class="avatar">
-          {{ user.initials }}
-        </div>
+            {% set tabs = [
+                'events',
+                'volunteers',
+                'donors',
+                'attendees',
+                'inventory',
+                'statistics'
+            ] %}
 
-        <div>
-          <strong>{{ user.fullName }}</strong>
-          <small>{{ user.username }} · {{ user.role }}</small>
-        </div>
-      </div>
+            {% for tab in tabs %}
+                <a
+                    class="tab {% if activeTab == tab %}active{% endif %}"
+                    href="/{{ tab }}/"
+                    {% if activeTab == tab %}aria-current="page"{% endif %}
+                >
+                    {{ tab | capitalize }}
+                </a>
+            {% endfor %}
 
-    </div>
-
-    <!-- ---------- Navigation ---------- -->
-    <nav class="tabs" aria-label="Main">
-
-      {% set tabs = [
-        'events',
-        'volunteers',
-        'donors',
-        'attendees',
-        'inventory',
-        'statistics'
-      ] %}
-
-      {% for tab in tabs %}
-        <a
-          class="tab {% if activeTab == tab %}active{% endif %}"
-          href="/{{ tab }}"
-          {% if activeTab == tab %}aria-current="page"{% endif %}
-        >
-          {{ tab | capitalize }}
-        </a>
-      {% endfor %}
-
-      {% if user.isAdmin %}
-        <a
-          class="tab admin {% if activeTab == 'users' %}active{% endif %}"
-          href="/users"
-          {% if activeTab == 'users' %}aria-current="page"{% endif %}
-        >
-          <i class="bi bi-gear-fill" aria-hidden="true"></i>
-          Users
-        </a>
-      {% endif %}
-
-    </nav>
-
-  </header>
-
-  <!-- ---------- Main Content ---------- -->
-  <main>
-
-    <!-- ---------- Statistics ---------- -->
-    <section class="stats" aria-label="Summary">
-
-      <div class="stat">
-        <span class="icon i-purple">
-          <i class="bi bi-calendar-event" aria-hidden="true"></i>
-        </span>
-        <div class="num">{{ stats.totalEvents }}</div>
-        <div class="label">Total Events</div>
-      </div>
-
-      <div class="stat">
-        <span class="icon i-gold">
-          <i class="bi bi-people-fill" aria-hidden="true"></i>
-        </span>
-        <div class="num">{{ stats.activeVolunteers }}</div>
-        <div class="label">Active Volunteers</div>
-      </div>
-
-      <div class="stat">
-        <span class="icon i-green">
-          <i class="bi bi-heart-fill" aria-hidden="true"></i>
-        </span>
-        <div class="num">{{ stats.totalDonors }}</div>
-        <div class="label">Total Donors</div>
-      </div>
-
-      <div class="stat">
-        <span class="icon i-indigo">
-          <i class="bi bi-person-check-fill" aria-hidden="true"></i>
-        </span>
-        <div class="num">{{ stats.attendeesRegistered }}</div>
-        <div class="label">Attendees Registered</div>
-      </div>
-
-      <div class="stat">
-        <span class="icon i-brown">
-          <i class="bi bi-stopwatch" aria-hidden="true"></i>
-        </span>
-        <div class="num">{{ stats.volunteerHours }}</div>
-        <div class="label">Volunteer Hours</div>
-      </div>
-
-      <div class="stat">
-        <span class="icon i-gold">
-          <i class="bi bi-cash-coin" aria-hidden="true"></i>
-        </span>
-        <div class="num">
-          ${{ "{:,.2f}".format(stats.fundsRaised) }}
-        </div>
-        <div class="label">Funds Raised</div>
-      </div>
-
-    </section>
-
-    <!-- ---------- Section Header ---------- -->
-    <div class="section-head">
-
-      <div>
-        <h2>Community Events</h2>
-
-        <p>
-          Showing {{ events | length }} of
-          {{ stats.totalEvents }} most recent events
-          (max {{ maxEvents }})
-        </p>
-      </div>
-
-      <!-- Actions -->
-      <div class="actions">
-
-        <a class="btn btn-outline" href="/events/history">
-          <i class="bi bi-clock-history" aria-hidden="true"></i>
-          Event History
-        </a>
-
-        <a class="btn btn-solid" href="/events/new">
-          <i class="bi bi-plus-lg" aria-hidden="true"></i>
-          New Event
-        </a>
-
-      </div>
-
-    </div>
-
-    <!-- ---------- Filters ---------- -->
-    <form class="filters" method="get" action="/events">
-
-      <!-- Search -->
-      <input
-        type="search"
-        name="q"
-        value="{{ filters.q | default('', true) }}"
-        placeholder="Search by location, type, or impact…"
-        aria-label="Search events"
-      >
-
-      <!-- Event Type -->
-      <select
-        name="type"
-        aria-label="Event type"
-        onchange="this.form.submit()"
-      >
-        <option value="">All Types</option>
-
-        {% for type in eventTypes %}
-          <option
-            value="{{ type.id }}"
-            {% if filters.type | string == type.id | string %}
-              selected
+            {% if user.isAdmin %}
+                <a
+                    class="tab admin {% if activeTab == 'users' %}active{% endif %}"
+                    href="/users"
+                    {% if activeTab == 'users' %}aria-current="page"{% endif %}
+                >
+                    <i class="bi bi-gear-fill" aria-hidden="true"></i>
+                    Users
+                </a>
             {% endif %}
-          >
-            {{ type.name }}
-          </option>
-        {% endfor %}
-      </select>
 
-      <!-- Status -->
-      <select
-        name="status"
-        aria-label="Status"
-        onchange="this.form.submit()"
-      >
-        <option value="">All Statuses</option>
+        </nav>
+    </header>
 
-        {% for status in statuses %}
-          <option
-            value="{{ status.id }}"
-            {% if filters.status | string == status.id | string %}
-              selected
+    <!-- Main Content -->
+    <main>
+
+        <!-- Statistics -->
+        <section class="stats" aria-label="Summary">
+
+            <div class="stat">
+                <span class="icon i-purple">
+                    <i class="bi bi-calendar-event" aria-hidden="true"></i>
+                </span>
+                <div class="num">{{ stats.totalEvents }}</div>
+                <div class="label">Total Events</div>
+            </div>
+
+            <div class="stat">
+                <span class="icon i-gold">
+                    <i class="bi bi-people-fill" aria-hidden="true"></i>
+                </span>
+                <div class="num">{{ stats.activeVolunteers }}</div>
+                <div class="label">Active Volunteers</div>
+            </div>
+
+            <div class="stat">
+                <span class="icon i-green">
+                    <i class="bi bi-heart-fill" aria-hidden="true"></i>
+                </span>
+                <div class="num">{{ stats.totalDonors }}</div>
+                <div class="label">Total Donors</div>
+            </div>
+
+            <div class="stat">
+                <span class="icon i-indigo">
+                    <i class="bi bi-person-check-fill" aria-hidden="true"></i>
+                </span>
+                <div class="num">{{ stats.attendeesRegistered }}</div>
+                <div class="label">Attendees Registered</div>
+            </div>
+
+            <div class="stat">
+                <span class="icon i-brown">
+                    <i class="bi bi-stopwatch" aria-hidden="true"></i>
+                </span>
+                <div class="num">{{ stats.volunteerHours }}</div>
+                <div class="label">Volunteer Hours</div>
+            </div>
+
+            <div class="stat">
+                <span class="icon i-gold">
+                    <i class="bi bi-cash-coin" aria-hidden="true"></i>
+                </span>
+                <div class="num">
+                    ${{ "{:,.2f}".format(stats.fundsRaised) }}
+                </div>
+                <div class="label">Funds Raised</div>
+            </div>
+
+        </section>
+
+        <!-- Section Header -->
+        <div class="section-head">
+
+            <div>
+                <h2>Community Events</h2>
+
+                <p>
+                    Showing {{ events | length }} of
+                    {{ stats.totalEvents }} events
+                </p>
+            </div>
+
+            <div class="actions">
+                <a class="btn btn-outline" href="/events/history">
+                    <i class="bi bi-clock-history" aria-hidden="true"></i>
+                    Event History
+                </a>
+
+                <a class="btn btn-solid" href="{{ url_for('events.new') }}">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    New Event
+                </a>
+            </div>
+
+        </div>
+
+        <!-- Filters -->
+        <form
+            class="filters"
+            method="get"
+            action="{{ url_for('events.index') }}"
+        >
+
+            <input
+                type="search"
+                name="q"
+                value="{{ filters.q | default('', true) }}"
+                placeholder="Search by location, type, or impact…"
+                aria-label="Search events"
+            >
+
+            <!-- Event Type -->
+            <select
+                name="type"
+                aria-label="Event type"
+                onchange="this.form.submit()"
+            >
+                <option value="">All Types</option>
+
+                {% for type in eventTypes %}
+                    <option
+                        value="{{ type.id }}"
+                        {% if filters.type | string == type.id | string %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ type.name }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <!-- Status -->
+            <select
+                name="status"
+                aria-label="Status"
+                onchange="this.form.submit()"
+            >
+                <option value="">All Statuses</option>
+
+                {% for status in statuses %}
+                    <option
+                        value="{{ status.id }}"
+                        {% if filters.status == status.id %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ status.name }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <!-- Sort -->
+            <select
+                name="sort"
+                aria-label="Sort order"
+                onchange="this.form.submit()"
+            >
+                <option
+                    value="newest"
+                    {% if filters.sort != 'oldest' %}selected{% endif %}
+                >
+                    Newest First
+                </option>
+
+                <option
+                    value="oldest"
+                    {% if filters.sort == 'oldest' %}selected{% endif %}
+                >
+                    Oldest First
+                </option>
+            </select>
+
+            <button class="btn btn-solid" type="submit">
+                Search
+            </button>
+
+        </form>
+
+        <!-- Event Cards -->
+        <section class="events" aria-label="Events">
+
+            {% if not events %}
+                <p class="empty">
+                    No events match your filters.
+                    Clear the search or create a new event.
+                </p>
             {% endif %}
-          >
-            {{ status.name }}
-          </option>
-        {% endfor %}
-      </select>
 
-      <!-- Sort -->
-      <select
-        name="sort"
-        aria-label="Sort order"
-        onchange="this.form.submit()"
-      >
-        <option
-          value="newest"
-          {% if filters.sort != 'oldest' %}selected{% endif %}
-        >
-          Newest First
-        </option>
+            {% for event in events %}
 
-        <option
-          value="oldest"
-          {% if filters.sort == 'oldest' %}selected{% endif %}
-        >
-          Oldest First
-        </option>
-      </select>
+                <article class="card t-{{ event.typeSlug }}">
 
-      <!-- Search Submit -->
-      <button class="btn btn-solid" type="submit">
-        Search
-      </button>
+                    <!-- Card Header -->
+                    <div class="card-top">
+                        <span class="tag">
+                            {{ event.typeName }}
+                        </span>
 
-    </form>
+                        <span class="status {{ event.statusSlug }}">
+                            {{ event.status | capitalize }}
+                        </span>
+                    </div>
 
-    <!-- ---------- Event Cards ---------- -->
-    <section class="events" aria-label="Events">
+                    <!-- Event Location -->
+                    <h3>
+                        <a href="{{ url_for('events.detail', event_id=event.id) }}">
+                            {{ event.location }}
+                        </a>
+                    </h3>
 
-      {% if not events %}
-        <p class="empty">
-          No events match your filters.
-          Clear the search or create a new event.
-        </p>
-      {% endif %}
+                    <!-- Event Details -->
+                    <dl class="meta">
 
-      {% for event in events %}
+                        <div>
+                            <dt>Date</dt>
+                            <dd>
+                                {{ event.date.strftime('%b %d, %Y') }}
+                            </dd>
+                        </div>
 
-        <article class="card t-{{ event.typeSlug }}">
+                        <div>
+                            <dt>Attendance</dt>
+                            <dd>
+                                {{ event.attendance
+                                   if event.attendance is not none
+                                   else '—' }}
+                            </dd>
+                        </div>
 
-          <!-- Card Header -->
-          <div class="card-top">
+                        <div>
+                            <dt>Volunteers</dt>
+                            <dd>{{ event.volunteers }}</dd>
+                        </div>
 
-            <span class="tag">
-              {{ event.typeName }}
-            </span>
+                        <div>
+                            <dt>Volunteers Needed</dt>
+                            <dd>{{ event.volunteersNeeded }}</dd>
+                        </div>
 
-            <span class="status {{ event.statusSlug }}">
-              {{ event.status }}
-            </span>
+                        <div>
+                            <dt>Volunteer Hours</dt>
+                            <dd>{{ event.volunteerHours }}h</dd>
+                        </div>
 
-          </div>
+                        <div>
+                            <dt>Event Budget</dt>
+                            <dd>${{ "{:,.2f}".format(event.eventBudget) }}</dd>
+                        </div>
 
-          <!-- Event Location -->
-          <h3>
-            <a href="/events/{{ event.id }}">
-              {{ event.location }}
-            </a>
-          </h3>
+                        <div>
+                            <dt>Money Donated</dt>
+                            <dd>${{ "{:,.2f}".format(event.moneyDonated) }}</dd>
+                        </div>
 
-          <!-- Event Details -->
-          <dl class="meta">
+                        <div>
+                            <dt>Current Budget</dt>
+                            <dd>${{ "{:,.2f}".format(event.currentBudget) }}</dd>
+                        </div>
 
-            <div>
-              <dt>Date</dt>
-              <dd>
-                {{ event.date.strftime('%b %d, %Y') }}
-              </dd>
-            </div>
+                        <div>
+                            <dt>Current Costs</dt>
+                            <dd>${{ "{:,.2f}".format(event.currentCosts) }}</dd>
+                        </div>
 
-            <div>
-              <dt>Attendance</dt>
-              <dd>
-                {{ event.attendance if event.attendance is not none else '—' }}
-              </dd>
-            </div>
+                        <div>
+                            <dt>Total Donations</dt>
+                            <dd>{{ event.totalDonationCount }}</dd>
+                        </div>
 
-            <div>
-              <dt>Volunteers</dt>
-              <dd>{{ event.volunteers }}</dd>
-            </div>
+                        <div class="full">
+                            <dt>Dietary Restrictions</dt>
+                            <dd>{{ event.dietaryRestrictions or '—' }}</dd>
+                        </div>
 
-            <div>
-              <dt>Vol. Hours</dt>
-              <dd>{{ event.volunteerHours }}h</dd>
-            </div>
+                        <div class="full">
+                            <dt>Food Preferences</dt>
+                            <dd>{{ event.foodPreferences or '—' }}</dd>
+                        </div>
 
-            <div class="full">
-              <dt>Impact</dt>
-              <dd>{{ event.impact or '—' }}</dd>
-            </div>
+                        <div class="full">
+                            <dt>Impact</dt>
+                            <dd>{{ event.impact or '—' }}</dd>
+                        </div>
 
-          </dl>
+                    </dl>
 
-        </article>
+                </article>
 
-      {% endfor %}
+            {% endfor %}
 
-    </section>
+        </section>
 
-  </main>
+    </main>
 
 </body>
 </html>
+
