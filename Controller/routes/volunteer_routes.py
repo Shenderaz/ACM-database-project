@@ -1,59 +1,170 @@
-from flask import Blueprint, request, abort
-from Model.volunteer_model import Volunteer, TABLE_FIELDS
+from flask import (
+    Blueprint,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    abort
+)
+
+from Model.volunteer_model import Volunteer
+
 
 volunteer_bp = Blueprint("volunteers", __name__)
 
+EVENT_PREFERENCES = [
+    "Free Market",
+    "Gardening",
+    "Food Sharing",
+    "Friends Giving",
+    "Winter Solstice",
+    "Community Event",
+]
 
-# List volunteers
+VALID_STATUSES = {"active", "inactive", "pending"}
+
+
+def get_form_data():
+    """Read the fields used by Volunteer_Page.html."""
+
+    fullname = (
+        request.form.get("fullname")
+        or request.form.get("name", "")
+    ).strip()
+
+    preferred_contact = request.form.get(
+        "preferred_contact", "email"
+    ).strip().lower()
+
+    status = request.form.get(
+        "status", "Pending"
+    ).strip().lower()
+
+    if not fullname:
+        abort(400, "Full name is required.")
+
+    if preferred_contact not in {"email", "phone"}:
+        abort(400, "Invalid preferred contact.")
+
+    if status not in VALID_STATUSES:
+        abort(400, "Invalid volunteer status.")
+
+    preferences = request.form.getlist("preferences")
+
+    if any(p not in EVENT_PREFERENCES for p in preferences):
+        abort(400, "Invalid event preference.")
+
+    try:
+        age = (
+            int(request.form["age"])
+            if request.form.get("age") else None
+        )
+
+        hours = int(request.form.get("total_hours") or 0)
+        past_events = int(request.form.get("past_events") or 0)
+
+    except ValueError:
+        abort(400, "Age, hours, and past events must be numbers.")
+
+    if (age is not None and age < 1) or hours < 0 or past_events < 0:
+        abort(400, "Numeric values must be nonnegative.")
+
+    return {
+        "fullname": fullname,
+        "preferred_contact": preferred_contact,
+        "email": request.form.get("email", "").strip() or None,
+        "phone": request.form.get("phone", "").strip() or None,
+        "age": age,
+        "gender": request.form.get("gender", "").strip() or None,
+        "event_preferences": ", ".join(preferences),
+        "hours_contributed": hours,
+        "events_participated": past_events,
+        "status": status,
+    }
+
+
+# Display Volunteers page
 @volunteer_bp.get("/")
 def index():
+    search = request.args.get("q", "").strip()
+    status = request.args.get("status", "").strip()
+
+    if status.lower() == "all":
+        status = ""
+
     volunteers = Volunteer.get_all(
-        status=request.args.get("status"),
-        search=request.args.get("q", "")
+        status=status,
+        search=search
     )
-    return [v.to_dict() for v in volunteers]
+
+    # Dashboard totals, independent of search filters
+    all_volunteers = Volunteer.get_all()
+
+    active_count = sum(
+        1 for v in all_volunteers
+        if (v.status or "").lower() == "active"
+    )
+
+    total_hours = sum(
+        v.hours_contributed or 0
+        for v in all_volunteers
+    )
+
+    return render_template(
+        "Volunteer_Page.html",
+        volunteers=volunteers,
+        active_count=active_count,
+        total_hours=total_hours,
+        search=search,
+        selected_status=status,
+        event_preferences=EVENT_PREFERENCES,
+    )
 
 
-# View one volunteer
-@volunteer_bp.get("/<int:volunteer_id>")
-def detail(volunteer_id):
-    volunteer = Volunteer.get_by_id(volunteer_id)
-    if volunteer is None:
-        abort(404)
-    return volunteer.to_dict()
-
-
-# Create a volunteer
-@volunteer_bp.post("/")
+# Add Volunteer
+@volunteer_bp.post("/add")
 def create():
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict) or not data.get("name") or not data.get("preferred_contact"):
-        return {"error": "name and preferred_contact are required"}, 400
+    data = get_form_data()
 
-    volunteer = Volunteer(**{k: v for k, v in data.items() if k in TABLE_FIELDS})
+    volunteer = Volunteer(**data)
     volunteer.save()
-    return volunteer.to_dict(), 201
+
+    return redirect(url_for("volunteers.index"))
 
 
-# Update a volunteer
-@volunteer_bp.put("/<int:volunteer_id>")
+# Edit Volunteer
+@volunteer_bp.post("/<int:volunteer_id>/edit")
 def update(volunteer_id):
     volunteer = Volunteer.get_by_id(volunteer_id)
+
     if volunteer is None:
         abort(404)
 
-    data = request.get_json(silent=True) or {}
-    for k, v in data.items():
-        if k in TABLE_FIELDS:
-            setattr(volunteer, k, v)
+    data = get_form_data()
+
+    for field, value in data.items():
+        setattr(volunteer, field, value)
 
     volunteer.save()
-    return volunteer.to_dict()
+
+    return redirect(url_for("volunteers.index"))
 
 
-# Delete a volunteer
-@volunteer_bp.delete("/<int:volunteer_id>")
+# Remove Volunteer
+@volunteer_bp.post("/<int:volunteer_id>/delete")
 def delete(volunteer_id):
-    if not Volunteer.delete(volunteer_id):
+    volunteer = Volunteer.get_by_id(volunteer_id)
+
+    if volunteer is None:
         abort(404)
-    return {"message": "deleted"}
+
+    confirmation = request.form.get(
+        "confirm_name", ""
+    ).strip()
+
+    if confirmation != volunteer.fullname:
+        abort(400, "Volunteer name confirmation does not match.")
+
+    Volunteer.delete(volunteer_id)
+
+    return redirect(url_for("volunteers.index"))

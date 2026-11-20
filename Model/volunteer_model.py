@@ -1,17 +1,27 @@
 from dataclasses import dataclass, asdict
 from Database.database import get_connection
 
-# Columns we write to (everything except the auto-generated id)
+
+# Columns written to the database
+# Excludes the auto-generated id
 TABLE_FIELDS = [
-    "name", "email", "phone", "preferred_contact", "age", "gender",
-    "event_preferences", "hours_contributed", "events_participated", "status",
+    "fullname",
+    "email",
+    "phone",
+    "preferred_contact",
+    "age",
+    "gender",
+    "event_preferences",
+    "hours_contributed",
+    "events_participated",
+    "status",
 ]
 
 
 @dataclass
 class Volunteer:
-    name: str
-    preferred_contact: str              
+    fullname: str
+    preferred_contact: str
     email: str | None = None
     phone: str | None = None
     age: int | None = None
@@ -19,30 +29,56 @@ class Volunteer:
     event_preferences: str | None = None
     hours_contributed: int = 0
     events_participated: int = 0
-    status: str = "new"
+    status: str = "pending"
     id: int | None = None
 
     def save(self):
-        """INSERT when id is None, otherwise UPDATE."""
+        """Insert a new volunteer or update an existing one."""
+
         conn = get_connection()
         cursor = conn.cursor()
-        values = [getattr(self, f) for f in TABLE_FIELDS]
+
+        values = [
+            getattr(self, field)
+            for field in TABLE_FIELDS
+        ]
 
         try:
             if self.id is None:
-                cols = ", ".join(TABLE_FIELDS)
-                marks = ", ".join(["%s"] * len(TABLE_FIELDS))
-                cursor.execute(
-                    f"INSERT INTO volunteers ({cols}) VALUES ({marks})", values
+                # Insert new volunteer
+                columns = ", ".join(TABLE_FIELDS)
+                placeholders = ", ".join(
+                    ["%s"] * len(TABLE_FIELDS)
                 )
+
+                query = f"""
+                    INSERT INTO volunteers ({columns})
+                    VALUES ({placeholders})
+                """
+
+                cursor.execute(query, tuple(values))
                 self.id = cursor.lastrowid
+
             else:
-                sets = ", ".join(f"{f} = %s" for f in TABLE_FIELDS)
-                cursor.execute(
-                    f"UPDATE volunteers SET {sets} WHERE id = %s",
-                    values + [self.id],
+                # Update existing volunteer
+                assignments = ", ".join(
+                    f"{field} = %s"
+                    for field in TABLE_FIELDS
                 )
+
+                query = f"""
+                    UPDATE volunteers
+                    SET {assignments}
+                    WHERE id = %s
+                """
+
+                cursor.execute(
+                    query,
+                    tuple(values) + (self.id,)
+                )
+
             conn.commit()
+            return self.id
 
         except Exception:
             conn.rollback()
@@ -53,31 +89,55 @@ class Volunteer:
             conn.close()
 
     def to_dict(self):
+        """Convert the volunteer object into a dictionary."""
         return asdict(self)
 
     @staticmethod
     def get_all(status=None, search=""):
+        """Retrieve volunteers with optional status and search filters."""
+
         conn = get_connection()
         cursor = conn.cursor(dictionary=True)
 
         try:
-            query = "SELECT * FROM volunteers WHERE 1 = 1"
+            query = """
+                SELECT *
+                FROM volunteers
+                WHERE 1 = 1
+            """
+
             params = []
 
-            if status:
-                query += " AND status = %s"
+            if status and status.lower() != "all":
+                query += " AND LOWER(status) = LOWER(%s)"
                 params.append(status)
 
             if search:
                 query += """
-                    AND (name LIKE %s OR email LIKE %s OR event_preferences LIKE %s)
+                    AND (
+                        fullname LIKE %s
+                        OR email LIKE %s
+                        OR event_preferences LIKE %s
+                    )
                 """
-                pattern = f"%{search}%"
-                params.extend([pattern, pattern, pattern])
 
-            query += " ORDER BY name"
+                pattern = f"%{search}%"
+                params.extend([
+                    pattern,
+                    pattern,
+                    pattern
+                ])
+
+            query += " ORDER BY fullname ASC"
+
             cursor.execute(query, tuple(params))
-            return [Volunteer(**row) for row in cursor.fetchall()]
+
+            rows = cursor.fetchall()
+
+            return [
+                Volunteer(**row)
+                for row in rows
+            ]
 
         finally:
             cursor.close()
@@ -85,13 +145,27 @@ class Volunteer:
 
     @staticmethod
     def get_by_id(volunteer_id):
+        """Retrieve one volunteer by ID."""
+
         conn = get_connection()
         cursor = conn.cursor(dictionary=True)
 
         try:
-            cursor.execute("SELECT * FROM volunteers WHERE id = %s", (volunteer_id,))
+            cursor.execute(
+                """
+                SELECT *
+                FROM volunteers
+                WHERE id = %s
+                """,
+                (volunteer_id,)
+            )
+
             row = cursor.fetchone()
-            return Volunteer(**row) if row else None
+
+            if row is None:
+                return None
+
+            return Volunteer(**row)
 
         finally:
             cursor.close()
@@ -99,13 +173,25 @@ class Volunteer:
 
     @staticmethod
     def delete(volunteer_id):
+        """Delete a volunteer by ID."""
+
         conn = get_connection()
         cursor = conn.cursor()
 
         try:
-            cursor.execute("DELETE FROM volunteers WHERE id = %s", (volunteer_id,))
+            cursor.execute(
+                """
+                DELETE FROM volunteers
+                WHERE id = %s
+                """,
+                (volunteer_id,)
+            )
+
+            deleted = cursor.rowcount > 0
+
             conn.commit()
-            return cursor.rowcount > 0
+
+            return deleted
 
         except Exception:
             conn.rollback()
@@ -114,3 +200,4 @@ class Volunteer:
         finally:
             cursor.close()
             conn.close()
+
