@@ -14,7 +14,7 @@ def create_app():
         template_folder="View/templates",
         static_folder="View/static"
     )
-
+    
     # Register Events routes
     app.register_blueprint(
         event_bp,

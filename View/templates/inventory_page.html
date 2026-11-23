@@ -1,0 +1,729 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Event Inventory & Budget | ACM Dashboard</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Playfair+Display:wght@400;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- Inventory CSS -->
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='inventory_page.css') }}">
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header class="header">
+
+        <div class="header-top">
+
+            <!-- Brand -->
+            <div class="brand">
+
+                <div class="logo">
+                    <i class="bi bi-flower1"></i>
+                </div>
+
+                <div>
+                    <h1>ACM Dashboard</h1>
+                    <p>Community Management</p>
+                </div>
+
+            </div>
+
+            <!-- User Profile -->
+            <div class="user">
+
+                <div class="avatar">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+
+                <div>
+                    <strong>Admin</strong>
+                    <small>Administrator</small>
+                </div>
+
+                <i class="bi bi-chevron-down"></i>
+
+            </div>
+
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="tabs">
+
+            <a href="/events/" class="tab">
+                <i class="bi bi-calendar-event"></i>
+                Events
+            </a>
+
+            <a href="/volunteers/" class="tab">
+                <i class="bi bi-people"></i>
+                Volunteers
+            </a>
+
+            <a href="/donors/" class="tab">
+                <i class="bi bi-heart"></i>
+                Donors
+            </a>
+
+            <a href="/attendees/" class="tab">
+                <i class="bi bi-person-check"></i>
+                Attendees
+            </a>
+
+            <a href="{{ url_for('inventory.index') }}"
+               class="tab active">
+                <i class="bi bi-box-seam"></i>
+                Inventory
+            </a>
+
+            <a href="/statistics/" class="tab">
+                <i class="bi bi-bar-chart"></i>
+                Statistics
+            </a>
+
+            <a href="/users/" class="tab admin">
+                <i class="bi bi-shield-lock"></i>
+                Users
+            </a>
+
+        </nav>
+
+    </header>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="container">
+
+        <!-- PAGE HEADING -->
+        <div class="page-heading">
+
+            <div>
+
+                <h1>
+                    <i class="bi bi-box-seam"></i>
+                    Inventory & Budget
+                </h1>
+
+                <p class="subtitle">
+                Donations, budgets, and financial
+                summaries for the current quarter.
+                </p>
+
+            </div>
+
+            <div class="actions">
+
+                <a href="{{ url_for('inventory.items') }}" class="btn btn-primary"><i class="bi bi-boxes"></i>
+                Manage Inventory
+                </a>
+
+            </div>
+
+        </div>
+
+
+        <!-- SUMMARY STATISTICS -->
+        <section class="summary">
+
+            <div class="summary-item">
+
+                <div class="summary-icon">
+                    <i class="bi bi-clipboard-data"></i>
+                </div>
+
+                <div class="summary-label">
+                    Records
+                </div>
+
+                <div class="summary-value">
+                    {{ stats.totalEvents }}
+                </div>
+
+            </div>
+
+
+            <div class="summary-item">
+
+                <div class="summary-icon">
+                    <i class="bi bi-wallet2"></i>
+                </div>
+
+                <div class="summary-label">
+                    Total Budget
+                </div>
+
+                <div class="summary-value">
+                    ${{ "{:,.0f}".format(stats.totalBudget) }}
+                </div>
+
+            </div>
+
+
+            <div class="summary-item">
+
+                <div class="summary-icon">
+                    <i class="bi bi-receipt"></i>
+                </div>
+
+                <div class="summary-label">
+                    Total Cost
+                </div>
+
+                <div class="summary-value">
+                    ${{ "{:,.0f}".format(stats.totalCosts) }}
+                </div>
+
+            </div>
+
+
+            <div class="summary-item">
+
+                <div class="summary-icon">
+                    <i class="bi bi-piggy-bank"></i>
+                </div>
+
+                <div class="summary-label">
+                    Remaining
+                </div>
+
+                <div class="summary-value">
+                    ${{ "{:,.0f}".format(stats.remainingBudget) }}
+                </div>
+
+            </div>
+
+
+            <div class="summary-item">
+
+                <div class="summary-icon">
+                    <i class="bi bi-cash-coin"></i>
+                </div>
+
+                <div class="summary-label">
+                    Donated Money
+                </div>
+
+                <div class="summary-value">
+                    ${{ "{:,.0f}".format(stats.totalMoneyDonated) }}
+                </div>
+
+            </div>
+
+
+            <div class="summary-item">
+
+                <div class="summary-icon">
+                    <i class="bi bi-box2-heart"></i>
+                </div>
+
+                <div class="summary-label">
+                    Donated Objects
+                </div>
+
+                <div class="summary-value">
+                    {{ stats.totalObjectsDonated }}
+                </div>
+
+            </div>
+
+
+            <div class="summary-item">
+
+                <div class="summary-icon">
+                    <i class="bi bi-gift"></i>
+                </div>
+
+                <div class="summary-label">
+                    Donations
+                </div>
+
+                <div class="summary-value">
+                    {{ stats.totalDonations }}
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- SECTION HEADING -->
+        <div class="section-head">
+
+            <div>
+
+                <h2>
+                    <i class="bi bi-calendar2-week"></i>
+                    Event Records
+                </h2>
+
+                <p>
+                    Inventory allocations and financial
+                    information for each event.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- EVENT CARDS -->
+        {% if events %}
+
+        <section class="event-grid">
+
+            {% for event in events %}
+
+            <article class="event-card">
+
+                <!-- CARD HEADER -->
+                <div class="card-top">
+
+                    <div>
+
+                        <h3 class="event-name">
+                            {{ event.event_name }}
+                        </h3>
+
+                        <div class="event-id">
+                            <i class="bi bi-hash"></i>
+                            EV{{ "%03d"|format(event.id) }}
+                        </div>
+
+                    </div>
+
+                    <span class="status {{ event.status }}">
+
+                        {% if event.status == "completed" %}
+                            <i class="bi bi-check-circle"></i>
+
+                        {% elif event.status == "active" %}
+                            <i class="bi bi-circle-fill"></i>
+
+                        {% elif event.status == "cancelled" %}
+                            <i class="bi bi-x-circle"></i>
+
+                        {% else %}
+                            <i class="bi bi-clock"></i>
+                        {% endif %}
+
+                        {{ event.status }}
+
+                    </span>
+
+                </div>
+
+
+                <!-- EVENT METADATA -->
+                <div class="event-meta">
+
+                    <div>
+                        <i class="bi bi-calendar3"></i>
+
+                        {{ event.event_date.strftime('%b %d, %Y') }}
+                    </div>
+
+                    <div>
+                        <i class="bi bi-geo-alt"></i>
+
+                        {{ event.location }}
+                    </div>
+
+                </div>
+
+
+                <!-- DONATION METRICS -->
+                <div class="metrics">
+
+                    <div>
+
+                        <div class="metric-label">
+                            <i class="bi bi-box-seam"></i>
+                            Donated Objects
+                        </div>
+
+                        <div class="metric-value">
+                            {{ event.donated_objects }}
+                        </div>
+
+                    </div>
+
+
+                    <div>
+
+                        <div class="metric-label">
+                            <i class="bi bi-cash-stack"></i>
+                            Money Donated
+                        </div>
+
+                        <div class="metric-value">
+                            ${{ "{:,.2f}".format(event.money_donated) }}
+                        </div>
+
+                    </div>
+
+
+                    <div>
+
+                        <div class="metric-label">
+                            <i class="bi bi-gift"></i>
+                            Donations
+                        </div>
+
+                        <div class="metric-value">
+                            {{ event.total_donation_count }}
+                        </div>
+
+                    </div>
+
+
+                    <div>
+
+                        <div class="metric-label">
+                            <i class="bi bi-box-arrow-up-right"></i>
+                            Objects Distributed
+                        </div>
+
+                        <div class="metric-value">
+                            {{ event.distributed_objects }}
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- BUDGET INFORMATION -->
+                <div class="budget-box">
+
+                    <div class="budget-row">
+
+                        <span>
+                            <i class="bi bi-receipt"></i>
+                            Total Cost
+                        </span>
+
+                        <strong>
+                            ${{ "{:,.2f}".format(event.current_costs) }}
+                        </strong>
+
+                    </div>
+
+
+                    <div class="budget-row">
+
+                        <span>
+                            <i class="bi bi-wallet2"></i>
+                            Event Budget
+                        </span>
+
+                        <strong>
+                            ${{ "{:,.2f}".format(event.event_budget) }}
+                        </strong>
+
+                    </div>
+
+
+                    <div class="budget-row">
+
+                        <span>
+                            <i class="bi bi-piggy-bank"></i>
+                            Remaining
+                        </span>
+
+                        <strong class="remaining">
+                            ${{ "{:,.2f}".format(event.remaining_budget) }}
+                        </strong>
+
+                    </div>
+
+
+                    <!-- BUDGET PROGRESS -->
+                    <div class="progress-track"
+                         role="progressbar"
+                         aria-label="Budget utilization"
+                         aria-valuenow="{{ event.budget_percent }}"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+
+                        <div
+                            class="progress-fill"
+                            style="width: {{ [event.budget_percent, 100]|min }}%;">
+                        </div>
+
+                    </div>
+
+                    <div class="progress-text">
+
+                        <i class="bi bi-graph-up"></i>
+
+                        {{ event.budget_percent }}%
+                        Budget Utilization
+
+                    </div>
+
+                </div>
+
+
+                <!-- CARD ACTIONS -->
+                <div class="card-actions">
+
+                    <a href="#edit-{{ event.id }}"
+                       class="btn btn-outline">
+
+                        <i class="bi bi-pencil-square"></i>
+                        Edit
+
+                    </a>
+
+                    <a
+                        href="{{ url_for('inventory.export_event', event_id=event.id) }}"
+                        class="btn btn-outline">
+
+                        <i class="bi bi-download"></i>
+                        Export
+
+                    </a>
+
+                </div>
+
+
+                <!-- VIEW EVENT INVENTORY -->
+                <a
+                    href="{{ url_for('inventory.event_inventory', event_id=event.id) }}"
+                    class="view-objects">
+
+                    <i class="bi bi-boxes"></i>
+                    View Donated Objects
+
+                    <i class="bi bi-arrow-right"></i>
+
+                </a>
+
+            </article>
+
+            {% endfor %}
+
+        </section>
+
+        {% else %}
+
+        <!-- EMPTY STATE -->
+        <div class="empty-state">
+
+            <h3>
+                <i class="bi bi-inbox"></i>
+                No event records found
+            </h3>
+
+            <p>
+                Events will appear here once they
+                have been added to the database.
+            </p>
+
+        </div>
+
+        {% endif %}
+    </main>
+
+
+    <!-- EDIT EVENT MODALS -->
+    {% for event in events %}
+
+    <div class="modal"
+         id="edit-{{ event.id }}">
+
+        <div class="modal-content"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="edit-title-{{ event.id }}">
+
+            <!-- MODAL HEADER -->
+            <div class="modal-header">
+
+                <h2 id="edit-title-{{ event.id }}">
+                    <i class="bi bi-pencil-square"></i>
+                    Edit {{ event.event_name }}
+                </h2>
+
+                <a href="#"
+                   class="close-modal"
+                   aria-label="Close">
+
+                    <i class="bi bi-x-lg"></i>
+
+                </a>
+
+            </div>
+
+
+            <!-- EDIT FORM -->
+            <form
+                method="POST"
+                action="{{ url_for('inventory.edit_event', event_id=event.id) }}">
+
+                <!-- Event Budget -->
+                <div class="form-group">
+
+                    <label for="event-budget-{{ event.id }}">
+                        Event Budget ($)
+                    </label>
+
+                    <input
+                        id="event-budget-{{ event.id }}"
+                        type="number"
+                        name="event_budget"
+                        min="0"
+                        max="99999999.99"
+                        step="0.01"
+                        value="{{ event.event_budget }}"
+                        required>
+
+                </div>
+
+
+                <!-- Current Budget -->
+                <div class="form-group">
+
+                    <label for="current-budget-{{ event.id }}">
+                        Current Budget ($)
+                    </label>
+
+                    <input
+                        id="current-budget-{{ event.id }}"
+                        type="number"
+                        name="current_budget"
+                        min="0"
+                        max="99999999.99"
+                        step="0.01"
+                        value="{{ event.current_budget }}"
+                        required>
+
+                </div>
+
+
+                <!-- Current Costs -->
+                <div class="form-group">
+
+                    <label for="current-costs-{{ event.id }}">
+                        Current Costs ($)
+                    </label>
+
+                    <input
+                        id="current-costs-{{ event.id }}"
+                        type="number"
+                        name="current_costs"
+                        min="0"
+                        max="99999999.99"
+                        step="0.01"
+                        value="{{ event.current_costs }}"
+                        required>
+
+                </div>
+
+
+                <!-- Money Donated -->
+                <div class="form-group">
+
+                    <label for="money-donated-{{ event.id }}">
+                        Money Donated ($)
+                    </label>
+
+                    <input
+                        id="money-donated-{{ event.id }}"
+                        type="number"
+                        name="money_donated"
+                        min="0"
+                        max="99999999.99"
+                        step="0.01"
+                        value="{{ event.money_donated }}"
+                        required>
+
+                </div>
+
+
+                <!-- Donation Count -->
+                <div class="form-group">
+
+                    <label for="donation-count-{{ event.id }}">
+                        Total Donation Count
+                    </label>
+
+                    <input
+                        id="donation-count-{{ event.id }}"
+                        type="number"
+                        name="total_donation_count"
+                        min="0"
+                        step="1"
+                        value="{{ event.total_donation_count }}"
+                        required>
+
+                </div>
+
+
+                <!-- FORM ACTIONS -->
+                <div class="form-actions">
+
+                    <a href="#"
+                       class="btn btn-outline">
+
+                        <i class="bi bi-x-circle"></i>
+                        Cancel
+
+                    </a>
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary">
+
+                        <i class="bi bi-check-lg"></i>
+                        Save Changes
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    {% endfor %}
+
+
+    <!-- FOOTER -->
+    <footer>
+
+        <i class="bi bi-flower1"></i>
+
+        ACM Dashboard &middot; 2026 &middot;
+        All data is for community use only
+
+    </footer>
+
+</body>
+</html>

@@ -16,6 +16,7 @@ class EventInventory:
         cursor = conn.cursor()
 
         try:
+            # Validate quantities
             if (
                 self.quantity_allocated < 0
                 or self.quantity_distributed < 0
@@ -37,43 +38,129 @@ class EventInventory:
             if item is None:
                 raise ValueError("Inventory item not found")
 
-            # Calculate quantity already allocated
+            # Check whether an allocation already exists
+            # for this event and inventory item.
             cursor.execute("""
-                SELECT COALESCE(SUM(quantity_allocated), 0)
+                SELECT id
                 FROM event_inventory
-                WHERE inventory_id = %s
-            """, (self.inventory_id,))
+                WHERE event_id = %s
+                  AND inventory_id = %s
+            """, (
+                self.event_id,
+                self.inventory_id
+            ))
 
-            allocated = cursor.fetchone()[0]
+            existing = cursor.fetchone()
 
-            available = item[0] - allocated
+            # If an ID is provided, verify that it belongs
+            # to this event and inventory item.
+            if self.id is not None:
+                if existing is None or existing[0] != self.id:
+                    raise ValueError(
+                        "Allocation ID does not match "
+                        "the event and inventory item"
+                    )
+
+            # Calculate total quantity already allocated
+            # to OTHER events, excluding the record
+            # being updated.
+            if existing is not None:
+                cursor.execute("""
+                    SELECT COALESCE(
+                        SUM(quantity_allocated), 0
+                    )
+                    FROM event_inventory
+                    WHERE inventory_id = %s
+                      AND id != %s
+                """, (
+                    self.inventory_id,
+                    existing[0]
+                ))
+            else:
+                cursor.execute("""
+                    SELECT COALESCE(
+                        SUM(quantity_allocated), 0
+                    )
+                    FROM event_inventory
+                    WHERE inventory_id = %s
+                """, (self.inventory_id,))
+
+            allocated_elsewhere = cursor.fetchone()[0]
+
+            available = item[0] - allocated_elsewhere
 
             if self.quantity_allocated > available:
                 raise ValueError(
                     "Allocation exceeds available inventory"
                 )
 
-            cursor.execute("""
-                INSERT INTO event_inventory (
-                    event_id,
-                    inventory_id,
-                    quantity_allocated,
-                    quantity_distributed
-                )
-                VALUES (%s, %s, %s, %s)
-            """, (
-                self.event_id,
-                self.inventory_id,
-                self.quantity_allocated,
-                self.quantity_distributed
-            ))
+            if existing is not None:
+                # Update the existing allocation
+                cursor.execute("""
+                    UPDATE event_inventory
+                    SET quantity_allocated = %s,
+                        quantity_distributed = %s
+                    WHERE id = %s
+                """, (
+                    self.quantity_allocated,
+                    self.quantity_distributed,
+                    existing[0]
+                ))
+
+                self.id = existing[0]
+
+            else:
+                # Create a new allocation
+                cursor.execute("""
+                    INSERT INTO event_inventory (
+                        event_id,
+                        inventory_id,
+                        quantity_allocated,
+                        quantity_distributed
+                    )
+                    VALUES (%s, %s, %s, %s)
+                """, (
+                    self.event_id,
+                    self.inventory_id,
+                    self.quantity_allocated,
+                    self.quantity_distributed
+                ))
+
+                self.id = cursor.lastrowid
 
             conn.commit()
-            self.id = cursor.lastrowid
 
         except Exception:
             conn.rollback()
             raise
+
+        finally:
+            cursor.close()
+            conn.close()
+
+    @staticmethod
+    def get_by_id(allocation_id):
+        conn = get_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        try:
+            cursor.execute("""
+                SELECT
+                    ei.id,
+                    ei.event_id AS eventId,
+                    ei.inventory_id AS inventoryId,
+                    i.item_code AS itemCode,
+                    i.item_name AS itemName,
+                    i.category,
+                    ei.quantity_allocated AS quantityAllocated,
+                    ei.quantity_distributed AS quantityDistributed
+                FROM event_inventory ei
+                JOIN inventory i
+                    ON ei.inventory_id = i.id
+                WHERE ei.id = %s
+            """, (allocation_id,))
+
+            return cursor.fetchone()
 
         finally:
             cursor.close()
