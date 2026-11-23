@@ -1,10 +1,14 @@
+
 import os
 from pathlib import Path
 
 import mysql.connector
 from dotenv import load_dotenv
 
-from Database.run_sql_file import update_events_table
+from Database.run_sql_file import (
+    update_events_table,
+    update_inventory_tables
+)
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -44,8 +48,15 @@ def setup_database():
         run_sql_file(cursor, "schema.sql")
         conn.commit()
 
+        # Select the application database
+        cursor.execute("USE `acm_database`")
+
         # Add missing columns to existing events table
         update_events_table(cursor)
+        conn.commit()
+
+        # Add missing inventory columns, enable custom categories, and update event inventory tracking
+        update_inventory_tables(cursor)
         conn.commit()
 
         print("Database setup completed successfully!")
