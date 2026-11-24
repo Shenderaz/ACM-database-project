@@ -97,6 +97,7 @@ CREATE TABLE IF NOT EXISTS attendees (
   entry_type          ENUM('Staff Entry', 'Survey') NOT NULL
 );
 
+
 -- Inventory Table --
 
 CREATE TABLE IF NOT EXISTS inventory (
@@ -104,18 +105,25 @@ CREATE TABLE IF NOT EXISTS inventory (
     item_code VARCHAR(20) NOT NULL UNIQUE,
     donor_id INT NULL,
     item_name VARCHAR(150) NOT NULL,
-    category VARCHAR(100) NOT NULL,
+
+    -- Supports multiple categories per item
+    category JSON NOT NULL,
+
     inventory_type ENUM('donated', 'general')
         NOT NULL DEFAULT 'donated',
+
     stock_type ENUM('reusable', 'consumable')
         NULL,
+
     quantity INT NOT NULL DEFAULT 1
         CHECK (quantity >= 0),
+
     item_condition ENUM('New', 'Good', 'Fair', 'Poor')
         NOT NULL DEFAULT 'Good',
+
     date_received DATE NULL,
     notes TEXT NULL,
-    
+
     FOREIGN KEY (donor_id)
         REFERENCES donors(id)
         ON DELETE SET NULL
@@ -124,24 +132,29 @@ CREATE TABLE IF NOT EXISTS inventory (
 
 -- Event Inventory Table --
 
-CREATE TABLE IF NOT EXISTS inventory (
+CREATE TABLE IF NOT EXISTS event_inventory (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    item_code VARCHAR(20) NOT NULL UNIQUE,
-    donor_id INT NULL,
-    item_name VARCHAR(150) NOT NULL,
-    category VARCHAR(100) NOT NULL,
-    inventory_type ENUM('donated', 'general')
-        NOT NULL DEFAULT 'donated',
-    stock_type ENUM('reusable', 'consumable')
-        NULL,
-    quantity INT NOT NULL DEFAULT 1
-        CHECK (quantity >= 0),
-    item_condition ENUM('New', 'Good', 'Fair', 'Poor')
-        NOT NULL DEFAULT 'Good',
-    date_received DATE NULL,
-    notes TEXT NULL,
 
-    FOREIGN KEY (donor_id)
-        REFERENCES donors(id)
-        ON DELETE SET NULL
+    event_id INT NOT NULL,
+    inventory_id INT NOT NULL,
+
+    quantity_allocated INT NOT NULL DEFAULT 0
+        CHECK (quantity_allocated >= 0),
+
+    quantity_distributed INT NOT NULL DEFAULT 0
+        CHECK (quantity_distributed >= 0),
+
+    quantity_returned INT NOT NULL DEFAULT 0
+        CHECK (quantity_returned >= 0),
+
+    quantity_consumed INT NOT NULL DEFAULT 0
+        CHECK (quantity_consumed >= 0),
+
+    FOREIGN KEY (event_id)
+        REFERENCES events(id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (inventory_id)
+        REFERENCES inventory(id)
+        ON DELETE CASCADE
 );

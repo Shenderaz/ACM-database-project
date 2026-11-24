@@ -2,6 +2,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 import csv
 import io
+import json
 
 from flask import (
     Blueprint,
@@ -35,10 +36,50 @@ def error_response(message, redirect_endpoint="inventory.items"):
     return jsonify(success=False, error=str(message), message=str(message)), 400
 
 
+def selected_categories(data):
+    """Validate checkbox categories (also accepts JSON request arrays)."""
+    if hasattr(data, "getlist"):
+        values = data.getlist("categories")
+    else:
+        values = data.get("categories", data.get("category", []))
+    if isinstance(values, str):
+        values = [values]
+    if not isinstance(values, list):
+        raise ValueError("Invalid category selection")
+    names = list(dict.fromkeys(v.strip() for v in values if isinstance(v, str) and v.strip()))
+    valid = set(Inventory.get_categories())
+    if not names or any(name not in valid for name in names):
+        raise ValueError("Select at least one valid category")
+    return names
+
+
+def category_list(value):
+    """Normalize MySQL JSON values, including driver-returned strings."""
+    if isinstance(value, list):
+        return value
+    if isinstance(value, (bytes, bytearray)):
+        value = value.decode("utf-8")
+    if isinstance(value, str):
+        try:
+            result = json.loads(value)
+            if isinstance(result, list):
+                return result
+        except (ValueError, TypeError):
+            pass
+        return [value] if value else []
+    return []
+
+
+def normalize_inventory_rows(rows):
+    for item in rows:
+        item["categories"] = category_list(item.get("category"))
+    return rows
+
+
 def parse_inventory_data(data, inventory_id=None):
     item_code = str(data.get("item_code", "")).strip()
     item_name = str(data.get("item_name", "")).strip()
-    category = str(data.get("category", "")).strip()
+    category = json.dumps(selected_categories(data), ensure_ascii=False)
     condition = str(data.get("item_condition", "Good")).strip()
 
     inventory_type = str(
@@ -59,8 +100,6 @@ def parse_inventory_data(data, inventory_id=None):
             "Item name is required and must be 150 characters or fewer"
         )
 
-    if category not in Inventory.get_categories():
-        raise ValueError("Invalid inventory category")
 
     if condition not in ("New", "Good", "Fair", "Poor"):
         raise ValueError("Invalid item condition")
@@ -311,12 +350,16 @@ def items():
         abort(400, description="Invalid stock type")
 
     inventory_items = Inventory.get_all(
-        category=selected_category,
+        category=None,
         search=search,
         sort=sort,
         inventory_type=inventory_type or None,
         stock_type=stock_type or None
     )
+
+    normalize_inventory_rows(inventory_items)
+    if selected_category:
+        inventory_items = [item for item in inventory_items if selected_category in item["categories"]]
 
     all_items = Inventory.get_all()
 
@@ -378,6 +421,7 @@ def detail(inventory_id):
     if item is None:
         abort(404)
 
+    item["categories"] = category_list(item.get("category"))
     return render_template(
         "inventory_detail.html",
         item=item
@@ -501,6 +545,58 @@ def create_category():
         message="Inventory category added successfully.",
         name=category_name
     ), 201
+
+@inventory_bp.post("/categories/delete")
+def delete_category():
+    data = get_request_data()
+    if data is None:
+        return error_response("Invalid request body")
+
+    category_name = str(data.get("name", "")).strip()
+    if not category_name:
+        return error_response("Please select a category to delete.")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        # Lock the category row while checking whether it is in use.
+        cursor.execute(
+            "SELECT id FROM inventory_categories WHERE name = %s FOR UPDATE",
+            (category_name,)
+        )
+        if cursor.fetchone() is None:
+            conn.rollback()
+            return error_response("Category not found.")
+
+        cursor.execute(
+            "SELECT COUNT(*) FROM inventory WHERE JSON_CONTAINS(category, JSON_QUOTE(%s), '$')",
+            (category_name,)
+        )
+        item_count = cursor.fetchone()[0]
+        if item_count:
+            conn.rollback()
+            return error_response(
+                f"Cannot delete '{category_name}' because {item_count} inventory "
+                f"item(s) use this category. Reassign those items first."
+            )
+
+        cursor.execute(
+            "DELETE FROM inventory_categories WHERE name = %s",
+            (category_name,)
+        )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cursor.close()
+        conn.close()
+
+    return jsonify(
+        success=True,
+        message=f"Category '{category_name}' deleted successfully.",
+        name=category_name
+    ), 200
 
 # ---------------------------------------------
 # VIEW INVENTORY ALLOCATED TO AN EVENT

@@ -1,5 +1,9 @@
 
+
 /* ---------- Theme ---------- */
+
+
+
 :root {
 
     --green: #2d5016;
@@ -2152,3 +2156,13 @@ footer i {
     .inventory-type-tabs .inventory-tab { flex: none; width: 100%; }
     .modal-content { max-height: calc(100dvh - 24px); }
 }
+
+/* ---------- Manage Categories: in-page confirmation ---------- */
+.category-divider { border: 0; border-top: 1px solid var(--line); margin: 24px 0 18px; }
+.category-manage-heading { color: var(--green); font-family: var(--serif); font-size: 20px; margin: 0 0 8px; }
+.category-confirmation { margin-top: 20px; padding: 18px; background: var(--red-bg); border: 1px solid #efcaca; border-left: 4px solid var(--red); border-radius: 8px; }
+.category-confirmation[hidden] { display: none !important; }
+.category-confirmation-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; color: var(--red-dark); font-size: 16px; }
+.category-confirmation p { color: var(--ink); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.category-confirmation .form-actions { margin-top: 16px; }
+@media (max-width: 480px) { .category-confirmation { padding: 14px; } }
