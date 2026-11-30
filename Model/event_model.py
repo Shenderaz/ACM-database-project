@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from Database.database import get_connection
+from Model.user_model import user_cursor
 
 
 @dataclass
@@ -14,7 +14,7 @@ class Event:
     status: str = "upcoming"
     attendance: int | None = None
     volunteers: int = 0
-    event_budget: int = 0
+    event_budget: Decimal = Decimal("0.00")
     volunteers_needed: int = 0
     volunteer_hours: int = 0
     impact: str | None = None
@@ -27,11 +27,83 @@ class Event:
     dietary_restrictions: str | None = None
     food_preferences: str | None = None
 
-    def save(self):
-        conn = get_connection()
-        cursor = conn.cursor()
+    @staticmethod
+    def _validate_id(value, field_name):
+        if type(value) is not int or not 1 <= value <= 2147483647:
+            raise ValueError(f"Invalid {field_name}")
 
-        try:
+    def _validate(self):
+        self._validate_id(self.type_id, "event type ID")
+
+        if not isinstance(self.location, str) or not self.location.strip():
+            raise ValueError("Event location is required")
+
+        if len(self.location) > 120:
+            raise ValueError("Event location exceeds 120 characters")
+
+        if type(self.event_date) is not date or self.event_date.year < 1000:
+            raise ValueError("Invalid event date")
+
+        if self.status not in (
+            "upcoming", "active", "completed", "cancelled"
+        ):
+            raise ValueError("Invalid event status")
+
+        for field_name in (
+            "attendance",
+            "volunteers",
+            "volunteers_needed",
+            "volunteer_hours",
+            "total_donation_count"
+        ):
+            value = getattr(self, field_name)
+
+            if field_name == "attendance" and value is None:
+                continue
+
+            if type(value) is not int or not 0 <= value <= 2147483647:
+                raise ValueError(f"Invalid {field_name}")
+
+        for field_name in (
+            "event_budget",
+            "money_donated",
+            "current_budget",
+            "current_costs"
+        ):
+            value = getattr(self, field_name)
+
+            if type(value) not in (int, Decimal):
+                raise ValueError(f"Invalid {field_name}")
+
+            amount = Decimal(value)
+
+            if (
+                not amount.is_finite()
+                or not 0 <= amount <= Decimal("99999999.99")
+                or amount != amount.quantize(Decimal("0.01"))
+            ):
+                raise ValueError(f"Invalid {field_name}")
+
+        for field_name in (
+            "impact",
+            "dietary_restrictions",
+            "food_preferences"
+        ):
+            value = getattr(self, field_name)
+
+            if value is not None and (
+                not isinstance(value, str)
+                or len(value.encode("utf-8")) > 65535
+            ):
+                raise ValueError(f"Invalid {field_name}")
+
+    def save(self, connection=None):
+        self._validate()
+
+        with user_cursor(
+            connection=connection,
+            write=True
+        ) as cursor:
             cursor.execute("""
                 INSERT INTO events (
                     type_id,
@@ -76,23 +148,16 @@ class Event:
                 self.food_preferences
             ))
 
-            conn.commit()
-            self.id = cursor.lastrowid
+            event_id = cursor.lastrowid
 
-        except Exception:
-            conn.rollback()
-            raise
-
-        finally:
-            cursor.close()
-            conn.close()
+        self.id = event_id
 
     @staticmethod
-    def get_all(type_id=None, status=None, search="", sort="newest"):
-        conn = get_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        try:
+    def get_all(type_id=None, status=None, search="", sort="newest", connection=None):
+        with user_cursor(
+            connection=connection,
+            dictionary=True
+        ) as cursor:
             query = """
                 SELECT
                     e.id,
@@ -150,16 +215,14 @@ class Event:
             cursor.execute(query, tuple(params))
             return cursor.fetchall()
 
-        finally:
-            cursor.close()
-            conn.close()
-
     @staticmethod
-    def get_by_id(event_id):
-        conn = get_connection()
-        cursor = conn.cursor(dictionary=True)
+    def get_by_id(event_id, connection=None):
+        Event._validate_id(event_id, "event ID")
 
-        try:
+        with user_cursor(
+            connection=connection,
+            dictionary=True
+        ) as cursor:
             cursor.execute("""
                 SELECT
                     e.id,
@@ -190,24 +253,15 @@ class Event:
 
             return cursor.fetchone()
 
-        finally:
-            cursor.close()
-            conn.close()
-
     @staticmethod
-    def get_types():
-        conn = get_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        try:
+    def get_types(connection=None):
+        with user_cursor(
+            connection=connection,
+            dictionary=True
+        ) as cursor:
             cursor.execute("""
                 SELECT id, name, slug
                 FROM event_types
                 ORDER BY name
             """)
             return cursor.fetchall()
-
-        finally:
-            cursor.close()
-            conn.close()
-
