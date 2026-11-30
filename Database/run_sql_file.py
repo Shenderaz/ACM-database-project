@@ -1524,12 +1524,98 @@ def add_user_relationship(
 
 
 # ============================================================
+# PERSON TABLE COLUMN MIGRATIONS
+# ============================================================
+
+def update_person_columns(
+    cursor,
+    table_name,
+    statuses,
+    new_becomes
+):
+    """
+    Rename name to fullname and replace the legacy
+    'new' status in an existing person table.
+
+    Tables already matching schema.sql are unchanged.
+    """
+
+    validate_migration_database(cursor)
+
+    table = f"`{DATABASE_NAME}`.`{table_name}`"
+
+    has_name = column_exists(cursor, table_name, "name")
+    has_fullname = column_exists(cursor, table_name, "fullname")
+
+    if has_name and has_fullname:
+
+        raise RuntimeError(
+            f"{table_name} has both name and fullname. "
+            f"Manual review required."
+        )
+
+    if has_name:
+
+        cursor.execute(
+            f"ALTER TABLE {table} "
+            f"RENAME COLUMN `name` TO `fullname`"
+        )
+
+        print(f"Renamed column: {table_name}.name to fullname")
+
+    cursor.execute("""
+        SELECT column_type
+        FROM information_schema.columns
+        WHERE table_schema = %s
+          AND table_name = %s
+          AND column_name = 'status'
+    """, (
+        DATABASE_NAME,
+        table_name
+    ))
+
+    if "'new'" in cursor.fetchone()[0]:
+
+        allowed = ", ".join(f"'{s}'" for s in statuses)
+
+        # Temporarily allow both old and new values.
+
+        cursor.execute(
+            f"ALTER TABLE {table} MODIFY COLUMN `status` "
+            f"ENUM('new', {allowed}) NOT NULL DEFAULT 'active'"
+        )
+
+        # Convert existing records.
+
+        cursor.execute(
+            f"UPDATE {table} SET status = %s WHERE status = 'new'",
+            (new_becomes,)
+        )
+
+        # Remove the old value.
+
+        cursor.execute(
+            f"ALTER TABLE {table} MODIFY COLUMN `status` "
+            f"ENUM({allowed}) NOT NULL DEFAULT 'active'"
+        )
+
+        print(f"Updated status values: {table_name}.status")
+
+
+# ============================================================
 # DONOR TABLE MIGRATIONS
 # ============================================================
 
 def update_donors_table(cursor):
 
     validate_migration_database(cursor)
+
+    update_person_columns(
+        cursor,
+        "donors",
+        ("active", "lapsed"),
+        "active"
+    )
 
     add_user_relationship(
         cursor,
@@ -1547,6 +1633,13 @@ def update_donors_table(cursor):
 def update_volunteers_table(cursor):
 
     validate_migration_database(cursor)
+
+    update_person_columns(
+        cursor,
+        "volunteers",
+        ("active", "inactive", "pending"),
+        "pending"
+    )
 
     add_user_relationship(
         cursor,
