@@ -538,9 +538,11 @@ def validate_database_structure(cursor):
             "quantity_consumed"
         },
         "donors": {
+            "fullname",
             "user_id"
         },
         "volunteers": {
+            "fullname",
             "user_id"
         },
         "attendees": {
