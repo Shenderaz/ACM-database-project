@@ -81,6 +81,19 @@ CREATE TABLE IF NOT EXISTS donors (
 
 );
 
+-- Donations table --
+-- One row per gift, so the Donors page can total donations by week, month, and quarter.
+-- Adding a donation also updates donors.amount_donated and last_donation_date.
+CREATE TABLE IF NOT EXISTS donations (
+  id             INT AUTO_INCREMENT PRIMARY KEY,
+  donor_id       INT NOT NULL,
+  donation_date  DATE NOT NULL,
+  donation_type  ENUM('money','food','supplies','other') NOT NULL DEFAULT 'money',
+  amount         DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (amount >= 0),
+  description    VARCHAR(255) NULL,
+  FOREIGN KEY (donor_id) REFERENCES donors(id) ON DELETE CASCADE
+);
+
 -- volunteers table --
 CREATE TABLE IF NOT EXISTS volunteers (
   id                  INT AUTO_INCREMENT PRIMARY KEY,

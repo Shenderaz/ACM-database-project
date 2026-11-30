@@ -1,0 +1,32 @@
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='event_page.css') }}">
+    <style>
+      .data-table { width: 100%; border-collapse: collapse; background: #fff;
+                    border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+      .data-table th, .data-table td { padding: 12px 14px; text-align: left;
+                                       border-bottom: 1px solid var(--line); }
+      .data-table th { font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase;
+                       color: var(--brown); background: var(--cream); }
+      .data-table td.num, .data-table th.num { text-align: right; }
+      .data-table a { color: var(--green); font-weight: 600; }
+      .simple-form { max-width: 560px; }
+      .simple-form .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+      .simple-form label { font-weight: 600; }
+      .simple-form input, .simple-form select, .simple-form textarea {
+        padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; font: inherit; }
+      .form-error { color: #b42318; background: #fef3f2; border: 1px solid #fecdca;
+                    padding: 10px 12px; border-radius: 8px; margin-bottom: 16px; }
+      .badge { display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 12px;
+               font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+               background: #dde9e4; color: var(--green); }
+      @media print {
+        .header, .actions, .filters, .no-print { display: none !important; }
+      }
+    </style>

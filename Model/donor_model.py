@@ -3,6 +3,11 @@ from datetime import date
 from Database.database import get_connection
 from Model.user_model import User, user_cursor
 
+# Allowed values (match the ENUMs in schema.sql)
+DONOR_STATUSES = ["active", "lapsed"]
+CONTACT_METHODS = ["email", "phone"]
+DONATION_TYPES = ["money", "food", "supplies", "other"]
+
 # Columns we write to (everything except the auto-generated id)
 TABLE_FIELDS = [
     "fullname", "email", "phone", "preferred_contact", "amount_donated",
@@ -152,3 +157,109 @@ class Donor:
                 (donor_id, user_id)
             )
             return cursor.rowcount > 0
+
+    # ---------- Donors page helpers (donation history) ----------
+
+    @staticmethod
+    def get_page_rows(search="", status=None, sort="recent", connection=None):
+        """Donors with their donation count, for the Donors page table."""
+        with user_cursor(connection=connection, dictionary=True) as cursor:
+            query = """
+                SELECT
+                    d.id,
+                    d.fullname AS name,
+                    d.email,
+                    d.phone,
+                    d.status,
+                    d.preferred_contact AS preferredContact,
+                    d.amount_donated AS totalAmount,
+                    d.last_donation_date AS lastDonation,
+                    COUNT(n.id) AS donationCount
+                FROM donors d
+                LEFT JOIN donations n ON n.donor_id = d.id
+                WHERE 1 = 1
+            """
+            params = []
+
+            if search:
+                query += " AND (d.fullname LIKE %s OR d.email LIKE %s)"
+                pattern = f"%{search}%"
+                params.extend([pattern, pattern])
+
+            if status:
+                query += " AND d.status = %s"
+                params.append(status)
+
+            query += """
+                GROUP BY d.id, d.fullname, d.email, d.phone, d.status,
+                         d.preferred_contact, d.amount_donated, d.last_donation_date
+            """
+
+            if sort == "amount":
+                query += " ORDER BY d.amount_donated DESC, d.fullname"
+            elif sort == "name":
+                query += " ORDER BY d.fullname"
+            else:
+                query += " ORDER BY d.last_donation_date IS NULL, d.last_donation_date DESC, d.fullname"
+
+            cursor.execute(query, tuple(params))
+            return cursor.fetchall()
+
+    @staticmethod
+    def get_donations(donor_id, connection=None):
+        Donor.validate_donor_id(donor_id)
+        with user_cursor(connection=connection, dictionary=True) as cursor:
+            cursor.execute("""
+                SELECT id, donation_date AS date, donation_type AS donationType,
+                       amount, description
+                FROM donations
+                WHERE donor_id = %s
+                ORDER BY donation_date DESC, id DESC
+            """, (donor_id,))
+            return cursor.fetchall()
+
+    @staticmethod
+    def add_donation(donor_id, donation_date, donation_type, amount,
+                     description=None, connection=None):
+        """Save one gift and keep the donor's running total and last date up to date."""
+        Donor.validate_donor_id(donor_id)
+        if donation_type not in DONATION_TYPES:
+            raise ValueError("Invalid donation type.")
+        if amount < 0:
+            raise ValueError("Donation amount cannot be negative.")
+
+        with user_cursor(connection=connection, write=True) as cursor:
+            cursor.execute("""
+                INSERT INTO donations (donor_id, donation_date, donation_type, amount, description)
+                VALUES (%s, %s, %s, %s, %s)
+            """, (donor_id, donation_date, donation_type, amount, description))
+            new_id = cursor.lastrowid
+
+            cursor.execute("""
+                UPDATE donors
+                SET amount_donated = amount_donated + ROUND(%s),
+                    last_donation_date = GREATEST(COALESCE(last_donation_date, %s), %s),
+                    status = 'active'
+                WHERE id = %s
+            """, (amount, donation_date, donation_date, donor_id))
+
+            return new_id
+
+    @staticmethod
+    def get_stats(connection=None):
+        """Totals for the stat cards, including the last week, month, and quarter."""
+        with user_cursor(connection=connection, dictionary=True) as cursor:
+            cursor.execute("""
+                SELECT
+                    (SELECT COUNT(*) FROM donors) AS totalDonors,
+                    (SELECT COALESCE(SUM(amount_donated), 0) FROM donors) AS totalAmount,
+                    COUNT(*) AS totalDonations,
+                    COALESCE(SUM(CASE WHEN donation_date >= CURDATE() - INTERVAL 7 DAY
+                                      THEN amount END), 0) AS lastWeek,
+                    COALESCE(SUM(CASE WHEN donation_date >= CURDATE() - INTERVAL 1 MONTH
+                                      THEN amount END), 0) AS lastMonth,
+                    COALESCE(SUM(CASE WHEN donation_date >= CURDATE() - INTERVAL 3 MONTH
+                                      THEN amount END), 0) AS lastQuarter
+                FROM donations
+            """)
+            return cursor.fetchone()
