@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import date
 
-from Database.database import get_connection
+from Model.user_model import user_cursor
 
 
 @dataclass
@@ -20,11 +20,16 @@ class Inventory:
     inventory_type: str = "donated"
     stock_type: str | None = None
 
+    @staticmethod
+    def _validate_id(value):
+        if type(value) is not int or not 1 <= value <= 2147483647:
+            raise ValueError("ID must be a positive signed integer")
+
     # ---------------------------------------------
     # SAVE NEW INVENTORY ITEM
     # ---------------------------------------------
 
-    def save(self):
+    def save(self, connection=None):
         if self.inventory_type not in ("donated", "general"):
             raise ValueError("Invalid inventory type")
 
@@ -36,8 +41,11 @@ class Inventory:
         else:
             self.stock_type = None
 
-        if self.quantity < 0:
-            raise ValueError("Quantity cannot be negative")
+        if type(self.quantity) is not int or not 0 <= self.quantity <= 2147483647:
+            raise ValueError("Quantity must be a nonnegative signed integer")
+
+        if self.donor_id is not None:
+            self._validate_id(self.donor_id)
 
         if self.item_condition not in (
             "New", "Good", "Fair", "Poor"
@@ -49,10 +57,10 @@ class Inventory:
                 "Date received is required for donated inventory"
             )
 
-        conn = get_connection()
-        cursor = conn.cursor()
-
-        try:
+        with user_cursor(
+            connection=connection,
+            write=True
+        ) as cursor:
             cursor.execute("""
                 INSERT INTO inventory (
                     item_code,
@@ -83,16 +91,9 @@ class Inventory:
                 self.stock_type
             ))
 
-            conn.commit()
-            self.id = cursor.lastrowid
+            inserted_id = cursor.lastrowid
 
-        except Exception:
-            conn.rollback()
-            raise
-
-        finally:
-            cursor.close()
-            conn.close()
+        self.id = inserted_id
 
     # ---------------------------------------------
     # GET ALL INVENTORY ITEMS
@@ -104,12 +105,13 @@ class Inventory:
         search="",
         sort="newest",
         inventory_type=None,
-        stock_type=None
+        stock_type=None,
+        connection=None
     ):
-        conn = get_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        try:
+        with user_cursor(
+            connection=connection,
+            dictionary=True
+        ) as cursor:
             query = """
                 SELECT
                     i.id,
@@ -198,20 +200,17 @@ class Inventory:
 
             return cursor.fetchall()
 
-        finally:
-            cursor.close()
-            conn.close()
-
     # ---------------------------------------------
     # GET INVENTORY ITEM BY ID
     # ---------------------------------------------
 
     @staticmethod
-    def get_by_id(inventory_id):
-        conn = get_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        try:
+    def get_by_id(inventory_id, connection=None):
+        Inventory._validate_id(inventory_id)
+        with user_cursor(
+            connection=connection,
+            dictionary=True
+        ) as cursor:
             cursor.execute("""
                 SELECT
                     i.id,
@@ -237,20 +236,15 @@ class Inventory:
 
             return cursor.fetchone()
 
-        finally:
-            cursor.close()
-            conn.close()
-
     # ---------------------------------------------
     # GET INVENTORY CATEGORIES
     # ---------------------------------------------
 
     @staticmethod
-    def get_categories():
-        conn = get_connection()
-        cursor = conn.cursor()
-
-        try:
+    def get_categories(connection=None):
+        with user_cursor(
+            connection=connection
+        ) as cursor:
             cursor.execute("""
                 SELECT name
                 FROM inventory_categories
@@ -267,16 +261,12 @@ class Inventory:
                 for row in cursor.fetchall()
             ]
 
-        finally:
-            cursor.close()
-            conn.close()
-
     # ---------------------------------------------
     # CREATE NEW INVENTORY CATEGORY
     # ---------------------------------------------
 
     @staticmethod
-    def create_category(category_name):
+    def create_category(category_name, connection=None):
         category_name = str(category_name).strip()
 
         if not category_name:
@@ -287,32 +277,25 @@ class Inventory:
                 "Category name cannot exceed 100 characters"
             )
 
-        conn = get_connection()
-        cursor = conn.cursor()
-
-        try:
+        with user_cursor(
+            connection=connection,
+            write=True
+        ) as cursor:
             cursor.execute("""
                 INSERT IGNORE INTO inventory_categories (name)
                 VALUES (%s)
             """, (category_name,))
 
-            conn.commit()
-
-        except Exception:
-            conn.rollback()
-            raise
-
-        finally:
-            cursor.close()
-            conn.close()
 
     # ---------------------------------------------
     # UPDATE EXISTING INVENTORY ITEM
     # ---------------------------------------------
 
-    def update(self):
+    def update(self, connection=None):
         if self.id is None:
             raise ValueError("Inventory ID is required")
+
+        self._validate_id(self.id)
 
         if self.inventory_type not in ("donated", "general"):
             raise ValueError("Invalid inventory type")
@@ -325,8 +308,11 @@ class Inventory:
         else:
             self.stock_type = None
 
-        if self.quantity < 0:
-            raise ValueError("Quantity cannot be negative")
+        if type(self.quantity) is not int or not 0 <= self.quantity <= 2147483647:
+            raise ValueError("Quantity must be a nonnegative signed integer")
+
+        if self.donor_id is not None:
+            self._validate_id(self.donor_id)
 
         if self.item_condition not in (
             "New", "Good", "Fair", "Poor"
@@ -338,10 +324,37 @@ class Inventory:
                 "Date received is required for donated inventory"
             )
 
-        conn = get_connection()
-        cursor = conn.cursor()
+        with user_cursor(
+            connection=connection,
+            write=True
+        ) as cursor:
+            cursor.execute("""
+                SELECT id
+                FROM inventory
+                WHERE id = %s
+                FOR UPDATE
+            """, (self.id,))
 
-        try:
+            if cursor.fetchone() is None:
+                raise ValueError("Inventory item not found")
+
+            cursor.execute("""
+                SELECT id, quantity_allocated
+                FROM event_inventory
+                WHERE inventory_id = %s
+                ORDER BY id
+                FOR UPDATE
+            """, (self.id,))
+
+            allocated = sum(
+                row[1] for row in cursor.fetchall()
+            )
+
+            if self.quantity < allocated:
+                raise ValueError(
+                    "Quantity cannot be less than existing event allocations"
+                )
+
             cursor.execute("""
                 UPDATE inventory
                 SET
@@ -370,47 +383,38 @@ class Inventory:
                 self.id
             ))
 
-            if cursor.rowcount == 0:
-                cursor.execute("""
-                    SELECT id
-                    FROM inventory
-                    WHERE id = %s
-                """, (self.id,))
-
-                if cursor.fetchone() is None:
-                    raise ValueError("Inventory item not found")
-
-            conn.commit()
-
-        except Exception:
-            conn.rollback()
-            raise
-
-        finally:
-            cursor.close()
-            conn.close()
-
     # ---------------------------------------------
     # DELETE INVENTORY ITEM
     # ---------------------------------------------
 
     @staticmethod
-    def delete(inventory_id):
-        conn = get_connection()
-        cursor = conn.cursor()
+    def delete(inventory_id, connection=None):
+        Inventory._validate_id(inventory_id)
+        with user_cursor(
+            connection=connection,
+            write=True
+        ) as cursor:
+            cursor.execute("""
+                SELECT id
+                FROM inventory
+                WHERE id = %s
+                FOR UPDATE
+            """, (inventory_id,))
 
-        try:
+            if cursor.fetchone() is None:
+                return False
+
             # Prevent accidental deletion of items
             # that have event inventory records.
             cursor.execute("""
-                SELECT COUNT(*)
+                SELECT id
                 FROM event_inventory
                 WHERE inventory_id = %s
+                ORDER BY id
+                FOR UPDATE
             """, (inventory_id,))
 
-            allocation_count = cursor.fetchone()[0]
-
-            if allocation_count > 0:
+            if cursor.fetchall():
                 raise ValueError(
                     "Cannot delete an inventory item "
                     "that has event allocation records"
@@ -423,14 +427,5 @@ class Inventory:
 
             deleted = cursor.rowcount > 0
 
-            conn.commit()
 
             return deleted
-
-        except Exception:
-            conn.rollback()
-            raise
-
-        finally:
-            cursor.close()
-            conn.close()
