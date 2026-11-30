@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Attendees · AMC Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../static/attendees.css">
+</head>
+   <!-- Header / Nav -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-logo"><img src="../static/Logos/ACM_logo.png" alt="ACM Logo">
+  </a></div>
+          <div>
+            <div class="brand-title">AMC Dashboard</div>
+            <div class="brand-sub">Appalachian Community Meal Project</div>
+          </div>
+        </div>
+      </div>
+      
+<nav class="tabs">
+
+    <a href="/events/" class="tab">
+        <i class="bi bi-calendar-event"></i>
+        Events
+    </a>
+
+    <a href="/volunteers/" class="tab">
+        <i class="bi bi-people"></i>
+        Volunteers
+    </a>
+
+    <a href="/donors/" class="tab">
+        <i class="bi bi-heart"></i>
+        Donors
+    </a>
+
+    <a href="{{ url_for('attendees.index') }}" class="tab active">
+        <i class="bi bi-person-check"></i>
+        Attendees
+    </a>
+
+    <a href="{{ url_for('inventory.index') }}" class="tab">
+        <i class="bi bi-box-seam"></i>
+        Inventory
+    </a>
+
+    <a href="/statistics/" class="tab">
+        <i class="bi bi-bar-chart"></i>
+        Statistics
+    </a>
+
+    <a href="/users/" class="tab admin">
+        <i class="bi bi-shield-lock"></i>
+        Users
+    </a>
+
+</nav>
+
+    </div>
+  </header>
+
+<body>
+<section class="attendees-page">
+  <header class="attendees-header">
+    <div>
+      <h1>Attendees</h1>
+      <p>9 total profiles · 5 interested in volunteering</p>
+    </div>
+
+    <button type="button">+ Register Attendee</button>
+  </header>
+
+  <section class="monthly-summary">
+    <h2>This Month</h2>
+
+    <div>
+      <article>
+        <span>Profiles Recorded</span>
+        <strong>9</strong>
+      </article>
+
+      <article>
+        <span>Events This Month</span>
+        <strong>2</strong>
+      </article>
+
+      <article>
+        <span>Volunteer Interest</span>
+        <strong>5</strong>
+      </article>
+
+      <article>
+        <span>Via Survey</span>
+        <strong>5</strong>
+      </article>
+
+      <article>
+        <span>Staff Entry</span>
+        <strong>4</strong>
+      </article>
+    </div>
+  </section>
+
+  <div class="attendee-grid">
+    <article class="attendee-card">
+      <header>
+        <div>
+          <h2>Carl Webb</h2>
+          <p>Neighbor #1103</p>
+        </div>
+
+        <span class="source-badge">Survey</span>
+      </header>
+
+      <dl>
+        <div>
+          <dt>Age</dt>
+          <dd>65</dd>
+        </div>
+
+        <div>
+          <dt>Gender</dt>
+          <dd>Male</dd>
+        </div>
+      </dl>
+
+      <div>
+        <h3>Volunteer Interest</h3>
+        <span>No</span>
+      </div>
+
+      <div>
+        <span>PHONE</span>
+        <a href="tel:+18285550142">(828) 555-0142</a>
+      </div>
+
+      <div>
+        <h3>First shared information</h3>
+        <time datetime="2026-09-20">September 20, 2026</time>
+      </div>
+
+      <footer>
+        <button type="button">Edit</button>
+        <button type="button">Survey →</button>
+      </footer>
+    </article>
+  </div>
+</section>
+
+<section class="register-attendee">
+  <header>
+    <button type="button">← Back to Attendees</button>
+
+    <div>
+      <h1>Register Attendee</h1>
+      <p>
+        Only neighbors who share their information or complete the survey
+      </p>
+    </div>
+  </header>
+
+  <form>
+    <fieldset>
+      <legend>Identity</legend>
+
+      <div>
+        <label for="identifier">Identifier</label>
+        <input
+          id="identifier"
+          name="identifier"
+          type="text"
+          placeholder="Neighbor #0000"
+          required
+        />
+      </div>
+
+      <div>
+        <label for="name">Name (optional)</label>
+        <input
+          id="name"
+          name="name"
+          type="text"
+          placeholder="If neighbor wishes to share"
+        />
+      </div>
+
+      <div>
+        <label for="age">Age (optional)</label>
+        <input id="age" name="age" type="number" min="1" />
+      </div>
+
+      <div>
+        <label for="gender">Gender (optional)</label>
+        <select id="gender" name="gender">
+          <option value="">Select…</option>
+          <option value="Female">Female</option>
+          <option value="Male">Male</option>
+          <option value="Non-binary">Non-binary</option>
+          <option value="Prefer not to say">Prefer not to say</option>
+        </select>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Volunteer Interest</legend>
+
+      <label>
+        <input
+          type="radio"
+          name="volunteerInterest"
+          value="yes"
+        />
+        Yes — Interested
+      </label>
+
+      <label>
+        <input
+          type="radio"
+          name="volunteerInterest"
+          value="no"
+          checked
+        />
+        No
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Contact Information (optional)</legend>
+
+      <div>
+        <label for="email">Email</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          placeholder="optional"
+        />
+      </div>
+
+      <div>
+        <label for="phone">Phone</label>
+        <input
+          id="phone"
+          name="phone"
+          type="tel"
+          placeholder="optional"
+        />
+      </div>
+
+      <div>
+        <label for="preferred-contact">Preferred Contact</label>
+        <select
+          id="preferred-contact"
+          name="preferredContact"
+        >
+          <option value="none">No preference</option>
+          <option value="email">Email</option>
+          <option value="phone">Phone</option>
+        </select>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Event Details</legend>
+
+      <div>
+        <label for="event-date">
+          First Shared Information At
+        </label>
+        <input
+          id="event-date"
+          name="eventDate"
+          type="date"
+          required
+        />
+      </div>
+
+      <div>
+        <label for="source">Entry Source</label>
+        <select id="source" name="source">
+          <option value="Staff Entry">Staff Entry</option>
+          <option value="Survey">Survey</option>
+        </select>
+      </div>
+    </fieldset>
+
+    <footer>
+      <button type="submit">Register Attendee</button>
+      <button type="reset">Reset</button>
+      <button type="button">Cancel</button>
+    </footer>
+  </form>
+</section>
+</body>
+</html>

@@ -2,10 +2,26 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, render_template, request, abort, redirect, url_for
-from Model.donor_model import Donor, DONOR_TYPES, DONATION_TYPES
+from Model.donor_model import (
+    Donor, TABLE_FIELDS, DONOR_STATUSES, CONTACT_METHODS, DONATION_TYPES
+)
 from Controller.routes.event_routes import ORG, TEMP_USER
 
 donor_bp = Blueprint("donors", __name__)
+
+
+def api_fields(data):
+    """Keep only donor columns from JSON. Accepts "name" or "fullname" for the name."""
+    fields = {k: v for k, v in data.items() if k in TABLE_FIELDS or k == "name"}
+    if "fullname" in fields:
+        fields["name"] = fields.pop("fullname")
+    return fields
+
+
+def wants_html():
+    """True when a browser asks for the page; False for JavaScript/API calls (JSON)."""
+    best = request.accept_mimetypes.best_match(["application/json", "text/html"])
+    return best == "text/html"
 
 
 def page(template, **context):
@@ -15,24 +31,29 @@ def page(template, **context):
         org=ORG,
         user=TEMP_USER,
         activeTab="donors",
-        donorTypes=DONOR_TYPES,
+        donorStatuses=DONOR_STATUSES,
+        contactMethods=CONTACT_METHODS,
         donationTypes=DONATION_TYPES,
         **context
     )
 
 
-# List all donors
+# List donors (web page for browsers, JSON for the API)
 @donor_bp.get("/")
 def index():
     search = request.args.get("q", "").strip()
-    donor_type = request.args.get("type") or None
-    sort = request.args.get("sort", "recent")
+    status = request.args.get("status") or None
 
+    if not wants_html():
+        donors = Donor.get_all(status=status, search=search)
+        return [d.to_dict() for d in donors]
+
+    sort = request.args.get("sort", "recent")
     return page(
         "donor_page.html",
-        donors=Donor.get_all(search=search, donor_type=donor_type, sort=sort),
+        donors=Donor.get_page_rows(search=search, status=status, sort=sort),
         stats=Donor.get_stats(),
-        filters={"q": search, "type": donor_type, "sort": sort}
+        filters={"q": search, "status": status, "sort": sort}
     )
 
 
@@ -42,46 +63,94 @@ def new():
     return page("donor_form.html", error=None, form={})
 
 
-# Create a new donor
-@donor_bp.post("/")
-def create():
-    form = request.form
-    name = form.get("name", "").strip()
-    donor_type = form.get("donor_type", "individual")
-    email = form.get("email", "").strip() or None
-    phone = form.get("phone", "").strip() or None
-
-    if not name:
-        return page("donor_form.html", error="Please enter the donor's name.", form=form), 400
-    if donor_type not in DONOR_TYPES:
-        return page("donor_form.html", error="Please choose a valid donor type.", form=form), 400
-
-    donor = Donor(name=name, donor_type=donor_type, email=email, phone=phone)
-    donor.save()
-    return redirect(url_for("donors.detail", donor_id=donor.id))
-
-
-# View one donor and their donations
+# View one donor (web page for browsers, JSON for the API)
 @donor_bp.get("/<int:donor_id>")
 def detail(donor_id):
     donor = Donor.get_by_id(donor_id)
     if donor is None:
         abort(404)
 
-    donations = Donor.get_donations(donor_id)
-    total = sum((d["amount"] for d in donations), Decimal("0"))
+    if not wants_html():
+        return donor.to_dict()
 
+    donations = Donor.get_donations(donor_id)
     return page(
         "donor_detail.html",
         donor=donor,
         donations=donations,
-        total=total,
         error=request.args.get("error"),
         today=date.today().isoformat()
     )
 
 
-# Record a donation for a donor
+# Create a donor (JSON from the API, or the HTML form)
+@donor_bp.post("/")
+def create():
+    if request.is_json:
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return {"error": "name and preferred_contact are required"}, 400
+        fields = api_fields(data)
+        if not fields.get("name") or not fields.get("preferred_contact"):
+            return {"error": "name and preferred_contact are required"}, 400
+
+        donor = Donor(**fields)
+        try:
+            donor.save()
+        except ValueError as err:
+            return {"error": str(err)}, 400
+        return donor.to_dict(), 201
+
+    form = request.form
+    name = form.get("name", "").strip()
+    preferred_contact = form.get("preferred_contact", "email")
+    email = form.get("email", "").strip() or None
+    phone = form.get("phone", "").strip() or None
+
+    def form_error(message):
+        return page("donor_form.html", error=message, form=form), 400
+
+    if not name:
+        return form_error("Please enter the donor's name.")
+    if preferred_contact not in CONTACT_METHODS:
+        return form_error("Please choose email or phone as the preferred contact.")
+    if preferred_contact == "email" and not email:
+        return form_error("Please enter an email, since email is the preferred contact.")
+    if preferred_contact == "phone" and not phone:
+        return form_error("Please enter a phone number, since phone is the preferred contact.")
+
+    donor = Donor(name=name, preferred_contact=preferred_contact, email=email, phone=phone)
+    donor.save()
+    return redirect(url_for("donors.detail", donor_id=donor.id))
+
+
+# Update a donor (API)
+@donor_bp.put("/<int:donor_id>")
+def update(donor_id):
+    donor = Donor.get_by_id(donor_id)
+    if donor is None:
+        abort(404)
+
+    data = request.get_json(silent=True) or {}
+    for k, v in api_fields(data).items():
+        setattr(donor, k, v)
+
+    try:
+        donor.save()
+    except ValueError as err:
+        return {"error": str(err)}, 400
+    return donor.to_dict()
+
+
+# Delete a donor (API)
+@donor_bp.delete("/<int:donor_id>")
+def delete(donor_id):
+    if not Donor.delete(donor_id):
+        abort(404)
+    return {"message": "deleted"}
+
+
+# Record a donation for a donor (HTML form)
 @donor_bp.post("/<int:donor_id>/donations")
 def add_donation(donor_id):
     if Donor.get_by_id(donor_id) is None:

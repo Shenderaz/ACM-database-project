@@ -12,7 +12,8 @@
       <div>
         <h2>{{ donor.name }}</h2>
         <p>
-          <span class="badge">{{ donor.donorType }}</span>
+          <span class="badge">{{ donor.status }}</span>
+          · Prefers {{ donor.preferred_contact }}
           {% if donor.email %} · {{ donor.email }}{% endif %}
           {% if donor.phone %} · {{ donor.phone }}{% endif %}
         </p>
@@ -26,7 +27,26 @@
     </div>
 
     <!-- ---------- Donation History ---------- -->
-    <h3>Donations ({{ donations | length }}) · Total ${{ "{:,.2f}".format(total) }}</h3>
+    <dl class="meta" style="margin-bottom: 24px;">
+      <div>
+        <dt>Total Donated</dt>
+        <dd>${{ "{:,.2f}".format(donor.amount_donated) }}</dd>
+      </div>
+      <div>
+        <dt>Last Donation</dt>
+        <dd>{{ donor.last_donation_date.strftime('%b %d, %Y') if donor.last_donation_date else '—' }}</dd>
+      </div>
+      <div>
+        <dt>Grants Awarded</dt>
+        <dd>${{ "{:,.2f}".format(donor.grant_awarded) }}</dd>
+      </div>
+      <div class="full">
+        <dt>Resources Donated</dt>
+        <dd>{{ donor.resources_donated or '—' }}</dd>
+      </div>
+    </dl>
+
+    <h3>Donation History ({{ donations | length }})</h3>
 
     {% if donations %}
       <table class="data-table">

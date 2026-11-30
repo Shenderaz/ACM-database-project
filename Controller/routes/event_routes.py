@@ -57,9 +57,10 @@ def index():
     }
 
     statuses = [
-        {"id": "upcoming", "name": "Upcoming"},
-        {"id": "completed", "name": "Completed"},
-        {"id": "cancelled", "name": "Cancelled"}
+    {"id": "upcoming", "name": "Upcoming"},
+    {"id": "active", "name": "Active"},
+    {"id": "completed", "name": "Completed"},
+    {"id": "cancelled", "name": "Cancelled"}
     ]
 
     return page(
@@ -99,6 +100,19 @@ def detail(event_id):
 
     return page("event_detail.html", event=event)
 
+@event_bp.get("/history")
+def history():
+    events = Event.get_all(sort="newest")
+
+    past_events = [
+        event for event in events
+        if event["status"] in ("completed", "cancelled")
+    ]
+
+    return render_template(
+        "event_history.html",
+        events=past_events
+    )
 
 # Create a new event
 @event_bp.post("/")

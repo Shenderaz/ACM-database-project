@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Statistics · AMC Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../static/statistics.css">
+</head>
+
+<body>
+  <!-- Header / Nav -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-logo"><img src="../static/Logos/ACM_logo.png" alt="ACM Logo"></div>
+          <div>
+            <div class="brand-title">AMC Dashboard</div>
+            <div class="brand-sub">Appalachian Community Meal Project</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="tabs">
+        <a href="/events/" class="tab">
+          <i class="bi bi-calendar-event"></i>
+          Events
+        </a>
+
+        <a href="/volunteers/" class="tab">
+          <i class="bi bi-people"></i>
+          Volunteers
+        </a>
+
+        <a href="/donors/" class="tab">
+          <i class="bi bi-heart"></i>
+          Donors
+        </a>
+
+        <a href="{{ url_for('attendees.index') }}" class="tab">
+          <i class="bi bi-person-check"></i>
+          Attendees
+        </a>
+
+        <a href="{{ url_for('inventory.index') }}" class="tab">
+          <i class="bi bi-box-seam"></i>
+          Inventory
+        </a>
+
+        <a href="/statistics/" class="tab active">
+          <i class="bi bi-bar-chart"></i>
+          Statistics
+        </a>
+
+        <a href="/users/" class="tab admin">
+          <i class="bi bi-shield-lock"></i>
+          Users
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="statistics-page">
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">Community impact</p>
+        <h1>Statistics</h1>
+        <p>Review attendance, volunteer activity, donations, and community impact.</p>
+      </div>
+
+      <div class="statistics-filters">
+        <label for="statistics-period">Reporting period</label>
+        <select id="statistics-period" name="period">
+          <option value="all-time">All time</option>
+          <option value="this-month">This month</option>
+          <option value="this-year">This year</option>
+          <option value="last-year">Last year</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Community overview -->
+    <section class="statistics-section" aria-labelledby="community-overview-title">
+      <header class="section-header">
+        <div>
+          <p class="eyebrow">Public information</p>
+          <h2 id="community-overview-title">Community Overview</h2>
+          <p>A summary of the project’s impact across community events.</p>
+        </div>
+      </header>
+
+      <div class="statistics-grid" id="community-statistics">
+        {# Backend: loop over statistics, e.g. {% for stat in statistics %} ... {% endfor %}.
+           Keep one card as the template; remove the example values once real data is wired in. #}
+        <article class="statistic-card">
+          <div class="statistic-card__icon" aria-hidden="true">
+            <span>EV</span>
+          </div>
+
+          <div class="statistic-card__content">
+            <p class="statistic-card__label">Total Events</p>
+            <strong class="statistic-card__value">20</strong>
+            <p class="statistic-card__description">Community events organized</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Impact charts -->
+    <section class="statistics-section" aria-labelledby="impact-title">
+      <header class="section-header">
+        <div>
+          <p class="eyebrow">Event performance</p>
+          <h2 id="impact-title">Community Impact</h2>
+          <p>Compare participation and support across events.</p>
+        </div>
+      </header>
+
+      <div class="chart-grid">
+        {# Backend: one chart-card per chart. Render the chart into the .chart container. #}
+        <article class="chart-card">
+          <header class="chart-card__header">
+            <div>
+              <h3>Attendance by Event</h3>
+              <p>Number of attendees recorded for each event.</p>
+            </div>
+          </header>
+
+          <div
+            id="attendance-chart"
+            class="chart"
+            role="img"
+            aria-label="Attendance by event chart"
+          >
+            <p class="chart-placeholder">Chart data will appear here.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Contribution surveys (private) -->
+    <section
+      class="statistics-section statistics-section--private"
+      aria-labelledby="contribution-surveys-title"
+    >
+      <header class="section-header">
+        <div>
+          <p class="eyebrow">Private information</p>
+
+          <div class="private-heading">
+            <span class="private-heading__icon" aria-hidden="true">LOCK</span>
+            <h2 id="contribution-surveys-title">Contribution Surveys</h2>
+          </div>
+
+          <p>Survey responses are private and should only be viewed by authorized team members.</p>
+        </div>
+
+        <div class="section-actions">
+          <label for="survey-search">Search surveys</label>
+          <input
+            id="survey-search"
+            name="surveySearch"
+            type="search"
+            placeholder="Search by attendee or contribution"
+          />
+        </div>
+      </header>
+
+      <div class="table-container">
+        <table class="survey-table">
+          <caption class="visually-hidden">Community contribution survey responses</caption>
+
+          <thead>
+            <tr>
+              <th scope="col">Attendee</th>
+              <th scope="col">Contribution</th>
+              <th scope="col">Preferred Contact</th>
+              <th scope="col">Submitted</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+
+          <tbody id="survey-results">
+            {# Backend: loop over surveys, e.g. {% for survey in surveys %} ... {% endfor %}.
+               Keep one row as the template; remove the example values once real data is wired in. #}
+            <tr>
+              <td>
+                <strong>Carl Webb</strong>
+                <small>Neighbor #1103</small>
+              </td>
+
+              <td><span class="contribution-badge">Volunteer Time</span></td>
+
+              <td>Phone</td>
+
+              <td><time datetime="2026-09-20">September 20, 2026</time></td>
+
+              <td>
+                <button
+                  type="button"
+                  class="view-survey-button"
+                  data-survey-id="CS001"
+                  aria-controls="survey-detail-panel"
+                >
+                  View survey
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="empty-survey-state" class="empty-state" hidden>
+        <h3>No surveys found</h3>
+        <p>No contribution surveys match the selected filters.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Survey details side panel -->
+  <aside
+    id="survey-detail-panel"
+    class="survey-panel"
+    aria-labelledby="survey-panel-title"
+    aria-hidden="true"
+    hidden
+  >
+    <div class="survey-panel__overlay" data-close-survey-panel></div>
+
+    <div class="survey-panel__content">
+      <header class="survey-panel__header">
+        <div>
+          <p class="eyebrow">Private response</p>
+          <h2 id="survey-panel-title">Contribution Survey</h2>
+        </div>
+
+        <button
+          type="button"
+          class="survey-panel__close"
+          data-close-survey-panel
+          aria-label="Close survey details"
+        >
+          Close
+        </button>
+      </header>
+
+      {# Backend: fill this body with the selected survey (matched by data-survey-id). #}
+      <div class="survey-panel__body">
+        <section class="survey-response">
+          <h3>Attendee</h3>
+          <p>Carl Webb</p>
+          <small>Neighbor #1103</small>
+        </section>
+
+        <section class="survey-response">
+          <h3>Contribution Type</h3>
+          <p>Volunteer Time</p>
+        </section>
+
+        <section class="survey-response">
+          <h3>Preferred Volunteer Hours</h3>
+          <p>Saturday mornings, approximately four hours per month.</p>
+        </section>
+
+        <section class="survey-response">
+          <h3>Feedback and Suggestions</h3>
+          <p>Would like to help organize food distribution at future events.</p>
+        </section>
+
+        <section class="survey-response">
+          <h3>Public Acknowledgement</h3>
+          <p>No</p>
+        </section>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    const panel = document.getElementById('survey-detail-panel');
+    const search = document.getElementById('survey-search');
+    const emptyState = document.getElementById('empty-survey-state');
+
+    function setPanel(open) {
+      panel.hidden = !open;
+      panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+    }
+
+    document.getElementById('survey-results').addEventListener('click', (e) => {
+      if (e.target.closest('.view-survey-button')) setPanel(true);
+    });
+
+    document.querySelectorAll('[data-close-survey-panel]').forEach((el) => {
+      el.addEventListener('click', () => setPanel(false));
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setPanel(false);
+    });
+
+    search.addEventListener('input', () => {
+      const query = search.value.toLowerCase();
+      let visible = 0;
+      document.querySelectorAll('#survey-results tr').forEach((row) => {
+        const match = row.textContent.toLowerCase().includes(query);
+        row.hidden = !match;
+        if (match) visible++;
+      });
+      emptyState.hidden = visible > 0;
+    });
+  </script>
+</body>
+</html>

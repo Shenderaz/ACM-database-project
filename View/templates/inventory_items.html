@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory Management | ACM Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Playfair+Display:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='inventory_items.css') }}">
+<style>
+  /* Self-contained notifications, consistent with the ACM palette */
+  .notification-box { display:flex; align-items:center; gap:12px; padding:15px 18px;
+    margin-bottom:24px; border:1px solid; border-radius:8px; font-size:14px;
+    font-weight:600; line-height:1.5; }
+  .notification-box[hidden] { display:none !important; }
+  .notification-success { background:#e8f2e3; border-color:#b8d3a8; color:#2d5016; }
+  .notification-error { background:#f9e6e6; border-color:#e7b8b8; color:#a83232; }
+  .notification-box > span { flex:1; overflow-wrap:anywhere; }
+  .notification-box > button { background:none; border:0; color:inherit; font-size:18px;
+    padding:3px 6px; cursor:pointer; }
+  .modal-notification { margin:0 0 18px; }
+
+  .category-checkbox-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:9px; padding:14px; background:#faf8f3; border:1px solid var(--line); border-radius:8px; max-height:220px; overflow-y:auto; }
+  .category-check-option { display:flex !important; align-items:center; gap:9px; padding:9px 11px; margin:0 !important; border:1px solid #e6dfd2; border-radius:6px; background:#fff; color:var(--green) !important; font-size:14px !important; font-weight:600; cursor:pointer; }
+  .category-check-option:has(input:checked) { border-color:var(--green); background:#edf3e8; }
+  .category-check-option input { width:17px !important; min-height:auto !important; height:17px; accent-color:var(--green); flex-shrink:0; }
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="header-top">
+    <div class="brand"><div class="logo"><i class="bi bi-flower1"></i></div><div><h1>ACM Dashboard</h1><p>Community Management</p></div></div>
+    <div class="user"><div class="avatar"><i class="bi bi-person-fill"></i></div><div><strong>Admin</strong><small>Administrator</small></div><i class="bi bi-chevron-down"></i></div>
+  </div>
+  <nav class="tabs" aria-label="Main navigation">
+    <a href="/events/" class="tab"><i class="bi bi-calendar-event"></i> Events</a>
+    <a href="/volunteers/" class="tab"><i class="bi bi-people"></i> Volunteers</a>
+    <a href="/donors/" class="tab"><i class="bi bi-heart"></i> Donors</a>
+    <a href="/attendees/" class="tab"><i class="bi bi-person-check"></i> Attendees</a>
+    <a href="{{ url_for('inventory.index') }}" class="tab active"><i class="bi bi-box-seam"></i> Inventory</a>
+    <a href="/statistics/" class="tab"><i class="bi bi-bar-chart"></i> Statistics</a>
+    <a href="/users/" class="tab admin"><i class="bi bi-shield-lock"></i> Users</a>
+  </nav>
+</header>
+
+{% set inventory_list = items | default([], true) %}
+{% set donor_list = donors | default([], true) %}
+{% set category_list = categories | default([], true) %}
+
+{% macro inventory_fields(prefix, item=none) %}
+  {% set kind = item.inventory_type if item else 'donated' %}
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="{{ prefix }}-type">Inventory Type *</label>
+      <select id="{{ prefix }}-type" name="inventory_type" class="inventory-type-select" required>
+        <option value="donated" {% if kind == 'donated' %}selected{% endif %}>Donated Object</option>
+        <option value="general" {% if kind == 'general' %}selected{% endif %}>General Supply</option>
+      </select>
+    </div>
+    <div class="form-group stock-type-group" data-general-only>
+      <label for="{{ prefix }}-stock">Supply Type *</label>
+      <select id="{{ prefix }}-stock" name="stock_type" class="stock-type-select">
+        <option value="">Select supply type</option>
+        <option value="reusable" {% if item and item.stock_type == 'reusable' %}selected{% endif %}>Reusable — return after events</option>
+        <option value="consumable" {% if item and item.stock_type == 'consumable' %}selected{% endif %}>Consumable — used up</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="{{ prefix }}-code">Item / Group Code *</label>
+      <input id="{{ prefix }}-code" name="item_code" maxlength="20" value="{{ item.item_code if item else '' }}" placeholder="e.g. OBJ001 or SUP001" required>
+    </div>
+    <div class="form-group">
+      <label for="{{ prefix }}-name">Item / Group Name *</label>
+      <input id="{{ prefix }}-name" name="item_name" maxlength="150" value="{{ item.item_name if item else '' }}" placeholder="e.g. Reusable Plates" required>
+    </div>
+    <div class="form-group full-width">
+      <label id="{{ prefix }}-category-label">Categories * (select one or more)</label>
+      <div class="category-checkbox-list" role="group" aria-labelledby="{{ prefix }}-category-label" data-category-picker>
+        {% for category in category_list %}
+        <label class="category-check-option">
+          <input type="checkbox" name="categories" value="{{ category }}"
+            {% if item and category in (item.categories | default([item.category], true)) %}checked{% endif %}>
+          <span>{{ category }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <small class="form-help">Choose all categories that apply to this item.</small>
+    </div>
+    <div class="form-group">
+      <label for="{{ prefix }}-quantity">Total Quantity *</label>
+      <input id="{{ prefix }}-quantity" name="quantity" type="number" min="0" step="1" value="{{ item.quantity if item else 1 }}" required>
+    </div>
+    <div class="form-group">
+      <label for="{{ prefix }}-condition">Condition *</label>
+      <select id="{{ prefix }}-condition" name="item_condition" required>
+        {% for condition in ['New', 'Good', 'Fair', 'Poor'] %}
+        <option value="{{ condition }}" {% if (item and item.item_condition == condition) or (not item and condition == 'Good') %}selected{% endif %}>{{ condition }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group" data-donated-only>
+      <label for="{{ prefix }}-donor">Donor (optional)</label>
+      <select id="{{ prefix }}-donor" name="donor_id">
+        <option value="">No donor / Unknown</option>
+        {% for donor in donor_list %}
+        <option value="{{ donor.id }}" {% if item and item.donor_id == donor.id %}selected{% endif %}>{{ donor.fullname }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group" data-date-group>
+      <label for="{{ prefix }}-date">Date Received <span class="date-required">*</span></label>
+      <input id="{{ prefix }}-date" class="date-received-input" name="date_received" type="date" value="{{ item.date_received if item and item.date_received else '' }}">
+    </div>
+    <div class="form-group full-width">
+      <label for="{{ prefix }}-notes">Notes (optional)</label>
+      <textarea id="{{ prefix }}-notes" name="notes" rows="3" placeholder="Storage location, details, or other information...">{{ item.notes or '' if item else '' }}</textarea>
+    </div>
+  </div>
+{% endmacro %}
+
+<main class="container">
+  <div class="page-heading">
+    <div><h1><i class="bi bi-boxes"></i> Inventory Management</h1><p class="subtitle">Manage donated objects, general supplies, and item groups in one place.</p></div>
+    <div class="actions">
+      <a href="{{ url_for('inventory.index') }}" class="btn btn-outline"><i class="bi bi-arrow-left"></i> Inventory &amp; Budget</a>
+      <button type="button" class="btn btn-outline" data-open-modal="category-modal"><i class="bi bi-tag"></i> Manage Categories</button>
+      <button type="button" class="btn btn-primary" data-open-modal="add-item-modal"><i class="bi bi-plus-lg"></i> Add Item</button>
+    </div>
+  </div>
+
+  <!-- Custom notifications; no Flask flash/session required -->
+  <div id="notificationBox" class="notification-box" role="status" aria-live="polite" hidden>
+    <i id="notificationIcon" class="bi bi-check-circle-fill" aria-hidden="true"></i>
+    <span id="notificationMessage"></span>
+    <button type="button" id="notificationClose" aria-label="Dismiss notification"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+  <section class="summary" aria-label="Inventory summary">
+    <div class="summary-item"><div class="summary-icon"><i class="bi bi-clipboard-data"></i></div><div class="summary-label">Line Items</div><div class="summary-value">{{ stats.totalInventoryItems if stats is defined else inventory_list | length }}</div></div>
+    <div class="summary-item"><div class="summary-icon"><i class="bi bi-gift"></i></div><div class="summary-label">Donated Units</div><div class="summary-value">{{ stats.totalObjectsDonated if stats is defined else 0 }}</div></div>
+    <div class="summary-item"><div class="summary-icon"><i class="bi bi-arrow-repeat"></i></div><div class="summary-label">Reusable Units</div><div class="summary-value">{{ stats.totalReusableSupplies if stats is defined else 0 }}</div></div>
+    <div class="summary-item"><div class="summary-icon"><i class="bi bi-box-seam"></i></div><div class="summary-label">Consumable Units</div><div class="summary-value">{{ stats.totalConsumableSupplies if stats is defined else 0 }}</div></div>
+  </section>
+
+  <section class="inventory-section">
+    <div class="section-head"><div><h2><i class="bi bi-list-ul"></i> Inventory Items</h2><p>Search, filter, and update inventory records. Each general supply row represents a group of items.</p></div></div>
+    <div class="inventory-type-tabs" role="group" aria-label="Inventory type">
+      <button type="button" class="btn btn-primary inventory-tab" data-type-tab="donated" aria-pressed="true"><i class="bi bi-gift"></i> Donated Objects</button>
+      <button type="button" class="btn btn-outline inventory-tab" data-type-tab="general" aria-pressed="false"><i class="bi bi-boxes"></i> General Supplies</button>
+    </div>
+    <div class="inventory-filters">
+      <div class="search-field"><i class="bi bi-search"></i><input type="search" id="inventory-search" placeholder="Search items, donors, or categories..." aria-label="Search inventory"></div>
+      <select id="category-filter" aria-label="Filter by category"><option value="">All Categories</option>{% for category in category_list %}<option value="{{ category }}">{{ category }}</option>{% endfor %}</select>
+      <select id="condition-filter" aria-label="Filter by condition"><option value="">All Conditions</option>{% for condition in ['New','Good','Fair','Poor'] %}<option value="{{ condition }}">{{ condition }}</option>{% endfor %}</select>
+      <select id="stock-filter" aria-label="Filter by supply type" hidden><option value="">All Supply Types</option><option value="reusable">Reusable</option><option value="consumable">Consumable</option></select>
+      <button type="button" class="btn btn-outline" id="clear-filters"><i class="bi bi-arrow-counterclockwise"></i> Clear</button>
+    </div>
+    <div class="inventory-table-wrapper">
+      <table class="inventory-table">
+        <thead><tr><th scope="col">Item / Group ID</th><th scope="col">Item Name</th><th scope="col">Category</th><th scope="col">Qty</th><th scope="col">Condition</th><th scope="col">Type</th><th scope="col">Donor</th><th scope="col">Date Received</th><th scope="col">Notes</th><th scope="col">Actions</th></tr></thead>
+        <tbody id="inventory-table-body">
+          {% for item in inventory_list %}
+          <tr class="inventory-row" data-type="{{ item.inventory_type }}" data-stock="{{ item.stock_type or '' }}" data-category="{{ (item.categories | default([item.category], true)) | join('|') }}" data-condition="{{ item.item_condition }}" data-search="{{ ((item.item_code or '') ~ ' ' ~ (item.item_name or '') ~ ' ' ~ ((item.categories | default([item.category], true)) | join(' ')) ~ ' ' ~ (item.donor_name or '') ~ ' ' ~ (item.notes or '')) | lower }}">
+            <td><span class="item-code">{{ item.item_code }}</span></td>
+            <td><strong class="item-name">{{ item.item_name }}</strong></td>
+            <td>{% for item_category in (item.categories | default([item.category], true)) %}<span class="category-label" style="margin:2px">{{ item_category }}</span>{% endfor %}</td>
+            <td><strong class="quantity-value">{{ item.quantity }}</strong></td>
+            <td><span class="condition-badge condition-{{ item.item_condition | lower }}">{{ item.item_condition }}</span></td>
+            <td>{% if item.inventory_type == 'general' %}<span class="category-label">{{ (item.stock_type or 'Unspecified') | title }}</span>{% else %}Donated{% endif %}</td>
+            <td>{{ (item.donor_name or 'Anonymous') if item.inventory_type == 'donated' else '—' }}</td>
+            <td>{{ item.date_received or '—' }}</td>
+            <td class="notes-cell">{{ item.notes or '—' }}</td>
+            <td><div class="table-actions"><button type="button" class="icon-btn edit-btn" title="Edit item" aria-label="Edit {{ item.item_name }}" data-open-modal="edit-{{ item.id }}"><i class="bi bi-pencil-square"></i></button><button type="button" class="icon-btn delete-btn" title="Remove item" aria-label="Remove {{ item.item_name }}" data-open-modal="remove-{{ item.id }}"><i class="bi bi-trash"></i></button></div></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="empty-state" id="inventory-empty" {% if inventory_list %}hidden{% endif %}><h3><i class="bi bi-inbox"></i> No inventory items yet</h3><p>Use Add Item to create your first record.</p></div>
+      <div class="empty-state" id="filter-empty" hidden><h3><i class="bi bi-search"></i> No matching items</h3><p>Try changing your search, category, or inventory type.</p></div>
+    </div>
+    <p class="inventory-count" id="inventory-count"></p>
+  </section>
+</main>
+
+<div class="modal" id="add-item-modal" aria-hidden="true"><div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="add-item-title">
+  <div class="modal-header"><h2 id="add-item-title"><i class="bi bi-plus-circle"></i> Add Inventory Item</h2><button type="button" class="close-modal" data-close-modal aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+  <form id="add-item-form" method="post" action="{{ url_for('inventory.create') }}">
+    {{ inventory_fields('add') }}
+    <div class="form-actions"><button type="button" class="btn btn-outline" data-close-modal>Cancel</button><button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Add Item</button></div>
+  </form>
+</div></div>
+
+<div class="modal" id="category-modal" aria-hidden="true"><div class="modal-content modal-small" role="dialog" aria-modal="true" aria-labelledby="category-title">
+  <div class="modal-header"><h2 id="category-title"><i class="bi bi-tags"></i> Manage Categories</h2><button type="button" class="close-modal" data-close-modal aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+  <form method="post" action="{{ url_for('inventory.create_category') }}">
+    <div class="form-group"><label for="new-category-name">Category Name *</label><input id="new-category-name" name="name" maxlength="100" placeholder="e.g. Gardening Tools" required></div>
+    <p class="modal-description">The new category will appear in the category dropdown after saving. Use “Other” for items that do not fit an existing category.</p>
+    <div class="form-actions"><button type="button" class="btn btn-outline" data-close-modal>Cancel</button><button type="submit" class="btn btn-primary">Save Category</button></div>
+  </form>
+  <hr class="category-divider">
+  <h3 class="category-manage-heading">Remove a Category</h3>
+  <p class="modal-description">Choose a category to remove. Categories currently used by inventory items cannot be deleted.</p>
+  <form id="delete-category-form" method="post" action="{{ url_for('inventory.delete_category') }}">
+    <div class="form-group">
+      <label for="delete-category-name">Existing Category *</label>
+      <select id="delete-category-name" name="name" required>
+        <option value="" selected disabled>Select a category</option>
+        {% for category in category_list %}
+        <option value="{{ category }}">{{ category }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Delete Category</button>
+    </div>
+    <div id="category-delete-confirmation" class="category-confirmation" role="group" aria-labelledby="category-confirm-title" hidden>
+      <div class="category-confirmation-heading"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><strong id="category-confirm-title">Confirm category deletion</strong></div>
+      <p>Are you sure you want to delete <strong id="category-confirm-name"></strong>? This action cannot be undone.</p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" id="cancel-category-delete">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirm-category-delete"><i class="bi bi-trash"></i> Yes, Delete Category</button>
+      </div>
+    </div>
+  </form>
+</div></div>
+
+{% for item in inventory_list %}
+<div class="modal" id="edit-{{ item.id }}" aria-hidden="true"><div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="edit-title-{{ item.id }}">
+  <div class="modal-header"><h2 id="edit-title-{{ item.id }}"><i class="bi bi-pencil-square"></i> Edit {{ item.item_name }}</h2><button type="button" class="close-modal" data-close-modal aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+  <form class="edit-item-form" method="post" action="{{ url_for('inventory.edit_item', inventory_id=item.id) }}">
+    {{ inventory_fields('edit-' ~ item.id, item) }}
+    <div class="form-actions"><button type="button" class="btn btn-outline" data-close-modal>Cancel</button><button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Save Changes</button></div>
+  </form>
+</div></div>
+<div class="modal" id="remove-{{ item.id }}" aria-hidden="true"><div class="modal-content modal-small" role="dialog" aria-modal="true" aria-labelledby="remove-title-{{ item.id }}">
+  <div class="modal-header"><h2 id="remove-title-{{ item.id }}"><i class="bi bi-exclamation-triangle"></i> Remove Item</h2><button type="button" class="close-modal" data-close-modal aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+  <p class="modal-description">Are you sure you want to remove <strong>{{ item.item_name }}</strong>?</p>
+  <p class="modal-warning">Items with event allocation records cannot be deleted. Their event history is protected.</p>
+  <form method="post" action="{{ url_for('inventory.delete_item', inventory_id=item.id) }}"><div class="form-actions"><button type="button" class="btn btn-outline" data-close-modal>Cancel</button><button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Remove Item</button></div></form>
+</div></div>
+{% endfor %}
+
+<footer><i class="bi bi-flower1"></i> ACM Dashboard &middot; 2026 &middot; All data is for community use only</footer>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const rows = [...document.querySelectorAll('.inventory-row')];
+  const search = document.getElementById('inventory-search');
+  const category = document.getElementById('category-filter');
+  const condition = document.getElementById('condition-filter');
+  const stock = document.getElementById('stock-filter');
+  const count = document.getElementById('inventory-count');
+  const empty = document.getElementById('filter-empty');
+  const tabs = [...document.querySelectorAll('[data-type-tab]')];
+  const savedType = sessionStorage.getItem('acmInventoryType');
+  sessionStorage.removeItem('acmInventoryType');
+  let activeType = savedType === 'general' || savedType === 'donated'
+    ? savedType
+    : new URLSearchParams(location.search).get('inventory_type') === 'general' ? 'general' : 'donated';
+
+  const notificationBox = document.getElementById('notificationBox');
+  const notificationMessage = document.getElementById('notificationMessage');
+  const notificationIcon = document.getElementById('notificationIcon');
+
+  function showNotification(message, type = 'success', container = null) {
+    const box = container || notificationBox;
+    box.className = (container ? 'notification-box modal-notification ' : 'notification-box ') +
+      (type === 'error' ? 'notification-error' : 'notification-success');
+    box.hidden = false;
+    if (container) {
+      box.textContent = message;
+    } else {
+      notificationMessage.textContent = message;
+      notificationIcon.className = type === 'error'
+        ? 'bi bi-exclamation-circle-fill' : 'bi bi-check-circle-fill';
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  document.getElementById('notificationClose').addEventListener('click', () => {
+    notificationBox.hidden = true;
+  });
+
+  const pendingMessage = sessionStorage.getItem('acmInventoryNotice');
+  if (pendingMessage) {
+    sessionStorage.removeItem('acmInventoryNotice');
+    try {
+      const notice = JSON.parse(pendingMessage);
+      showNotification(notice.message, notice.type);
+    } catch (_) { /* Ignore invalid saved notification */ }
+  }
+
+  function applyFilters() {
+    let visible = 0;
+    const q = search.value.trim().toLowerCase();
+    rows.forEach(row => {
+      const show = row.dataset.type === activeType &&
+        (!q || row.dataset.search.includes(q)) &&
+        (!category.value || row.dataset.category.split('|').includes(category.value)) &&
+        (!condition.value || row.dataset.condition === condition.value) &&
+        (activeType !== 'general' || !stock.value || row.dataset.stock === stock.value);
+      row.hidden = !show;
+      if (show) visible++;
+    });
+    count.textContent = `Showing ${visible} ${activeType === 'general' ? 'general supply' : 'donated'} item groups`;
+    empty.hidden = visible > 0 || rows.length === 0;
+    tabs.forEach(tab => {
+      const selected = tab.dataset.typeTab === activeType;
+      tab.classList.toggle('btn-primary', selected);
+      tab.classList.toggle('btn-outline', !selected);
+      tab.setAttribute('aria-pressed', String(selected));
+    });
+    stock.hidden = activeType !== 'general';
+  }
+
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    activeType = tab.dataset.typeTab;
+    applyFilters();
+  }));
+  [search, category, condition, stock].forEach(el => el.addEventListener(el === search ? 'input' : 'change', applyFilters));
+  document.getElementById('clear-filters').addEventListener('click', () => {
+    search.value = ''; category.value = ''; condition.value = ''; stock.value = ''; applyFilters();
+  });
+  applyFilters();
+
+  function updateForm(form) {
+    const general = form.querySelector('.inventory-type-select').value === 'general';
+    const stockGroup = form.querySelector('[data-general-only]');
+    const stockSelect = form.querySelector('.stock-type-select');
+    const donorGroup = form.querySelector('[data-donated-only]');
+    const donorSelect = donorGroup.querySelector('select');
+    const dateInput = form.querySelector('.date-received-input');
+    const dateRequired = form.querySelector('.date-required');
+    stockGroup.hidden = !general;
+    stockSelect.required = general;
+    stockSelect.disabled = !general;
+    donorGroup.hidden = general;
+    donorSelect.disabled = general;
+    dateInput.required = !general;
+    dateRequired.hidden = general;
+  }
+  document.querySelectorAll('#add-item-form, .edit-item-form').forEach(form => {
+    const typeSelect = form.querySelector('.inventory-type-select');
+    typeSelect.addEventListener('change', () => updateForm(form));
+    updateForm(form);
+  });
+
+  let previousFocus = null;
+  function closeModal(modal) {
+    if (!modal) return;
+    if (modal.id === 'category-modal') {
+      const confirmation = document.getElementById('category-delete-confirmation');
+      confirmation.hidden = true;
+      delete confirmation.dataset.confirmedName;
+    }
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('modal-open');
+    if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+  }
+  document.querySelectorAll('[data-open-modal]').forEach(button => button.addEventListener('click', () => {
+    const modal = document.getElementById(button.dataset.openModal);
+    if (!modal) return;
+    previousFocus = document.activeElement;
+    if (modal.id === 'add-item-modal') {
+      const type = modal.querySelector('.inventory-type-select');
+      type.value = activeType;
+      updateForm(modal.querySelector('form'));
+    }
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
+    (modal.querySelector('input:not([disabled]), select:not([disabled]), button') || modal).focus();
+  }));
+  document.querySelectorAll('[data-close-modal]').forEach(button => button.addEventListener('click', () => closeModal(button.closest('.modal'))));
+  document.querySelectorAll('.modal').forEach(modal => modal.addEventListener('click', event => {
+    if (event.target === modal) closeModal(modal);
+  }));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeModal(document.querySelector('.modal.is-open'));
+  });
+
+  // Category deletion confirmation is rendered inside the existing ACM modal.
+  const deleteCategoryForm = document.getElementById('delete-category-form');
+  const categoryConfirmPanel = document.getElementById('category-delete-confirmation');
+  const categorySelect = document.getElementById('delete-category-name');
+  function resetCategoryConfirmation() {
+    categoryConfirmPanel.hidden = true;
+    delete categoryConfirmPanel.dataset.confirmedName;
+  }
+  categorySelect.addEventListener('change', resetCategoryConfirmation);
+  document.getElementById('cancel-category-delete').addEventListener('click', () => {
+    resetCategoryConfirmation();
+    categorySelect.focus();
+  });
+  document.getElementById('confirm-category-delete').addEventListener('click', () => {
+    if (categoryConfirmPanel.hidden) return;
+    deleteCategoryForm.requestSubmit();
+  });
+  document.querySelectorAll('#category-modal [data-close-modal]').forEach(button => {
+    button.addEventListener('click', resetCategoryConfirmation);
+  });
+
+  // All inventory modal forms submit asynchronously to the JSON Flask routes.
+  document.querySelectorAll('.modal form').forEach(form => {
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const categoryPicker = form.querySelector('[data-category-picker]');
+      if (categoryPicker && !categoryPicker.querySelector('input:checked')) {
+        let notice = form.querySelector('.modal-notification');
+        if (!notice) { notice = document.createElement('div'); form.prepend(notice); }
+        showNotification('Please select at least one category.', 'error', notice);
+        categoryPicker.focus();
+        return;
+      }
+      if (form.id === 'delete-category-form') {
+        const panel = document.getElementById('category-delete-confirmation');
+        const selectedName = form.elements.namedItem('name').value;
+        if (panel.hidden || panel.dataset.confirmedName !== selectedName) {
+          panel.dataset.confirmedName = selectedName;
+          document.getElementById('category-confirm-name').textContent = `“${selectedName}”`;
+          panel.hidden = false;
+          document.getElementById('confirm-category-delete').focus();
+          return;
+        }
+      }
+
+      const modal = form.closest('.modal');
+      const submitButton = form.querySelector('button[type="submit"]');
+      let modalNotice = modal.querySelector('.modal-notification');
+      if (!modalNotice) {
+        modalNotice = document.createElement('div');
+        modalNotice.setAttribute('role', 'alert');
+        modalNotice.hidden = true;
+        form.prepend(modalNotice);
+      }
+      modalNotice.hidden = true;
+      if (submitButton) submitButton.disabled = true;
+
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+          headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          credentials: 'same-origin'
+        });
+        const contentType = response.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          throw new Error('The server did not return JSON. Check that your updated inventory routes are running.');
+        }
+        const result = await response.json();
+        if (!response.ok || result.success === false || result.error) {
+          showNotification(result.error || result.message || 'Unable to save changes.', 'error', modalNotice);
+          return;
+        }
+
+        // Keep the success message visible after refreshing the updated table.
+        sessionStorage.setItem('acmInventoryNotice', JSON.stringify({
+          type: 'success', message: result.message || 'Changes saved successfully.'
+        }));
+        const savedFormType = form.querySelector('.inventory-type-select');
+        sessionStorage.setItem('acmInventoryType', savedFormType ? savedFormType.value : activeType);
+        window.location.reload();
+      } catch (error) {
+        showNotification(error.message || 'Unable to connect to the server.', 'error', modalNotice);
+      } finally {
+        if (submitButton) submitButton.disabled = false;
+      }
+    });
+  });
+});
+</script>
+</body>
+</html>

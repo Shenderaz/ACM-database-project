@@ -34,22 +34,22 @@
         </div>
 
         <div class="field">
-          <label for="donor_type">Donor type</label>
-          <select id="donor_type" name="donor_type">
-            {% for t in donorTypes %}
-              <option value="{{ t }}" {% if form.donor_type == t %}selected{% endif %}>{{ t | capitalize }}</option>
+          <label for="preferred_contact">Preferred contact</label>
+          <select id="preferred_contact" name="preferred_contact">
+            {% for c in contactMethods %}
+              <option value="{{ c }}" {% if form.preferred_contact == c %}selected{% endif %}>{{ c | capitalize }}</option>
             {% endfor %}
           </select>
         </div>
 
         <div class="field">
-          <label for="email">Email (optional)</label>
+          <label for="email">Email</label>
           <input id="email" name="email" type="email"
                  value="{{ form.email | default('', true) }}">
         </div>
 
         <div class="field">
-          <label for="phone">Phone (optional)</label>
+          <label for="phone">Phone</label>
           <input id="phone" name="phone" type="tel"
                  value="{{ form.phone | default('', true) }}">
         </div>
