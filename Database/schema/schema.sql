@@ -1,7 +1,18 @@
-CREATE DATABASE IF NOT EXISTS acm_database;
-
-USE acm_database;
-
+-- ============================================================
+-- ACM DASHBOARD DATABASE SCHEMA
+-- ============================================================
+--
+-- Database creation and selection are managed by setup_db.py.
+--
+-- Supported database environments:
+--     Live: acm_database
+--     Testing: acm_test_database
+--
+-- All table definitions operate on the currently selected database.
+--
+-- Do not include CREATE DATABASE or USE statements here.
+--
+-- ============================================================
 
 -- Event Types Table --
 CREATE TABLE IF NOT EXISTS event_types (
@@ -150,6 +161,15 @@ CREATE TABLE IF NOT EXISTS event_inventory (
     quantity_consumed INT NOT NULL DEFAULT 0
         CHECK (quantity_consumed >= 0),
 
+    UNIQUE KEY uq_event_inventory (
+        event_id,
+        inventory_id
+    ),
+
+    CONSTRAINT chk_event_inventory_distribution CHECK (
+        quantity_distributed <= quantity_allocated
+    ),
+
     FOREIGN KEY (event_id)
         REFERENCES events(id)
         ON DELETE CASCADE,
@@ -210,8 +230,18 @@ CREATE TABLE IF NOT EXISTS user_profiles (
     last_name VARCHAR(100) NOT NULL,
 
     phone VARCHAR(30) NULL,
+    phone_verified_at DATETIME NULL,
     date_of_birth DATE NULL,
-    gender VARCHAR(50) NULL,
+    gender VARCHAR(50) NULL DEFAULT NULL,
+    CONSTRAINT chk_user_profile_gender
+    CHECK (
+        gender IN (
+            'Male',
+            'Female',
+            'Non-binary',
+            'Prefer not to say'
+        )
+    ),
 
     volunteer_interest BOOLEAN NOT NULL DEFAULT FALSE,
 
@@ -241,6 +271,7 @@ CREATE TABLE IF NOT EXISTS user_preferences (
 
     -- Notification preferences
     email_notifications BOOLEAN NOT NULL DEFAULT FALSE,
+    sms_notifications BOOLEAN NOT NULL DEFAULT FALSE,
     event_notifications BOOLEAN NOT NULL DEFAULT FALSE,
     in_app_notifications BOOLEAN NOT NULL DEFAULT TRUE,
 
@@ -541,12 +572,27 @@ CREATE TABLE IF NOT EXISTS contributor_role_permissions (
 
 
 -- Account Applications Table --
--- Stores account applications and administrative reviews.
+-- Stores Volunteer applications and administrative reviews.
+--
+-- Attendee and Donor accounts are self-service and do not
+-- require administrative approval.
+--
+-- Volunteer is the only authorization role that users
+-- may submit an application for.
+--
+-- Admin roles cannot be requested through applications.
+-- Admin roles must be assigned by authorized administrators.
+--
+-- Existing users may apply to become Volunteers without
+-- losing their existing account access.
 
 CREATE TABLE IF NOT EXISTS account_applications (
     id INT AUTO_INCREMENT PRIMARY KEY,
 
     user_id INT NOT NULL,
+
+    -- Authorization role being requested
+    requested_role_id INT NOT NULL,
 
     application_status ENUM(
         'Pending',
@@ -566,14 +612,30 @@ CREATE TABLE IF NOT EXISTS account_applications (
         REFERENCES users(id)
         ON DELETE CASCADE,
 
+    CONSTRAINT fk_application_requested_role
+        FOREIGN KEY (requested_role_id)
+        REFERENCES roles(id)
+        ON DELETE RESTRICT,
+
     FOREIGN KEY (reviewed_by)
         REFERENCES users(id)
         ON DELETE SET NULL,
 
     INDEX idx_application_status (
         application_status
+    ),
+
+    INDEX idx_application_requested_role (
+        requested_role_id
+    ),
+
+    INDEX idx_application_user_role_status (
+        user_id,
+        requested_role_id,
+        application_status
     )
 );
+
 
 
 -- Person Restrictions Table --
@@ -732,7 +794,13 @@ CREATE TABLE IF NOT EXISTS user_event_preferences (
 
 
 -- Notifications Table --
--- Stores notifications displayed within the ACM Dashboard.
+-- Stores notification content for registered users.
+--
+-- Notifications may be displayed within the ACM Dashboard,
+-- delivered through external channels, or both.
+--
+-- External-only notifications must not appear in the
+-- dashboard notification center.
 
 CREATE TABLE IF NOT EXISTS notifications (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -744,10 +812,15 @@ CREATE TABLE IF NOT EXISTS notifications (
     message TEXT NOT NULL,
     notification_type VARCHAR(50) NOT NULL,
 
+    -- Determines whether this notification appears
+    -- within the dashboard notification center.
+    in_app_visible BOOLEAN NOT NULL DEFAULT TRUE,
+
+    -- In-app notification read status.
     is_read BOOLEAN NOT NULL DEFAULT FALSE,
 
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    read_at DATETIME NULL,
+    read_at DATETIME NULL DEFAULT NULL,
 
     FOREIGN KEY (user_id)
         REFERENCES users(id)
@@ -757,50 +830,228 @@ CREATE TABLE IF NOT EXISTS notifications (
         REFERENCES events(id)
         ON DELETE SET NULL,
 
+    -- Enforce valid notification visibility values.
+    CONSTRAINT chk_notification_visibility CHECK (
+        in_app_visible IN (0, 1)
+    ),
+
+    -- Read notifications require a reading timestamp.
+    -- Unread notifications must not have one.
+    CONSTRAINT chk_notification_read_status CHECK (
+        (
+            is_read = FALSE
+            AND read_at IS NULL
+        )
+        OR (
+            is_read = TRUE
+            AND read_at IS NOT NULL
+            AND read_at >= created_at
+        )
+    ),
+
+    -- External-only notifications cannot be marked
+    -- as read within the dashboard.
+    CONSTRAINT chk_notification_external_read CHECK (
+        in_app_visible = TRUE
+        OR is_read = FALSE
+    ),
+
+    -- Supports notification history retrieval.
+    INDEX idx_user_notification_history (
+        user_id,
+        in_app_visible,
+        created_at,
+        id
+    ),
+
+    -- Supports unread counts and unread filtering.
     INDEX idx_user_notifications (
         user_id,
+        in_app_visible,
         is_read,
-        created_at
+        created_at,
+        id
     )
 );
 
 
 -- Notification Deliveries Table --
--- Tracks notifications delivered through external
+-- Tracks notification delivery through external
 -- communication channels.
+--
+-- Supports delivery attempts, scheduled retries,
+-- background worker claims and cancellation.
+--
+-- Sent indicates acceptance by the external provider.
+-- It does not guarantee that the recipient has read
+-- or received the message.
+--
+-- Passwords, security tokens and sensitive provider
+-- credentials must never be stored in this table.
 
 CREATE TABLE IF NOT EXISTS notification_deliveries (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
 
     notification_id BIGINT NOT NULL,
 
+    -- External communication channel.
     channel ENUM(
         'Email',
         'SMS'
     ) NOT NULL,
 
+    -- Current delivery lifecycle status.
     delivery_status ENUM(
         'Pending',
+        'Processing',
         'Sent',
-        'Failed'
+        'Failed',
+        'Cancelled'
     ) NOT NULL DEFAULT 'Pending',
 
-    attempt_count INT NOT NULL DEFAULT 0
-        CHECK (attempt_count >= 0),
+    -- Number of delivery attempts initiated.
+    attempt_count INT NOT NULL DEFAULT 0,
 
+    -- Delivery timestamps.
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    sent_at DATETIME NULL,
 
+    last_attempt_at DATETIME NULL DEFAULT NULL,
+
+    -- NULL indicates that no retry is currently scheduled.
+    next_attempt_at DATETIME NULL DEFAULT NULL,
+
+    sent_at DATETIME NULL DEFAULT NULL,
+
+    cancelled_at DATETIME NULL DEFAULT NULL,
+
+    -- Background worker coordination.
+    processing_started_at DATETIME NULL DEFAULT NULL,
+
+    -- Identifies the current delivery claim.
+    claim_token CHAR(64)
+        CHARACTER SET ascii
+        COLLATE ascii_bin
+        NULL DEFAULT NULL,
+
+    -- Optional identifier returned by the provider.
+    provider_message_id VARCHAR(255) NULL DEFAULT NULL,
+
+    -- Sanitized delivery failure information.
     error_message TEXT NULL,
 
     FOREIGN KEY (notification_id)
         REFERENCES notifications(id)
         ON DELETE CASCADE,
 
-    UNIQUE (notification_id, channel),
+    -- Only one delivery record per notification
+    -- and external communication channel.
+    CONSTRAINT uq_notification_delivery_channel UNIQUE (
+        notification_id,
+        channel
+    ),
 
+    -- Attempt counts cannot be negative.
+    CONSTRAINT chk_delivery_attempt_count CHECK (
+        attempt_count >= 0
+    ),
+
+    -- Attempt timestamps must not precede creation.
+    CONSTRAINT chk_delivery_attempt_timestamp CHECK (
+        last_attempt_at IS NULL
+        OR last_attempt_at >= created_at
+    ),
+
+    -- Scheduled retries must follow creation and,
+    -- when available, the most recent attempt.
+    CONSTRAINT chk_delivery_retry_timestamp CHECK (
+        next_attempt_at IS NULL
+        OR (
+            next_attempt_at >= created_at
+            AND (
+                last_attempt_at IS NULL
+                OR next_attempt_at >= last_attempt_at
+            )
+        )
+    ),
+
+    -- Only pending or failed deliveries may have
+    -- a scheduled delivery or retry.
+    CONSTRAINT chk_delivery_retry_status CHECK (
+        next_attempt_at IS NULL
+        OR delivery_status IN (
+            'Pending',
+            'Failed'
+        )
+    ),
+
+    -- Processing deliveries require an active claim.
+    -- Other delivery statuses must not retain claims.
+    CONSTRAINT chk_delivery_processing CHECK (
+        (
+            delivery_status = 'Processing'
+            AND processing_started_at IS NOT NULL
+            AND processing_started_at >= created_at
+            AND claim_token IS NOT NULL
+            AND CHAR_LENGTH(claim_token) = 64
+        )
+        OR (
+            delivery_status != 'Processing'
+            AND processing_started_at IS NULL
+            AND claim_token IS NULL
+        )
+    ),
+
+    -- Only sent deliveries may have a sent timestamp.
+    CONSTRAINT chk_delivery_sent_status CHECK (
+        (
+            delivery_status = 'Sent'
+            AND sent_at IS NOT NULL
+            AND sent_at >= created_at
+        )
+        OR (
+            delivery_status != 'Sent'
+            AND sent_at IS NULL
+        )
+    ),
+
+    -- Only cancelled deliveries may have a
+    -- cancellation timestamp.
+    CONSTRAINT chk_delivery_cancelled_status CHECK (
+        (
+            delivery_status = 'Cancelled'
+            AND cancelled_at IS NOT NULL
+            AND cancelled_at >= created_at
+        )
+        OR (
+            delivery_status != 'Cancelled'
+            AND cancelled_at IS NULL
+        )
+    ),
+
+    -- Supports delivery queue and retry selection.
     INDEX idx_delivery_status (
-        delivery_status
+        delivery_status,
+        next_attempt_at,
+        id
+    ),
+
+    -- Supports detection of abandoned worker claims.
+    INDEX idx_delivery_processing (
+        delivery_status,
+        processing_started_at
+    ),
+
+    -- Supports channel-specific delivery queries.
+    INDEX idx_delivery_channel_status (
+        channel,
+        delivery_status,
+        next_attempt_at
+    ),
+
+    -- Supports provider response reconciliation.
+    INDEX idx_delivery_provider_message (
+        channel,
+        provider_message_id
     )
 );
 
@@ -824,6 +1075,7 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     expires_at DATETIME NOT NULL,
     used_at DATETIME NULL,
+    invalidated_at DATETIME NULL DEFAULT NULL,
 
     FOREIGN KEY (user_id)
         REFERENCES users(id)
@@ -831,6 +1083,27 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
 
     CONSTRAINT chk_password_reset_expiration CHECK (
         expires_at > created_at
+    ),
+
+    -- A token cannot be both consumed and invalidated.
+    CONSTRAINT chk_password_reset_lifecycle CHECK (
+        used_at IS NULL
+        OR invalidated_at IS NULL
+    ),
+
+    -- A token must be consumed during its valid lifetime.
+    CONSTRAINT chk_password_reset_used_at CHECK (
+        used_at IS NULL
+        OR (
+            used_at >= created_at
+            AND used_at < expires_at
+        )
+    ),
+
+    -- A token cannot be invalidated before its creation.
+    CONSTRAINT chk_password_reset_invalidated_at CHECK (
+        invalidated_at IS NULL
+        OR invalidated_at >= created_at
     ),
 
     INDEX idx_password_reset_expiration (
@@ -856,6 +1129,7 @@ CREATE TABLE IF NOT EXISTS email_verification_tokens (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     expires_at DATETIME NOT NULL,
     used_at DATETIME NULL,
+    invalidated_at DATETIME NULL DEFAULT NULL,
 
     FOREIGN KEY (user_id)
         REFERENCES users(id)
@@ -863,6 +1137,27 @@ CREATE TABLE IF NOT EXISTS email_verification_tokens (
 
     CONSTRAINT chk_email_verification_expiration CHECK (
         expires_at > created_at
+    ),
+
+    -- A token cannot be both consumed and invalidated.
+    CONSTRAINT chk_email_verification_lifecycle CHECK (
+        used_at IS NULL
+        OR invalidated_at IS NULL
+    ),
+
+    -- A token must be consumed during its valid lifetime.
+    CONSTRAINT chk_email_verification_used_at CHECK (
+        used_at IS NULL
+        OR (
+            used_at >= created_at
+            AND used_at < expires_at
+        )
+    ),
+
+    -- A token cannot be invalidated before its creation.
+    CONSTRAINT chk_email_verification_invalidated_at CHECK (
+        invalidated_at IS NULL
+        OR invalidated_at >= created_at
     ),
 
     INDEX idx_email_verification_expiration (

@@ -15,7 +15,27 @@
 --
 -- ============================================================
 
-USE acm_database;
+-- ============================================================
+-- DATABASE ENVIRONMENT
+-- ============================================================
+--
+-- This file operates on the currently selected database.
+--
+-- Database selection is handled by setup_db.py and validated
+-- by run_sql_file.py.
+--
+-- Supported environments:
+--
+-- Live: acm_database
+-- Testing: acm_test_database
+--
+-- Do not include USE, CREATE DATABASE, DDL, COMMIT or
+-- ROLLBACK statements in this file.
+--
+-- Seed inserts and migration tracking must remain within
+-- the same transaction.
+--
+-- ============================================================
 
 
 -- ============================================================

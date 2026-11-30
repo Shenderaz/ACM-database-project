@@ -1,20 +1,36 @@
-
-import os
 import json
 from pathlib import Path
 
 import mysql.connector
-from dotenv import load_dotenv
+
+from Database.database import (
+    get_database_config,
+    is_test_mode,
+    LIVE_DATABASE_NAME,
+    TEST_DATABASE_NAME
+)
 
 from Database.run_sql_file import (
     update_events_table,
     update_inventory_tables,
+    update_event_inventory_integrity,
     update_account_tables,
     create_migration_tracking_table,
     seed_account_tables,
     column_exists,
     acquire_migration_lock,
-    release_migration_lock
+    release_migration_lock,
+    validate_application_role_structure,
+    validate_notification_channel_structure,
+    validate_token_lifecycle_structure,
+    validate_notification_delivery_structure,
+    validate_event_inventory_structure,
+    migration_exists,
+    APPLICATION_ROLE_MIGRATION,
+    NOTIFICATION_CHANNEL_MIGRATION,
+    TOKEN_LIFECYCLE_MIGRATION,
+    NOTIFICATION_DELIVERY_MIGRATION,
+    EVENT_INVENTORY_MIGRATION
 )
 
 
@@ -23,15 +39,70 @@ from Database.run_sql_file import (
 # ============================================================
 
 BASE_DIR = Path(__file__).resolve().parent
-PROJECT_DIR = BASE_DIR.parent
 SCHEMA_DIR = BASE_DIR / "schema"
 
-DATABASE_NAME = "acm_database"
+DATABASE_CONFIG = get_database_config()
 
-DATABASE_SETUP_LOCK = "acm_database.database_setup"
+DATABASE_NAME = DATABASE_CONFIG["database"]
 
-load_dotenv(PROJECT_DIR / ".env")
+DATABASE_SETUP_LOCK = (
+    f"{DATABASE_NAME}.database_setup"
+)
 
+
+# ============================================================
+# DATABASE SETUP SAFETY
+# ============================================================
+
+def validate_setup_environment():
+    """
+    Verify that database setup is targeting the
+    correct environment before executing SQL.
+    """
+
+    current_config = get_database_config()
+
+    if current_config != DATABASE_CONFIG:
+
+        raise RuntimeError(
+            "Database configuration changed after "
+            "setup initialization."
+        )
+
+    if is_test_mode():
+
+        if DATABASE_NAME != TEST_DATABASE_NAME:
+
+            raise RuntimeError(
+                "Test setup must target the isolated "
+                "test database."
+            )
+
+    else:
+
+        if DATABASE_NAME != LIVE_DATABASE_NAME:
+
+            raise RuntimeError(
+                "Live setup must target acm_database."
+            )
+
+
+def validate_selected_database(cursor):
+    """
+    Verify the currently selected MySQL database.
+    """
+
+    cursor.execute("SELECT DATABASE()")
+
+    selected_database = cursor.fetchone()[0]
+
+    if selected_database != DATABASE_NAME:
+
+        raise RuntimeError(
+            f"Unexpected database selected: "
+            f"{selected_database}. "
+            f"Expected: {DATABASE_NAME}."
+        )
 
 # ============================================================
 # SQL FILE EXECUTION
@@ -360,6 +431,8 @@ def validate_database_structure(cursor):
 
     print("Validating database structure...")
 
+    validate_selected_database(cursor)
+
     # ----------------------------------------
     # Existing application tables
     # ----------------------------------------
@@ -455,6 +528,15 @@ def validate_database_structure(cursor):
     # ----------------------------------------
 
     required_columns = {
+        "event_inventory": {
+            "id",
+            "event_id",
+            "inventory_id",
+            "quantity_allocated",
+            "quantity_distributed",
+            "quantity_returned",
+            "quantity_consumed"
+        },
         "donors": {
             "user_id"
         },
@@ -467,6 +549,12 @@ def validate_database_structure(cursor):
         "users": {
             "session_version"
         },
+        "user_profiles": {
+            "phone_verified_at"
+        },
+        "user_preferences": {
+            "sms_notifications"
+        },
         "user_contributor_roles": {
             "user_id",
             "contributor_role_id",
@@ -475,6 +563,49 @@ def validate_database_structure(cursor):
         },
         "permissions": {
             "contributor_assignable"
+        },
+        "account_applications": {
+            "requested_role_id"
+        },
+        "password_reset_tokens": {
+            "created_at",
+            "expires_at",
+            "used_at",
+            "invalidated_at"
+        },
+        "email_verification_tokens": {
+            "created_at",
+            "expires_at",
+            "used_at",
+            "invalidated_at"
+        },
+        "notifications": {
+            "id",
+            "user_id",
+            "event_id",
+            "title",
+            "message",
+            "notification_type",
+            "in_app_visible",
+            "is_read",
+            "created_at",
+            "read_at"
+        },
+        "notification_deliveries": {
+            "id",
+            "notification_id",
+            "channel",
+            "delivery_status",
+            "attempt_count",
+            "created_at",
+            "last_attempt_at",
+            "next_attempt_at",
+            "sent_at",
+            "cancelled_at",
+            "processing_started_at",
+            "claim_token",
+            "provider_message_id",
+            "error_message"
         }
     }
 
@@ -494,6 +625,119 @@ def validate_database_structure(cursor):
                 )
 
     print("Required account columns verified")
+
+    # ----------------------------------------
+    # Validate account application structure
+    # ----------------------------------------
+
+    validate_application_role_structure(cursor)
+
+    # ----------------------------------------
+    # Verify application role migration
+    # ----------------------------------------
+
+    if not migration_exists(
+        cursor,
+        APPLICATION_ROLE_MIGRATION
+    ):
+
+        raise RuntimeError(
+            "Required account application role "
+            "migration has not been completed."
+        )
+
+    print("Account application role migration verified")
+
+
+    # ----------------------------------------
+    # Validate notification channel structure
+    # ----------------------------------------
+
+    validate_notification_channel_structure(cursor)
+
+    # ----------------------------------------
+    # Verify notification channel migration
+    # ----------------------------------------
+
+    if not migration_exists(
+        cursor,
+        NOTIFICATION_CHANNEL_MIGRATION
+    ):
+
+        raise RuntimeError(
+            "Required notification channel "
+            "migration has not been completed."
+        )
+
+    print("Notification channel migration verified")
+
+    # ----------------------------------------
+    # Validate token lifecycle structure
+    # ----------------------------------------
+
+    validate_token_lifecycle_structure(cursor)
+
+    # ----------------------------------------
+    # Verify token lifecycle migration
+    # ----------------------------------------
+
+    if not migration_exists(
+        cursor,
+        TOKEN_LIFECYCLE_MIGRATION
+    ):
+
+        raise RuntimeError(
+            "Required token lifecycle "
+            "migration has not been completed."
+        )
+
+    print("Token lifecycle migration verified")
+
+    # ----------------------------------------
+    # Validate notification delivery lifecycle
+    # ----------------------------------------
+
+    validate_notification_delivery_structure(cursor)
+
+    # ----------------------------------------
+    # Verify notification delivery migration
+    # ----------------------------------------
+
+    if not migration_exists(
+        cursor,
+        NOTIFICATION_DELIVERY_MIGRATION
+    ):
+
+        raise RuntimeError(
+            "Required notification delivery lifecycle "
+            "migration has not been completed."
+        )
+
+    print(
+        "Notification delivery lifecycle migration verified"
+    )
+
+    # ----------------------------------------
+    # Validate event inventory integrity
+    # ----------------------------------------
+
+    validate_event_inventory_structure(cursor)
+
+    # ----------------------------------------
+    # Verify event inventory integrity migration
+    # ----------------------------------------
+
+    if not migration_exists(
+        cursor,
+        EVENT_INVENTORY_MIGRATION
+    ):
+
+        raise RuntimeError(
+            "Required event inventory integrity "
+            "migration has not been completed."
+        )
+
+    print("Event inventory integrity migration verified")
 
     # ----------------------------------------
     # Validate inventory JSON column
@@ -561,24 +805,36 @@ def setup_database():
         print("=" * 60)
         print()
 
+        validate_setup_environment()
+
+        environment = (
+            "TESTING"
+            if is_test_mode()
+            else "LIVE"
+        )
+
+        print(f"Environment: {environment}")
+        print(f"Target database: {DATABASE_NAME}")
+        print()    
+
         # ----------------------------------------
         # Connect to MySQL
         # ----------------------------------------
 
         print("Connecting to MySQL...")
 
+        connection_config = DATABASE_CONFIG.copy()
+
+        # Connect without selecting a database because
+        # the target database may not exist yet.
+
+        connection_config.pop("database")
+
         conn = mysql.connector.connect(
-            host=os.getenv(
-                "DB_HOST",
-                "localhost"
-            ),
-            port=int(
-                os.getenv("DB_PORT", 3306)
-            ),
-            user=os.getenv("DB_USER"),
-            password=os.getenv("DB_PASSWORD"),
+            **connection_config,
             charset="utf8mb4",
-            autocommit=False
+            autocommit=False,
+            connection_timeout=10
         )
 
         cursor = conn.cursor()
@@ -613,16 +869,32 @@ def setup_database():
         print("[1/8] Creating database tables...")
         print("-" * 60)
 
+        # Verify the environment before creating
+        # or selecting the target database.
+
+        validate_setup_environment()
+
+        cursor.execute(f"""
+            CREATE DATABASE IF NOT EXISTS
+                `{DATABASE_NAME}`
+            CHARACTER SET utf8mb4
+            COLLATE utf8mb4_0900_ai_ci
+        """)
+
+        cursor.execute(
+            f"USE `{DATABASE_NAME}`"
+        )
+
+        validate_selected_database(cursor)
+
         run_sql_file(
             cursor,
             "schema.sql"
         )
 
-        conn.commit()
+        validate_selected_database(cursor)
 
-        cursor.execute(
-            "USE `acm_database`"
-        )
+        conn.commit()
 
         print("Database tables initialized")
 
@@ -663,6 +935,10 @@ def setup_database():
         print("-" * 60)
 
         update_inventory_tables(
+            cursor
+        )
+
+        update_event_inventory_integrity(
             cursor
         )
 
@@ -736,6 +1012,8 @@ def setup_database():
         print("=" * 60)
         print("DATABASE SETUP COMPLETED SUCCESSFULLY")
         print("=" * 60)
+        print(f"Environment: {environment}")
+        print(f"Database: {DATABASE_NAME}")
         print()
 
     except Exception as error:

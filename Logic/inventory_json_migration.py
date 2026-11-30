@@ -1,13 +1,20 @@
-"""One-time, idempotent migration from inventory.category VARCHAR to JSON arrays.
-
-Run: python -m Database.inventory_json_migration
+"""
+One-time, idempotent migration from inventory.category VARCHAR to JSON arrays.
+Run: python -m Logic.inventory_json_migration
 Requires Database.database.get_connection() and existing inventory table.
 Back up your database first. Do not run while Flask is accepting writes.
+
+MySQL DDL implicitly commits and cannot be fully rolled back.
+Database selection follows the configured application environment.
 """
 from Database.database import get_connection
+from Database.run_sql_file import validate_migration_database
 
 
 def migrate_inventory_categories(cursor):
+
+    validate_migration_database(cursor)
+
     cursor.execute("""
         SELECT DATA_TYPE FROM information_schema.COLUMNS
         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'inventory'
@@ -33,13 +40,18 @@ def migrate_inventory_categories(cursor):
     """)
     cursor.execute("SELECT COUNT(*) FROM inventory WHERE category_json_migration IS NULL")
     if cursor.fetchone()[0]:
-        raise RuntimeError("Some inventory categories could not be converted")
-    cursor.execute("ALTER TABLE inventory DROP COLUMN category")
-    cursor.execute("""
-        ALTER TABLE inventory CHANGE COLUMN category_json_migration category JSON NOT NULL
-    """)
-    return True
+        raise RuntimeError(
+            "Some inventory categories could not be converted"
+        )
 
+    cursor.execute("""
+        ALTER TABLE inventory
+        DROP COLUMN category,
+        CHANGE COLUMN category_json_migration
+            category JSON NOT NULL
+    """)
+
+    return True
 
 def main():
     conn = get_connection()

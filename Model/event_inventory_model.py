@@ -1,6 +1,5 @@
-
 from dataclasses import dataclass
-from Database.database import get_connection
+from Model.user_model import User, user_cursor
 
 
 @dataclass
@@ -11,18 +10,28 @@ class EventInventory:
     quantity_distributed: int = 0
     id: int | None = None
 
-    def save(self):
-        conn = get_connection()
-        cursor = conn.cursor()
+    def save(self, connection=None):
+        User.validate_user_id(self.event_id)
+        User.validate_user_id(self.inventory_id)
 
-        try:
-            # Validate quantities
-            if (
-                self.quantity_allocated < 0
-                or self.quantity_distributed < 0
-                or self.quantity_distributed > self.quantity_allocated
-            ):
-                raise ValueError("Invalid inventory quantities")
+        if self.id is not None:
+            User.validate_user_id(self.id)
+
+        # Validate quantities
+        if (
+            type(self.quantity_allocated) is not int
+            or type(self.quantity_distributed) is not int
+            or self.quantity_allocated < 0
+            or self.quantity_distributed < 0
+            or self.quantity_allocated > 2147483647
+            or self.quantity_distributed > self.quantity_allocated
+        ):
+            raise ValueError("Invalid inventory quantities")
+
+        with user_cursor(
+            connection=connection,
+            write=True
+        ) as cursor:
 
             # Lock the inventory item to prevent
             # simultaneous over-allocation
@@ -38,19 +47,27 @@ class EventInventory:
             if item is None:
                 raise ValueError("Inventory item not found")
 
-            # Check whether an allocation already exists
-            # for this event and inventory item.
+            # Read current allocation records under locks,
+            # even when a shared transaction has an older snapshot.
             cursor.execute("""
-                SELECT id
+                SELECT id, event_id, quantity_allocated
                 FROM event_inventory
-                WHERE event_id = %s
-                  AND inventory_id = %s
-            """, (
-                self.event_id,
-                self.inventory_id
-            ))
+                WHERE inventory_id = %s
+                ORDER BY id
+                FOR UPDATE
+            """, (self.inventory_id,))
 
-            existing = cursor.fetchone()
+            allocations = cursor.fetchall()
+
+            existing = None
+            allocated_elsewhere = 0
+
+            for allocation_id, event_id, quantity in allocations:
+
+                if event_id == self.event_id:
+                    existing = (allocation_id,)
+                else:
+                    allocated_elsewhere += quantity
 
             # If an ID is provided, verify that it belongs
             # to this event and inventory item.
@@ -60,32 +77,6 @@ class EventInventory:
                         "Allocation ID does not match "
                         "the event and inventory item"
                     )
-
-            # Calculate total quantity already allocated
-            # to OTHER events, excluding the record
-            # being updated.
-            if existing is not None:
-                cursor.execute("""
-                    SELECT COALESCE(
-                        SUM(quantity_allocated), 0
-                    )
-                    FROM event_inventory
-                    WHERE inventory_id = %s
-                      AND id != %s
-                """, (
-                    self.inventory_id,
-                    existing[0]
-                ))
-            else:
-                cursor.execute("""
-                    SELECT COALESCE(
-                        SUM(quantity_allocated), 0
-                    )
-                    FROM event_inventory
-                    WHERE inventory_id = %s
-                """, (self.inventory_id,))
-
-            allocated_elsewhere = cursor.fetchone()[0]
 
             available = item[0] - allocated_elsewhere
 
@@ -107,7 +98,7 @@ class EventInventory:
                     existing[0]
                 ))
 
-                self.id = existing[0]
+                allocation_id = existing[0]
 
             else:
                 # Create a new allocation
@@ -126,24 +117,18 @@ class EventInventory:
                     self.quantity_distributed
                 ))
 
-                self.id = cursor.lastrowid
+                allocation_id = cursor.lastrowid
 
-            conn.commit()
-
-        except Exception:
-            conn.rollback()
-            raise
-
-        finally:
-            cursor.close()
-            conn.close()
+        self.id = allocation_id
 
     @staticmethod
-    def get_by_id(allocation_id):
-        conn = get_connection()
-        cursor = conn.cursor(dictionary=True)
+    def get_by_id(allocation_id, connection=None):
+        User.validate_user_id(allocation_id)
 
-        try:
+        with user_cursor(
+            connection=connection,
+            dictionary=True
+        ) as cursor:
             cursor.execute("""
                 SELECT
                     ei.id,
@@ -162,16 +147,14 @@ class EventInventory:
 
             return cursor.fetchone()
 
-        finally:
-            cursor.close()
-            conn.close()
-
     @staticmethod
-    def get_by_event(event_id):
-        conn = get_connection()
-        cursor = conn.cursor(dictionary=True)
+    def get_by_event(event_id, connection=None):
+        User.validate_user_id(event_id)
 
-        try:
+        with user_cursor(
+            connection=connection,
+            dictionary=True
+        ) as cursor:
             cursor.execute("""
                 SELECT
                     ei.id,
@@ -191,16 +174,12 @@ class EventInventory:
 
             return cursor.fetchall()
 
-        finally:
-            cursor.close()
-            conn.close()
-
     @staticmethod
-    def get_available_inventory():
-        conn = get_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        try:
+    def get_available_inventory(connection=None):
+        with user_cursor(
+            connection=connection,
+            dictionary=True
+        ) as cursor:
             cursor.execute("""
                 SELECT
                     i.id,
@@ -233,7 +212,3 @@ class EventInventory:
             """)
 
             return cursor.fetchall()
-
-        finally:
-            cursor.close()
-            conn.close()
