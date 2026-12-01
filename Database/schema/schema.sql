@@ -1167,3 +1167,33 @@ CREATE TABLE IF NOT EXISTS email_verification_tokens (
 -- ============================================================
 -- END OF ACCOUNT MANAGEMENT SYSTEM TABLES
 -- ============================================================
+
+
+-- ============================================================
+-- STATISTICS
+-- ============================================================
+
+-- Stores private survey responses shown on the Statistics page.
+-- Event totals are calculated from existing tables.
+--
+-- Each response is submitted by an attendee, volunteer or donor.
+-- Links become NULL if the person or event is deleted, so the
+-- response is kept.
+
+CREATE TABLE IF NOT EXISTS contribution_surveys (
+  id                         INT AUTO_INCREMENT PRIMARY KEY,
+  attendee_id                INT NULL,                         -- FK -> attendees.id
+  event_id                   INT NULL,                         -- FK -> events.id
+  volunteer_id               INT NULL,                         -- FK -> volunteers.id
+  donor_id                   INT NULL,                         -- FK -> donors.id
+  contribution_type          VARCHAR(60) NOT NULL,
+  preferred_volunteer_hours  VARCHAR(255) NULL,
+  feedback                   TEXT NULL,
+  public_acknowledgement     BOOLEAN NOT NULL DEFAULT FALSE,
+  submitted_at               DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (attendee_id) REFERENCES attendees(id) ON DELETE SET NULL,
+  FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE SET NULL,
+  FOREIGN KEY (volunteer_id) REFERENCES volunteers(id) ON DELETE SET NULL,
+  FOREIGN KEY (donor_id) REFERENCES donors(id) ON DELETE SET NULL,
+  INDEX idx_survey_submitted_at (submitted_at)
+);

@@ -45,6 +45,7 @@ REQUIRED_TABLES = {
     "inventory",
     "inventory_categories",
     "event_inventory",
+    "contribution_surveys",
 
     # Account management tables
     "users",
