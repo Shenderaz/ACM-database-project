@@ -445,7 +445,8 @@ def validate_database_structure(cursor):
         "attendees",
         "inventory",
         "inventory_categories",
-        "event_inventory"
+        "event_inventory",
+        "contribution_surveys"
     }
 
     # ----------------------------------------
