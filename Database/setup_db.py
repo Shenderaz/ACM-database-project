@@ -553,7 +553,10 @@ def validate_database_structure(cursor):
             "user_id"
         },
         "attendees": {
-            "user_id"
+            "user_id",
+            "name",
+            "volunteer_interest",
+            "first_shared_at"
         },
         "users": {
             "session_version"
