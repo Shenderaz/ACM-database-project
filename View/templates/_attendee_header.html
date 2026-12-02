@@ -1,0 +1,39 @@
+  <!-- Header / Nav -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-logo">
+            <a href="{{ url_for('events.index') }}">
+              <img src="{{ url_for('static', filename='Logos/ACM_logo.png') }}" alt="ACM Logo">
+            </a>
+          </div>
+          <div>
+            <div class="brand-title">AMC Dashboard</div>
+            <div class="brand-sub">Appalachian Community Meal Project</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="tabs">
+        <a href="{{ url_for('events.index') }}" class="tab">
+          <i class="bi bi-calendar-event"></i> Events
+        </a>
+        <a href="{{ url_for('volunteers.index') }}" class="tab">
+          <i class="bi bi-people"></i> Volunteers
+        </a>
+        <a href="{{ url_for('donors.index') }}" class="tab">
+          <i class="bi bi-heart"></i> Donors
+        </a>
+        <a href="{{ url_for('attendees.index') }}" class="tab is-active" aria-current="page">
+          <i class="bi bi-person-check"></i> Attendees
+        </a>
+        <a href="{{ url_for('inventory.index') }}" class="tab">
+          <i class="bi bi-box-seam"></i> Inventory
+        </a>
+        <a href="{{ url_for('statistics.index') }}" class="tab">
+          <i class="bi bi-bar-chart"></i> Statistics
+        </a>
+      </nav>
+    </div>
+  </header>

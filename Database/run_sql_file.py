@@ -1658,6 +1658,17 @@ def update_attendees_table(cursor):
 
     validate_migration_database(cursor)
 
+    # Registration form fields
+    add_missing_columns(
+        cursor,
+        "attendees",
+        {
+            "name": "VARCHAR(150) NULL",
+            "volunteer_interest": "BOOLEAN NOT NULL DEFAULT FALSE",
+            "first_shared_at": "DATE NULL"
+        }
+    )
+
     add_user_relationship(
         cursor,
         "attendees",
