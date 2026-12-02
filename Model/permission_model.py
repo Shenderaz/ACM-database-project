@@ -446,6 +446,17 @@ class Permission:
                 JOIN permissions p
                   ON p.id = crp.permission_id
                 WHERE ucr.user_id = %s
+                  AND EXISTS (
+                      SELECT 1
+                      FROM users u
+                      JOIN user_roles ur
+                        ON ur.user_id = u.id
+                      JOIN roles r
+                        ON r.id = ur.role_id
+                      WHERE u.id = ucr.user_id
+                        AND u.account_status = 'Active'
+                        AND r.name IN ('Volunteer', 'Admin')
+                  )
                   AND cr.is_active = TRUE
                   AND p.contributor_assignable = TRUE
                 ORDER BY
@@ -603,6 +614,15 @@ class Permission:
                           ON crp.contributor_role_id = cr.id
                         WHERE ucr.user_id = u.id
                           AND crp.permission_id = p.id
+                          AND u.account_status = 'Active'
+                          AND EXISTS (
+                              SELECT 1
+                              FROM user_roles ur
+                              JOIN roles r
+                                ON r.id = ur.role_id
+                              WHERE ur.user_id = u.id
+                                AND r.name IN ('Volunteer', 'Admin')
+                          )
                           AND cr.is_active = TRUE
                           AND p.contributor_assignable = TRUE
                     ) AS contributor_granted,
