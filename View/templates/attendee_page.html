@@ -4,75 +4,28 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Attendees · AMC Dashboard</title>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../static/attendees.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='attendees.css') }}">
 </head>
-   <!-- Header / Nav -->
-  <header class="site-header">
-    <div class="container">
-      <div class="header-top">
-        <div class="brand">
-          <div class="brand-logo"><img src="../static/Logos/ACM_logo.png" alt="ACM Logo">
-  </a></div>
-          <div>
-            <div class="brand-title">AMC Dashboard</div>
-            <div class="brand-sub">Appalachian Community Meal Project</div>
-          </div>
-        </div>
-      </div>
-      
-<nav class="tabs">
-
-    <a href="/events/" class="tab">
-        <i class="bi bi-calendar-event"></i>
-        Events
-    </a>
-
-    <a href="/volunteers/" class="tab">
-        <i class="bi bi-people"></i>
-        Volunteers
-    </a>
-
-    <a href="/donors/" class="tab">
-        <i class="bi bi-heart"></i>
-        Donors
-    </a>
-
-    <a href="{{ url_for('attendees.index') }}" class="tab active">
-        <i class="bi bi-person-check"></i>
-        Attendees
-    </a>
-
-    <a href="{{ url_for('inventory.index') }}" class="tab">
-        <i class="bi bi-box-seam"></i>
-        Inventory
-    </a>
-
-    <a href="/statistics/" class="tab">
-        <i class="bi bi-bar-chart"></i>
-        Statistics
-    </a>
-
-    <a href="/users/" class="tab admin">
-        <i class="bi bi-shield-lock"></i>
-        Users
-    </a>
-
-</nav>
-
-    </div>
-  </header>
-
 <body>
+{% include "_attendee_header.html" %}
+
 <section class="attendees-page">
   <header class="attendees-header">
     <div>
       <h1>Attendees</h1>
-      <p>9 total profiles · 5 interested in volunteering</p>
+      <p>
+        {{ stats.totalProfiles }} total profile{{ "" if stats.totalProfiles == 1 else "s" }}
+        · {{ stats.totalVolunteerInterest }} interested in volunteering
+      </p>
     </div>
 
-    <button type="button">+ Register Attendee</button>
+    <a class="primary-action" href="{{ url_for('attendees.new') }}">+ Register Attendee</a>
   </header>
+
+  {% if message %}
+    <p class="flash-message" role="status">{{ message }}</p>
+  {% endif %}
 
   <section class="monthly-summary">
     <h2>This Month</h2>
@@ -80,220 +33,125 @@
     <div>
       <article>
         <span>Profiles Recorded</span>
-        <strong>9</strong>
+        <strong>{{ stats.profilesThisMonth }}</strong>
       </article>
 
       <article>
         <span>Events This Month</span>
-        <strong>2</strong>
+        <strong>{{ stats.eventsThisMonth }}</strong>
       </article>
 
       <article>
         <span>Volunteer Interest</span>
-        <strong>5</strong>
+        <strong>{{ stats.volunteerInterest }}</strong>
       </article>
 
       <article>
         <span>Via Survey</span>
-        <strong>5</strong>
+        <strong>{{ stats.viaSurvey }}</strong>
       </article>
 
       <article>
         <span>Staff Entry</span>
-        <strong>4</strong>
+        <strong>{{ stats.staffEntry }}</strong>
       </article>
     </div>
   </section>
 
+  <form class="attendee-filters" method="get" action="{{ url_for('attendees.index') }}">
+    <input type="search" name="q" value="{{ filters.q }}" placeholder="Search identifier, name, email or phone" aria-label="Search attendees">
+
+    <select name="entry_type" aria-label="Entry source">
+      <option value="">All sources</option>
+      {% for type in entryTypes %}
+        <option value="{{ type.id }}" {% if filters.entry_type == type.id %}selected{% endif %}>{{ type.name }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="sort" aria-label="Sort">
+      <option value="newest" {% if filters.sort == "newest" %}selected{% endif %}>Newest first</option>
+      <option value="oldest" {% if filters.sort == "oldest" %}selected{% endif %}>Oldest first</option>
+      <option value="name" {% if filters.sort == "name" %}selected{% endif %}>Identifier A–Z</option>
+      <option value="age" {% if filters.sort == "age" %}selected{% endif %}>Age</option>
+    </select>
+
+    <button type="submit">Apply</button>
+    {% if filters.q or filters.entry_type or filters.sort != "newest" %}
+      <a href="{{ url_for('attendees.index') }}">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if attendees %}
   <div class="attendee-grid">
+    {% for attendee in attendees %}
     <article class="attendee-card">
       <header>
         <div>
-          <h2>Carl Webb</h2>
-          <p>Neighbor #1103</p>
+          <h2>{{ attendee.name or attendee.personalIdentifier }}</h2>
+          {% if attendee.name %}<p>{{ attendee.personalIdentifier }}</p>{% endif %}
         </div>
 
-        <span class="source-badge">Survey</span>
+        <span class="source-badge">{{ "Survey" if attendee.entryType == "Survey" else "Staff" }}</span>
       </header>
 
       <dl>
         <div>
           <dt>Age</dt>
-          <dd>65</dd>
+          <dd>{{ attendee.age or "—" }}</dd>
         </div>
 
         <div>
           <dt>Gender</dt>
-          <dd>Male</dd>
+          <dd>{{ attendee.gender or "—" }}</dd>
         </div>
       </dl>
 
       <div>
         <h3>Volunteer Interest</h3>
-        <span>No</span>
+        <span>{{ "Yes" if attendee.volunteerInterest else "No" }}</span>
       </div>
 
+      {% if attendee.phone or attendee.email %}
       <div>
-        <span>PHONE</span>
-        <a href="tel:+18285550142">(828) 555-0142</a>
+        {% if (attendee.preferredContact == "email" and attendee.email) or not attendee.phone %}
+          <span>EMAIL</span>
+          <a href="mailto:{{ attendee.email }}">{{ attendee.email }}</a>
+        {% else %}
+          <span>PHONE</span>
+          <a href="tel:{{ attendee.phone }}">{{ attendee.phone }}</a>
+        {% endif %}
       </div>
+      {% endif %}
 
       <div>
         <h3>First shared information</h3>
-        <time datetime="2026-09-20">September 20, 2026</time>
+        {% if attendee.firstSharedAt %}
+          <time datetime="{{ attendee.firstSharedAt.isoformat() }}">{{ attendee.firstSharedAt.strftime("%B %d, %Y") }}</time>
+        {% else %}
+          <time>Not recorded</time>
+        {% endif %}
       </div>
 
       <footer>
-        <button type="button">Edit</button>
-        <button type="button">Survey →</button>
+        <a href="{{ url_for('attendees.edit', attendee_id=attendee.id) }}">Edit</a>
+        <form method="post"
+              action="{{ url_for('attendees.delete', attendee_id=attendee.id) }}"
+              onsubmit="return confirm('Remove this attendee? This cannot be undone.');">
+          <button type="submit">Remove</button>
+        </form>
       </footer>
     </article>
+    {% endfor %}
   </div>
-</section>
-
-<section class="register-attendee">
-  <header>
-    <button type="button">← Back to Attendees</button>
-
-    <div>
-      <h1>Register Attendee</h1>
-      <p>
-        Only neighbors who share their information or complete the survey
-      </p>
-    </div>
-  </header>
-
-  <form>
-    <fieldset>
-      <legend>Identity</legend>
-
-      <div>
-        <label for="identifier">Identifier</label>
-        <input
-          id="identifier"
-          name="identifier"
-          type="text"
-          placeholder="Neighbor #0000"
-          required
-        />
-      </div>
-
-      <div>
-        <label for="name">Name (optional)</label>
-        <input
-          id="name"
-          name="name"
-          type="text"
-          placeholder="If neighbor wishes to share"
-        />
-      </div>
-
-      <div>
-        <label for="age">Age (optional)</label>
-        <input id="age" name="age" type="number" min="1" />
-      </div>
-
-      <div>
-        <label for="gender">Gender (optional)</label>
-        <select id="gender" name="gender">
-          <option value="">Select…</option>
-          <option value="Female">Female</option>
-          <option value="Male">Male</option>
-          <option value="Non-binary">Non-binary</option>
-          <option value="Prefer not to say">Prefer not to say</option>
-        </select>
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>Volunteer Interest</legend>
-
-      <label>
-        <input
-          type="radio"
-          name="volunteerInterest"
-          value="yes"
-        />
-        Yes — Interested
-      </label>
-
-      <label>
-        <input
-          type="radio"
-          name="volunteerInterest"
-          value="no"
-          checked
-        />
-        No
-      </label>
-    </fieldset>
-
-    <fieldset>
-      <legend>Contact Information (optional)</legend>
-
-      <div>
-        <label for="email">Email</label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          placeholder="optional"
-        />
-      </div>
-
-      <div>
-        <label for="phone">Phone</label>
-        <input
-          id="phone"
-          name="phone"
-          type="tel"
-          placeholder="optional"
-        />
-      </div>
-
-      <div>
-        <label for="preferred-contact">Preferred Contact</label>
-        <select
-          id="preferred-contact"
-          name="preferredContact"
-        >
-          <option value="none">No preference</option>
-          <option value="email">Email</option>
-          <option value="phone">Phone</option>
-        </select>
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>Event Details</legend>
-
-      <div>
-        <label for="event-date">
-          First Shared Information At
-        </label>
-        <input
-          id="event-date"
-          name="eventDate"
-          type="date"
-          required
-        />
-      </div>
-
-      <div>
-        <label for="source">Entry Source</label>
-        <select id="source" name="source">
-          <option value="Staff Entry">Staff Entry</option>
-          <option value="Survey">Survey</option>
-        </select>
-      </div>
-    </fieldset>
-
-    <footer>
-      <button type="submit">Register Attendee</button>
-      <button type="reset">Reset</button>
-      <button type="button">Cancel</button>
-    </footer>
-  </form>
+  {% else %}
+    <p class="empty-state">
+      {% if filters.q or filters.entry_type %}
+        No attendees match those filters.
+      {% else %}
+        No attendees yet. Use <a href="{{ url_for('attendees.new') }}">Register Attendee</a> to add the first one.
+      {% endif %}
+    </p>
+  {% endif %}
 </section>
 </body>
 </html>
