@@ -14,9 +14,11 @@ from Database.run_sql_file import (
     update_events_table,
     update_inventory_tables,
     update_event_inventory_integrity,
+    update_donation_precision,
     update_account_tables,
     create_migration_tracking_table,
     seed_account_tables,
+    update_person_access_permissions,
     column_exists,
     acquire_migration_lock,
     release_migration_lock,
@@ -25,12 +27,15 @@ from Database.run_sql_file import (
     validate_token_lifecycle_structure,
     validate_notification_delivery_structure,
     validate_event_inventory_structure,
+    validate_donation_precision_structure,
     migration_exists,
     APPLICATION_ROLE_MIGRATION,
     NOTIFICATION_CHANNEL_MIGRATION,
     TOKEN_LIFECYCLE_MIGRATION,
     NOTIFICATION_DELIVERY_MIGRATION,
-    EVENT_INVENTORY_MIGRATION
+    EVENT_INVENTORY_MIGRATION,
+    DONATION_PRECISION_MIGRATION,
+    PERSON_ACCESS_MIGRATION
 )
 
 
@@ -441,6 +446,7 @@ def validate_database_structure(cursor):
         "event_types",
         "events",
         "donors",
+        "donations",
         "volunteers",
         "attendees",
         "inventory",
@@ -743,6 +749,33 @@ def validate_database_structure(cursor):
     print("Event inventory integrity migration verified")
 
     # ----------------------------------------
+    # Validate donation precision migration
+    # ----------------------------------------
+
+    validate_donation_precision_structure(cursor)
+
+    if not migration_exists(
+        cursor,
+        DONATION_PRECISION_MIGRATION
+    ):
+
+        raise RuntimeError(
+            "Required donation precision migration "
+            "has not been completed."
+        )
+
+    print("Donation precision migration verified")
+
+    # Verify completion without re-enforcing customizable grants.
+    if not migration_exists(cursor, PERSON_ACCESS_MIGRATION):
+        raise RuntimeError(
+            "Required person access permission migration "
+            "has not been completed."
+        )
+
+    print("Person access permission migration verified")
+
+    # ----------------------------------------
     # Validate inventory JSON column
     # ----------------------------------------
 
@@ -789,8 +822,10 @@ def setup_database():
     4. Run existing inventory migrations.
     5. Convert legacy inventory categories to JSON.
     6. Run account management migrations.
-    7. Initialize account seed data once.
-    8. Validate the resulting database structure.
+    7. Run donation precision migration.
+    8. Initialize account seed data once.
+    9. Apply baseline person access permission migration.
+    10. Validate the resulting database structure.
 
     Initial administrator creation is handled separately.
     """
@@ -869,7 +904,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[1/8] Creating database tables...")
+        print("[1/10] Creating database tables...")
         print("-" * 60)
 
         # Verify the environment before creating
@@ -906,7 +941,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[2/8] Initializing migration tracking...")
+        print("[2/10] Initializing migration tracking...")
         print("-" * 60)
 
         create_migration_tracking_table(
@@ -920,7 +955,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[3/8] Checking event migrations...")
+        print("[3/10] Checking event migrations...")
         print("-" * 60)
 
         update_events_table(
@@ -934,7 +969,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[4/8] Checking inventory migrations...")
+        print("[4/10] Checking inventory migrations...")
         print("-" * 60)
 
         update_inventory_tables(
@@ -952,7 +987,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[5/8] Checking inventory JSON migration...")
+        print("[5/10] Checking inventory JSON migration...")
         print("-" * 60)
 
         migrate_inventory_categories_to_json(
@@ -966,7 +1001,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[6/8] Checking account migrations...")
+        print("[6/10] Checking account migrations...")
         print("-" * 60)
 
         update_account_tables(
@@ -976,11 +1011,23 @@ def setup_database():
         conn.commit()
 
         # ----------------------------------------
-        # STEP 7: Initialize account seed data
+        # STEP 7: Update donation precision
         # ----------------------------------------
 
         print()
-        print("[7/8] Checking account seed data...")
+        print("[7/10] Checking donation precision migration...")
+        print("-" * 60)
+
+        update_donation_precision(cursor)
+
+        conn.commit()
+
+        # ----------------------------------------
+        # STEP 8: Initialize account seed data
+        # ----------------------------------------
+
+        print()
+        print("[8/10] Checking account seed data...")
         print("-" * 60)
 
         # The seed function manages its own transaction.
@@ -994,11 +1041,23 @@ def setup_database():
         )
 
         # ----------------------------------------
-        # STEP 8: Validate database structure
+        # STEP 9: Apply person access permission migration
         # ----------------------------------------
 
         print()
-        print("[8/8] Validating database structure...")
+        print("[9/10] Checking person access permission migration...")
+        print("-" * 60)
+
+        update_person_access_permissions(cursor)
+
+        conn.commit()
+
+        # ----------------------------------------
+        # STEP 10: Validate database structure
+        # ----------------------------------------
+
+        print()
+        print("[10/10] Validating database structure...")
         print("-" * 60)
 
         validate_database_structure(

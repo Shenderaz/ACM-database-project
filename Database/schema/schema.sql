@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS donors (
   email               VARCHAR(255) NULL,
   phone               VARCHAR(20)  NULL,
   preferred_contact   ENUM('email','phone') NOT NULL,
-  amount_donated      INT NOT NULL DEFAULT 0,
+  amount_donated      DECIMAL(15,2) NOT NULL DEFAULT 0.00,
   last_donation_date  DATE NULL,
   grant_awarded       INT NOT NULL DEFAULT 0,
   resources_donated   TEXT NULL,

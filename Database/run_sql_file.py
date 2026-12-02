@@ -29,6 +29,8 @@ NOTIFICATION_DELIVERY_MIGRATION = (
 )
 
 EVENT_INVENTORY_MIGRATION = "009_event_inventory_integrity"
+DONATION_PRECISION_MIGRATION = "010_donation_precision"
+PERSON_ACCESS_MIGRATION = "011_person_access_permissions"
 
 ACCOUNT_SEED_LOCK = (
     f"{DATABASE_NAME}.account_seed"
@@ -1624,6 +1626,95 @@ def update_donors_table(cursor):
     )
 
     print("Donors table updates completed")
+
+
+# ============================================================
+# DONATION PRECISION MIGRATION
+# ============================================================
+
+def get_donation_amount_column(cursor):
+    """Inspect the donor total column without modifying it."""
+
+    validate_migration_database(cursor)
+
+    cursor.execute("""
+        SELECT column_type, is_nullable, column_default,
+               extra, column_comment
+        FROM information_schema.columns
+        WHERE table_schema = %s
+          AND table_name = 'donors'
+          AND column_name = 'amount_donated'
+    """, (DATABASE_NAME,))
+
+    row = cursor.fetchone()
+
+    if row is None:
+        raise RuntimeError("Missing donors.amount_donated column.")
+
+    return tuple(row)
+
+
+def validate_donation_precision_structure(cursor):
+    """Validate the exact monetary column definition."""
+
+    kind, nullable, default, extra, comment = (
+        get_donation_amount_column(cursor)
+    )
+
+    if (
+        kind.lower() != "decimal(15,2)"
+        or nullable != "NO"
+        or str(default) not in ("0", "0.0", "0.00")
+        or extra
+    ):
+        raise RuntimeError(
+            "Incompatible donors.amount_donated definition. "
+            "Manual review required."
+        )
+
+    print("Donation precision structure validated")
+
+
+def update_donation_precision(cursor):
+    """
+    Widen the signed integer donor total to exact decimal currency.
+
+    Run under the database setup lock with application writers stopped.
+    Every signed INT value fits exactly in DECIMAL(15,2).
+    Do not recalculate historical totals from donation records.
+    MySQL DDL implicitly commits; the caller commits the marker.
+    """
+
+    validate_migration_database(cursor)
+
+    if migration_exists(cursor, DONATION_PRECISION_MIGRATION):
+        validate_donation_precision_structure(cursor)
+        print("Donation precision migration already completed")
+        return
+
+    kind, nullable, default, extra, comment = (
+        get_donation_amount_column(cursor)
+    )
+
+    if kind.lower() in ("int", "int(11)"):
+        if nullable != "NO" or str(default) != "0" or extra or comment:
+            raise RuntimeError(
+                "Unrecognized legacy donors.amount_donated definition. "
+                "Manual review required."
+            )
+
+        cursor.execute(f"""
+            ALTER TABLE `{DATABASE_NAME}`.`donors`
+            MODIFY COLUMN `amount_donated`
+                DECIMAL(15,2) NOT NULL DEFAULT 0.00
+        """)
+
+        print("Updated donors.amount_donated to DECIMAL(15,2)")
+
+    validate_donation_precision_structure(cursor)
+    record_migration(cursor, DONATION_PRECISION_MIGRATION)
+
+    print("Donation precision migration completed")
 
 
 # ============================================================
@@ -4421,6 +4512,73 @@ def record_initial_admin_creation(cursor):
         cursor,
         INITIAL_ADMIN_MIGRATION
     )
+
+
+# ============================================================
+# PERSON ACCESS PERMISSION MIGRATION
+# ============================================================
+
+def update_person_access_permissions(cursor):
+    """Apply baseline grants once, after seeding, under the setup lock.
+
+    Caller must stop application writers and commit on success or roll
+    back on failure. No DDL or internal commits are performed.
+    """
+    validate_migration_database(cursor)
+    if not migration_exists(cursor, ACCOUNT_SEED_MIGRATION):
+        raise RuntimeError("Account seed must be completed first.")
+    if migration_exists(cursor, PERSON_ACCESS_MIGRATION):
+        print("Person access permission migration already completed")
+        return False
+
+    cursor.execute("""
+        SELECT table_name, engine FROM information_schema.tables
+        WHERE table_schema = %s
+    """, (DATABASE_NAME,))
+    engines = dict(cursor.fetchall())
+    for table in ("roles", "permissions", "role_permissions", "users",
+                  "user_roles", "schema_migrations"):
+        if (engines.get(table) or "").upper() != "INNODB":
+            raise RuntimeError(f"Person access migration requires InnoDB: {table}")
+
+    grants = (
+        ("Volunteer", "attendees.create"),
+        ("Donor", "attendees.view_own"),
+        ("Attendee", "donors.view_own"),
+    )
+    changed_roles = set()
+    for role_name, permission_name in grants:
+        cursor.execute("""
+            SELECT r.id, p.id FROM roles r CROSS JOIN permissions p
+            WHERE r.name = %s AND p.name = %s
+        """, (role_name, permission_name))
+        row = cursor.fetchone()
+        if row is None:
+            raise RuntimeError(f"Missing role or permission: {role_name}, {permission_name}")
+        role_id, permission_id = row
+        cursor.execute("""
+            SELECT role_id FROM role_permissions
+            WHERE role_id = %s AND permission_id = %s FOR UPDATE
+        """, (role_id, permission_id))
+        if cursor.fetchone() is None:
+            cursor.execute("""
+                INSERT INTO role_permissions (role_id, permission_id)
+                VALUES (%s, %s)
+            """, (role_id, permission_id))
+            changed_roles.add(role_id)
+
+    if changed_roles:
+        ids = tuple(sorted(changed_roles))
+        placeholders = ", ".join(["%s"] * len(ids))
+        cursor.execute(f"""
+            UPDATE users SET session_version = session_version + 1
+            WHERE id IN (SELECT user_id FROM user_roles
+                         WHERE role_id IN ({placeholders}))
+        """, ids)
+
+    record_migration(cursor, PERSON_ACCESS_MIGRATION)
+    print("Person access permission migration completed")
+    return True
 
 
 # ============================================================

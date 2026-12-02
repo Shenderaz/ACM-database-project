@@ -399,5 +399,52 @@ class TestOperationalIntegration(OperationalIntegrationTestBase):
         self.cursor.execute("RELEASE SAVEPOINT operational_fixture")
 
 
+    def test_donation_exact_precision(self):
+        from Model.donor_model import Donor
+
+        donor = Donor(name=self.identifier, preferred_contact="email")
+        donor.save(connection=self.connection)
+        for amount, day in (("10.25", 4), ("20.75", 3), ("0.49", 2), ("100.99", 1)):
+            Donor.add_donation(donor.id, date(2026, 12, day), "money",
+                               Decimal(amount), connection=self.connection)
+        record = Donor.get_by_id(donor.id, connection=self.connection)
+        self.assertEqual(record.amount_donated, Decimal("132.48"))
+        self.assertEqual(record.last_donation_date, date(2026, 12, 4))
+        history = Donor.get_donations(donor.id, connection=self.connection)
+        self.assertEqual(len(history), 4)
+        self.assertEqual(sum(row["amount"] for row in history), Decimal("132.48"))
+
+    def test_donation_shared_transaction_rollback(self):
+        from Model.donor_model import Donor
+
+        donor = Donor(name=self.identifier, preferred_contact="email", status="lapsed")
+        donor.save(connection=self.connection)
+        self.cursor.execute("SAVEPOINT donation_fixture")
+        Donor.add_donation(donor.id, date(2026, 12, 4), "money",
+                           Decimal("12.34"), connection=self.connection)
+        self.assertEqual(Donor.get_by_id(donor.id, connection=self.connection).amount_donated,
+                         Decimal("12.34"))
+        self.cursor.execute("ROLLBACK TO SAVEPOINT donation_fixture")
+        record = Donor.get_by_id(donor.id, connection=self.connection)
+        self.assertEqual(record.amount_donated, Decimal("0.00"))
+        self.assertIsNone(record.last_donation_date)
+        self.assertEqual(record.status, "lapsed")
+        self.assertEqual(Donor.get_donations(donor.id, connection=self.connection), [])
+        self.cursor.execute("RELEASE SAVEPOINT donation_fixture")
+
+    def test_donation_overflow_preserves_history(self):
+        from Model.donor_model import Donor
+
+        maximum = Decimal("9999999999999.99")
+        donor = Donor(name=self.identifier, preferred_contact="email", amount_donated=maximum)
+        donor.save(connection=self.connection)
+        with self.assertRaises(ValueError):
+            Donor.add_donation(donor.id, date(2026, 12, 4), "money",
+                               Decimal("0.01"), connection=self.connection)
+        self.assertEqual(Donor.get_by_id(donor.id, connection=self.connection).amount_donated,
+                         maximum)
+        self.assertEqual(Donor.get_donations(donor.id, connection=self.connection), [])
+
+
 if __name__ == "__main__":
     unittest.main()
