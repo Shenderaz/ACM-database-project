@@ -164,9 +164,6 @@ class StatisticsIntegrationTests(operational.OperationalIntegrationTestBase):
         self.assertEqual(self.overview("this-month")["itemsDistributed"], 3)
 
     def test_donations_follow_period(self):
-        if self.overview("this-month")["moneyDonated"] is None:
-            self.skipTest("The donations table is not in this schema yet.")
-
         self.cursor.execute("""
             INSERT INTO donors (fullname, preferred_contact)
             VALUES (%s, 'email')

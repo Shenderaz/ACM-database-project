@@ -51,7 +51,7 @@ class Statistics:
         People counts are always all-time because those tables have no
         created date.
 
-        moneyDonated is None when the donations table does not exist.
+        moneyDonated is zero when no donations exist within the period.
         """
         start, end = Statistics.get_date_range(period, today)
         event_filter, params = Statistics._date_filter("e.event_date", start, end)
@@ -95,15 +95,6 @@ class Statistics:
 
     @staticmethod
     def _money_donated(cursor, start, end):
-        cursor.execute("""
-            SELECT COUNT(*) AS found
-            FROM information_schema.tables
-            WHERE table_schema = DATABASE()
-              AND table_name = 'donations'
-        """)
-        if not cursor.fetchone()["found"]:
-            return None
-
         donation_filter, params = Statistics._date_filter(
             "donation_date", start, end
         )
