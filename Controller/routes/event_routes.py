@@ -1,6 +1,8 @@
 from flask import Blueprint, render_template, request, abort, redirect, url_for
 from datetime import date
+from decimal import Decimal, InvalidOperation
 from Model.event_model import Event
+from Logic.logic_utils import logic_transaction
 
 event_bp = Blueprint("events", __name__)
 
@@ -20,6 +22,130 @@ TEMP_USER = {
 }
 
 
+STATUSES = [
+    {"id": "upcoming", "name": "Upcoming"},
+    {"id": "active", "name": "Active"},
+    {"id": "completed", "name": "Completed"},
+    {"id": "cancelled", "name": "Cancelled"}
+]
+
+# Whole-number fields an admin can edit, with their form labels
+INT_FIELDS = {
+    "volunteers": "Volunteers",
+    "volunteers_needed": "Volunteers needed",
+    "volunteer_hours": "Volunteer hours",
+    "total_donation_count": "Total donations",
+}
+
+# Dollar amount fields an admin can edit, with their form labels
+MONEY_FIELDS = {
+    "event_budget": "Event budget",
+    "money_donated": "Money donated",
+    "current_budget": "Current budget",
+    "current_costs": "Current costs",
+}
+
+# Free-text fields an admin can edit
+TEXT_FIELDS = ("impact", "dietary_restrictions", "food_preferences")
+
+
+def require_admin():
+    """Stop the request unless the signed-in user is an admin.
+
+    TODO: There is no admin login yet, so for now everyone may edit events.
+    Once admin login exists, uncomment the check below and wrap the Edit
+    buttons in event_page.html and event_detail.html in {% if user.isAdmin %}.
+    """
+    # if not TEMP_USER.get("isAdmin"):
+    #     abort(403)
+
+
+def form_values(event):
+    """Turn a stored event row into the values the edit form fields expect."""
+    return {
+        "type_id": event["type_id"],
+        "location": event["location"],
+        "event_date": event["date"].isoformat(),
+        "status": event["status"],
+        "attendance": "" if event["attendance"] is None else event["attendance"],
+        "volunteers": event["volunteers"],
+        "volunteers_needed": event["volunteersNeeded"],
+        "volunteer_hours": event["volunteerHours"],
+        "total_donation_count": event["totalDonationCount"],
+        "event_budget": event["eventBudget"],
+        "money_donated": event["moneyDonated"],
+        "current_budget": event["currentBudget"],
+        "current_costs": event["currentCosts"],
+        "impact": event["impact"] or "",
+        "dietary_restrictions": event["dietaryRestrictions"] or "",
+        "food_preferences": event["foodPreferences"] or "",
+    }
+
+
+def event_from_form(form, event_id):
+    """Build an Event from the submitted edit form. Raises ValueError with a friendly message."""
+    type_id = form.get("type_id", "")
+    location = form.get("location", "").strip()
+    event_date = form.get("event_date", "")
+    status = form.get("status", "")
+
+    if not type_id or not location or not event_date:
+        raise ValueError("Please fill in the event type, location, and date.")
+    if len(location) > 120:
+        raise ValueError("Location must be 120 characters or fewer.")
+    if status not in [s["id"] for s in STATUSES]:
+        raise ValueError("Please choose a status from the list.")
+
+    try:
+        type_id = int(type_id)
+    except ValueError:
+        raise ValueError("Please choose an event type from the list.")
+
+    try:
+        event_date = date.fromisoformat(event_date)
+    except ValueError:
+        raise ValueError("Please enter a valid event date.")
+
+    def whole_number(name, label):
+        text = str(form.get(name, "")).strip() or "0"
+        try:
+            value = int(text)
+        except ValueError:
+            raise ValueError(f"{label} must be a whole number.")
+        if value < 0:
+            raise ValueError(f"{label} can't be negative.")
+        return value
+
+    def money(name, label):
+        text = str(form.get(name, "")).strip().replace("$", "").replace(",", "") or "0"
+        try:
+            value = Decimal(text)
+        except InvalidOperation:
+            raise ValueError(f"{label} must be a dollar amount.")
+        if not value.is_finite() or value < 0:
+            raise ValueError(f"{label} must be zero or more.")
+        if value != value.quantize(Decimal("0.01")):
+            raise ValueError(f"{label} can have at most two decimal places.")
+        return value.quantize(Decimal("0.01"))
+
+    attendance_text = str(form.get("attendance", "")).strip()
+    attendance = whole_number("attendance", "Attendance") if attendance_text else None
+
+    fields = {name: whole_number(name, label) for name, label in INT_FIELDS.items()}
+    fields.update({name: money(name, label) for name, label in MONEY_FIELDS.items()})
+    fields.update({name: form.get(name, "").strip() or None for name in TEXT_FIELDS})
+
+    return Event(
+        id=event_id,
+        type_id=type_id,
+        location=location,
+        event_date=event_date,
+        status=status,
+        attendance=attendance,
+        **fields
+    )
+
+
 def page(template, **context):
     """Render an events template with the shared header info."""
     return render_template(
@@ -31,9 +157,11 @@ def page(template, **context):
     )
 
 
-# List all events
-@event_bp.get("/")
-def index():
+def event_list_context():
+    """Events, stats and filter values for an events list page.
+
+    Shared by the staff events page and the public guest events page.
+    """
     selected_type = request.args.get("type")
     selected_status = request.args.get("status")
     search = request.args.get("q", "")
@@ -56,27 +184,25 @@ def index():
         "fundsRaised": 0
     }
 
-    statuses = [
-    {"id": "upcoming", "name": "Upcoming"},
-    {"id": "active", "name": "Active"},
-    {"id": "completed", "name": "Completed"},
-    {"id": "cancelled", "name": "Cancelled"}
-    ]
-
-    return page(
-        "event_page.html",
-        stats=stats,
-        events=events,
-        eventTypes=Event.get_types(),
-        statuses=statuses,
-        maxEvents=len(events),
-        filters={
+    return {
+        "stats": stats,
+        "events": events,
+        "eventTypes": Event.get_types(),
+        "statuses": STATUSES,
+        "maxEvents": len(events),
+        "filters": {
             "type": selected_type,
             "status": selected_status,
             "q": search,
             "sort": sort
         }
-    )
+    }
+
+
+# List all events
+@event_bp.get("/")
+def index():
+    return page("event_page.html", **event_list_context())
 
 
 # Display the form for creating an event
@@ -84,6 +210,7 @@ def index():
 def new():
     return page(
         "event_form.html",
+        mode="new",
         eventTypes=Event.get_types(),
         error=None,
         form={}
@@ -98,7 +225,64 @@ def detail(event_id):
     if event is None:
         abort(404)
 
-    return page("event_detail.html", event=event)
+    return page(
+        "event_detail.html",
+        event=event,
+        message=request.args.get("message")
+    )
+
+
+# Display the form for editing an event (admins only)
+@event_bp.get("/<int:event_id>/edit")
+def edit(event_id):
+    require_admin()
+
+    event = Event.get_by_id(event_id)
+
+    if event is None:
+        abort(404)
+
+    return page(
+        "event_form.html",
+        mode="edit",
+        eventId=event_id,
+        eventTypes=Event.get_types(),
+        statuses=STATUSES,
+        error=None,
+        form=form_values(event)
+    )
+
+
+# Save changes to an event (admins only)
+@event_bp.post("/<int:event_id>/edit")
+def update(event_id):
+    require_admin()
+
+    if Event.get_by_id(event_id) is None:
+        abort(404)
+
+    try:
+        event = event_from_form(request.form, event_id)
+        # TODO: switch to Logic.event_management.update_event(user_id, session_version, ...)
+        # once admin login exists; it adds permission checks and audit logging.
+        with logic_transaction() as connection:
+            event.update(connection)
+    except ValueError as err:
+        return page(
+            "event_form.html",
+            mode="edit",
+            eventId=event_id,
+            eventTypes=Event.get_types(),
+            statuses=STATUSES,
+            error=str(err),
+            form=request.form
+        ), 400
+
+    return redirect(url_for(
+        "events.detail",
+        event_id=event_id,
+        message="Event updated."
+    ))
 
 @event_bp.get("/history")
 def history():
@@ -129,6 +313,7 @@ def create():
             return {"error": message}, 400
         return page(
             "event_form.html",
+            mode="new",
             eventTypes=Event.get_types(),
             error=message,
             form=data
