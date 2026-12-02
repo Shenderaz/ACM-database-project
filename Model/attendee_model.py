@@ -59,6 +59,12 @@ class Attendee:
         if self.age is not None and (type(self.age) is not int or self.age <= 0):
             raise ValueError("Age must be a positive whole number.")
 
+        if self.name is not None and (not isinstance(self.name, str) or len(self.name) > 150):
+            raise ValueError("Invalid attendee name.")
+        if type(self.volunteer_interest) is not bool:
+            raise ValueError("Volunteer interest must be a boolean.")
+        if self.first_shared_at is not None and (type(self.first_shared_at) is not date or self.first_shared_at.year < 1000):
+            raise ValueError("Invalid first-shared date.")
         return preferred_contact
 
     @staticmethod
@@ -97,7 +103,7 @@ class Attendee:
                 self.age,
                 self.gender,
                 self.entry_type,
-                bool(self.volunteer_interest),
+                self.volunteer_interest,
                 self.first_shared_at
             ))
 
@@ -132,7 +138,7 @@ class Attendee:
                 self.age,
                 self.gender,
                 self.entry_type,
-                bool(self.volunteer_interest),
+                self.volunteer_interest,
                 self.first_shared_at,
                 self.id
             ))

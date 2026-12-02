@@ -277,5 +277,36 @@ class PersonManagementIntegrationTests(unittest.TestCase):
         self.assertNotIn('private-synthetic@example.invalid', repr(self.read('SELECT * FROM audit_logs WHERE performed_by=%s', (admin,))))
 
 
+    def test_attendee_profile_fields_and_edit(self):
+        admin, owner = self.admin(), self.member()
+        volunteer = self.volunteer(admin)
+        pid = self.person(volunteer, 'Attendee', name='Synthetic Name', volunteer_interest=True, first_shared_at='2026-01-01')
+        self.link(admin, 'Attendee', pid, owner)
+        row = self.own(pm.get_my_person_record, owner, 'Attendee', pid)
+        self.assertEqual(row['name'], 'Synthetic Name')
+        self.assertTrue(row['volunteerInterest'])
+        self.assertEqual(row['firstSharedAt'], date(2026, 1, 1))
+        with self.assertRaises(AuthorizationError):
+            self.own(pm.update_person, volunteer, 'Attendee', pid, name='Denied')
+        self.assertTrue(self.own(pm.update_person, admin, 'Attendee', pid, name=None, volunteer_interest=False))
+        self.assertFalse(self.own(pm.update_person, admin, 'Attendee', pid, name=None))
+        row = self.own(pm.get_my_person_record, owner, 'Attendee', pid)
+        self.assertIsNone(row['name'])
+        self.assertFalse(row['volunteerInterest'])
+        self.assertEqual(row['userId'], owner)
+        self.assertEqual(row['firstSharedAt'], date(2026, 1, 1))
+        self.assertEqual(row['entryType'], 'Staff Entry')
+        self.assertNotIn('Synthetic Name', repr(self.read('SELECT * FROM audit_logs WHERE performed_by IN (%s,%s)', (admin, volunteer))))
+
+    def test_attendee_stats_access(self):
+        admin = self.admin()
+        volunteer = self.volunteer(admin)
+        self.person(volunteer, 'Attendee', volunteer_interest=True, first_shared_at=date.today())
+        stats = self.own(pm.get_attendee_stats, volunteer)
+        self.assertGreaterEqual(stats['totalProfiles'], 1)
+        self.assertGreaterEqual(stats['volunteerInterest'], 1)
+        with self.assertRaises(AuthorizationError):
+            self.own(pm.get_attendee_stats, self.member())
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

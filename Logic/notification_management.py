@@ -8,6 +8,7 @@ from Logic.email_delivery import (send_notification_email, get_email_config)
 from Model.user_model import User
 from Model.notification_model import Notification
 from Model.user_event_preferences_model import UserEventPreferences
+from Model.user_event_subscription_model import UserEventSubscription
 
 
 @contextmanager
@@ -88,6 +89,49 @@ def add_my_event_interest(user_id, session_version, event_type_id):
 def remove_my_event_interest(user_id, session_version, event_type_id):
     with _personal_transaction(user_id, session_version) as connection:
         return UserEventPreferences.remove_interest(user_id, event_type_id, connection=connection)
+
+
+def get_my_event_subscriptions(user_id, session_version):
+    """Return the caller's individual and inherited event subscription states."""
+    with _personal_transaction(user_id, session_version) as connection:
+        return UserEventSubscription.get_by_user_id(user_id, connection=connection)
+
+
+def get_my_individual_event_subscription(user_id, session_version, event_id):
+    """Return the caller's effective subscription state for one event."""
+    with _personal_transaction(user_id, session_version) as connection:
+        state = UserEventSubscription.get_subscription_state(
+            user_id, event_id, connection=connection)
+        if state is None:
+            raise NotFoundError('Event not found.')
+        return state
+
+
+def set_my_individual_event_subscription(user_id, session_version, event_id, notify_enabled):
+    """Save an explicit override and return the resulting subscription state."""
+    with _personal_transaction(user_id, session_version) as connection:
+        UserEventSubscription.validate_event_id(event_id)
+        notify_enabled = Notification.validate_boolean(notify_enabled, 'Notify enabled')
+        try:
+            return UserEventSubscription.set_subscription(
+                user_id, event_id, notify_enabled, connection=connection)
+        except ValueError as error:
+            if str(error) == 'Event not found.':
+                raise NotFoundError('Event not found.') from error
+            raise
+
+
+def reset_my_individual_event_subscription(user_id, session_version, event_id):
+    """Remove an override and return the restored inherited state."""
+    with _personal_transaction(user_id, session_version) as connection:
+        UserEventSubscription.validate_event_id(event_id)
+        try:
+            return UserEventSubscription.remove_override(
+                user_id, event_id, connection=connection)
+        except ValueError as error:
+            if str(error) == 'Event not found.':
+                raise NotFoundError('Event not found.') from error
+            raise
 
 
 def create_notification(user_id, title, message, notification_type='System',

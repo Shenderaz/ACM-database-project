@@ -110,7 +110,7 @@ def get_person_record(user_id, session_version, person_type, person_id):
 def _fields(kind, fields):
     limits = {'email':255,'phone':20,'gender':20,'event_preferences':65535,'resources_donated':65535}
     allowed = {'email','phone','preferred_contact'}
-    allowed |= {'personal_identifier','age','gender'} if kind=='Attendee' else ({'fullname','age','gender','event_preferences','hours_contributed','events_participated','status'} if kind=='Volunteer' else {'name','grant_awarded','resources_donated','status'})
+    allowed |= {'personal_identifier','age','gender','name','volunteer_interest','first_shared_at'} if kind=='Attendee' else ({'fullname','age','gender','event_preferences','hours_contributed','events_participated','status'} if kind=='Volunteer' else {'name','grant_awarded','resources_donated','status'})
     if set(fields)-allowed:
         raise ValidationError('Unsupported person fields.')
     result = {}
@@ -118,13 +118,31 @@ def _fields(kind, fields):
         if key in limits:
             result[key] = _text(value, limits[key])
         elif key in ('personal_identifier','fullname','name'):
-            result[key] = _text(value,150,True)
+            result[key] = _text(value,150,not (kind=='Attendee' and key=='name'))
+        elif key == 'volunteer_interest':
+            if type(value) is not bool:
+                raise ValidationError('Volunteer interest must be a boolean.')
+            result[key] = value
+        elif key == 'first_shared_at':
+            if isinstance(value, str):
+                try:
+                    parsed = date.fromisoformat(value)
+                except ValueError as exc:
+                    raise ValidationError('Invalid first-shared date.') from exc
+                if parsed.isoformat() != value:
+                    raise ValidationError('Expected YYYY-MM-DD.')
+                value = parsed
+            if value is not None and (type(value) is not date or value.year < 1000):
+                raise ValidationError('Invalid first-shared date.')
+            result[key] = value
         elif key == 'preferred_contact':
             result[key] = _choice(value, ('email','phone'))
         elif key == 'status':
             result[key] = _choice(value, ('active','inactive','pending') if kind=='Volunteer' else ('active','lapsed'))
         else:
             result[key] = _number(value, key=='age')
+            if kind=='Attendee' and key=='age' and value == 0:
+                raise ValidationError('Age must be positive.')
     return result
 
 def create_person(user_id, session_version, person_type, **fields):
@@ -143,8 +161,6 @@ def create_person(user_id, session_version, person_type, **fields):
 
 def update_person(user_id, session_version, person_type, person_id, **fields):
     kind = _kind(person_type)
-    if kind=='Attendee':
-        raise ValidationError('Attendee editing is not supported.')
     with _authorized(user_id,session_version,_TABLES[kind]+'.edit',True) as conn:
         # Use current locking read for the full row, not an earlier snapshot.
         with user_cursor(connection=conn,dictionary=True) as cursor:
@@ -161,9 +177,16 @@ def update_person(user_id, session_version, person_type, person_id, **fields):
             return False
         for key in changed:
             setattr(record,key,values[key])
-        record.save(connection=conn)
+        if kind=='Attendee':
+            record.update(connection=conn)
+        else:
+            record.save(connection=conn)
         _audit(user_id,kind,person_id,conn,AuditAction.RECORD_UPDATED,record.user_id,new={'changed_fields':sorted(changed)})
         return True
+
+def get_attendee_stats(user_id, session_version):
+    with _authorized(user_id, session_version, 'attendees.view_all') as conn:
+        return Attendee.get_stats(connection=conn)
 
 def get_donor_donations(user_id, session_version, donor_id, own=True):
     if type(own) is not bool:
