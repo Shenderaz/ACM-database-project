@@ -32,6 +32,7 @@ EVENT_INVENTORY_MIGRATION = "009_event_inventory_integrity"
 DONATION_PRECISION_MIGRATION = "010_donation_precision"
 PERSON_ACCESS_MIGRATION = "011_person_access_permissions"
 ATTENDEE_PROFILE_MIGRATION = "012_attendee_profile_fields"
+EVENT_SUBSCRIPTION_MIGRATION = "013_individual_event_subscriptions"
 
 ACCOUNT_SEED_LOCK = (
     f"{DATABASE_NAME}.account_seed"
@@ -4661,6 +4662,257 @@ def update_attendee_profile_fields(cursor):
     validate_attendee_profile_structure(cursor)
     record_migration(cursor, ATTENDEE_PROFILE_MIGRATION)
     print("Attendee profile migration completed")
+    return True
+
+
+# ============================================================
+# INDIVIDUAL EVENT SUBSCRIPTION MIGRATION
+# ============================================================
+
+
+def validate_event_subscription_structure(cursor):
+
+    validate_migration_database(cursor)
+
+    cursor.execute("""
+        SELECT engine
+        FROM information_schema.tables
+        WHERE table_schema = %s
+          AND table_name = 'user_event_subscriptions'
+    """, (DATABASE_NAME,))
+
+    if cursor.fetchone() != ('InnoDB',):
+        raise RuntimeError(
+            "Event subscriptions must use InnoDB."
+        )
+
+    cursor.execute("""
+        SELECT
+            column_name,
+            column_type,
+            is_nullable,
+            column_default,
+            extra
+        FROM information_schema.columns
+        WHERE table_schema = %s
+          AND table_name = 'user_event_subscriptions'
+    """, (DATABASE_NAME,))
+
+    columns = {
+        row[0]: row[1:]
+        for row in cursor.fetchall()
+    }
+
+    expected = {
+        'user_id': (
+            'int', None, ''
+        ),
+        'event_id': (
+            'int', None, ''
+        ),
+        'notify_enabled': (
+            'tinyint(1)', None, ''
+        ),
+        'created_at': (
+            'datetime',
+            'CURRENT_TIMESTAMP',
+            'default_generated'
+        ),
+        'updated_at': (
+            'datetime',
+            'CURRENT_TIMESTAMP',
+            'default_generated on update current_timestamp'
+        ),
+    }
+
+    for name, (kind, default, extra) in expected.items():
+
+        row = columns.get(name)
+
+        if row is None:
+            raise RuntimeError(
+                f"Missing event subscription column: {name}"
+            )
+
+        actual_kind, nullable, actual_default, actual_extra = row
+
+        actual_kind = (
+            actual_kind.lower()
+            .replace('int(11)', 'int')
+        )
+
+        actual_extra = (
+            actual_extra.lower()
+            .replace('()', '')
+            .replace('default_generated', '')
+            .strip()
+        )
+
+        extra = (
+            extra.replace('default_generated', '')
+            .strip()
+        )
+
+        actual_default = (
+            None
+            if actual_default is None
+            else str(actual_default).upper().replace('()', '')
+        )
+
+        if (
+            actual_kind,
+            nullable,
+            actual_default,
+            actual_extra
+        ) != (
+            kind,
+            'NO',
+            default,
+            extra
+        ):
+            raise RuntimeError(
+                f"Incompatible event subscription column: {name}"
+            )
+
+    # Validate the composite primary key.
+
+    cursor.execute("""
+        SELECT column_name
+        FROM information_schema.key_column_usage
+        WHERE table_schema = %s
+          AND table_name = 'user_event_subscriptions'
+          AND constraint_name = 'PRIMARY'
+        ORDER BY ordinal_position
+    """, (DATABASE_NAME,))
+
+    if cursor.fetchall() != [
+        ('user_id',),
+        ('event_id',)
+    ]:
+        raise RuntimeError(
+            "Incompatible event subscription primary key."
+        )
+
+    # Validate foreign key relationships.
+
+    for column, table in (
+        ('user_id', 'users'),
+        ('event_id', 'events')
+    ):
+
+        if not foreign_key_exists(
+            cursor,
+            'user_event_subscriptions',
+            column,
+            table,
+            'id',
+            'CASCADE'
+        ):
+            raise RuntimeError(
+                f"Missing event subscription foreign key: {column}"
+            )
+
+    # Validate the enforced Boolean constraint.
+
+    cursor.execute("""
+        SELECT
+            tc.enforced,
+            cc.check_clause
+        FROM information_schema.table_constraints tc
+        JOIN information_schema.check_constraints cc
+          ON cc.constraint_schema = tc.constraint_schema
+         AND cc.constraint_name = tc.constraint_name
+        WHERE tc.table_schema = %s
+          AND tc.table_name = 'user_event_subscriptions'
+          AND tc.constraint_name = 'chk_event_subscription_enabled'
+          AND tc.constraint_type = 'CHECK'
+    """, (DATABASE_NAME,))
+
+    check = cursor.fetchone()
+
+    if (
+        check is None
+        or check[0] != 'YES'
+        or re.sub(
+            r'[\s`()]',
+            '',
+            check[1].lower()
+        ) != 'notify_enabledin0,1'
+    ):
+        raise RuntimeError(
+            "Incompatible event subscription Boolean constraint."
+        )
+
+    # Validate existing subscription records.
+
+    cursor.execute("""
+        SELECT COUNT(*)
+        FROM user_event_subscriptions
+        WHERE notify_enabled NOT IN (0, 1)
+    """)
+
+    if cursor.fetchone()[0]:
+        raise RuntimeError(
+            "Invalid event subscription records."
+        )
+
+    print("Event subscription structure validated")
+
+
+def update_event_subscriptions(cursor):
+    """
+    Non-destructive, repeatable migration.
+    The caller commits the migration marker.
+    """
+
+    validate_migration_database(cursor)
+
+    if migration_exists(
+        cursor,
+        EVENT_SUBSCRIPTION_MIGRATION
+    ):
+
+        validate_event_subscription_structure(cursor)
+
+        return False
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS user_event_subscriptions (
+            user_id INT NOT NULL,
+            event_id INT NOT NULL,
+            notify_enabled BOOLEAN NOT NULL,
+
+            created_at DATETIME NOT NULL
+                DEFAULT CURRENT_TIMESTAMP,
+
+            updated_at DATETIME NOT NULL
+                DEFAULT CURRENT_TIMESTAMP
+                ON UPDATE CURRENT_TIMESTAMP,
+
+            PRIMARY KEY (user_id, event_id),
+
+            CONSTRAINT fk_event_subscription_user
+                FOREIGN KEY (user_id)
+                REFERENCES users(id)
+                ON DELETE CASCADE,
+
+            CONSTRAINT fk_event_subscription_event
+                FOREIGN KEY (event_id)
+                REFERENCES events(id)
+                ON DELETE CASCADE,
+
+            CONSTRAINT chk_event_subscription_enabled
+                CHECK (notify_enabled IN (0, 1))
+        ) ENGINE=InnoDB
+    """)
+
+    validate_event_subscription_structure(cursor)
+
+    record_migration(
+        cursor,
+        EVENT_SUBSCRIPTION_MIGRATION
+    )
+
     return True
 
 

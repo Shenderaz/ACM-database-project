@@ -147,5 +147,26 @@ class TestPersonManagement(unittest.TestCase):
         self.assertEqual(self.events, ['rollback'])
 
 
+    def test_attendee_new_fields(self):
+        self.assertEqual(pm._fields('Attendee', {'name': ' Synthetic ', 'volunteer_interest': True, 'first_shared_at': '2026-01-01'}), {'name': 'Synthetic', 'volunteer_interest': True, 'first_shared_at': date(2026, 1, 1)})
+        for fields in ({'name': 'x'*151}, {'volunteer_interest': 'false'}, {'volunteer_interest': 1}, {'first_shared_at': '20260101'}, {'first_shared_at': '2026-02-30'}, {'age': 0}):
+            with self.subTest(fields=fields), self.assertRaises(ValidationError):
+                pm._fields('Attendee', fields)
+        self.assertEqual(pm._fields('Attendee', {'name': None, 'first_shared_at': None}), {'name': None, 'first_shared_at': None})
+
+    def test_attendee_stats_permission(self):
+        with patch.object(pm.Attendee, 'get_stats', return_value={'totalProfiles': 2}) as stats:
+            self.assertEqual(pm.get_attendee_stats(1, 2), {'totalProfiles': 2})
+            stats.assert_called_once_with(connection=self.conn)
+        pm.require_transaction_permission.assert_called_once_with(1, 2, 'attendees.view_all', self.conn, admin_required=False, target_user_ids=())
+
+    def test_attendee_edit_denied(self):
+        pm.require_transaction_permission.side_effect = AuthorizationError('denied')
+        with patch.object(pm.Attendee, 'update') as update:
+            with self.assertRaises(AuthorizationError):
+                pm.update_person(1, 2, 'Attendee', 3, name='Synthetic')
+            update.assert_not_called()
+        pm.require_transaction_permission.assert_called_once_with(1, 2, 'attendees.edit', self.conn, admin_required=True, target_user_ids=())
+
 if __name__ == '__main__':
     unittest.main()

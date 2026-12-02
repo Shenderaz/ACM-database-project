@@ -38,7 +38,10 @@ from Database.run_sql_file import (
     PERSON_ACCESS_MIGRATION,
     ATTENDEE_PROFILE_MIGRATION,
     update_attendee_profile_fields,
-    validate_attendee_profile_structure
+    validate_attendee_profile_structure,
+    EVENT_SUBSCRIPTION_MIGRATION,
+    update_event_subscriptions,
+    validate_event_subscription_structure
 )
 
 
@@ -786,6 +789,19 @@ def validate_database_structure(cursor):
         raise RuntimeError("Required attendee profile migration has not been completed.")
     print("Attendee profile migration verified")
 
+    # Validate individual event subscription migration.
+
+    validate_event_subscription_structure(cursor)
+
+    if not migration_exists(
+        cursor,
+        EVENT_SUBSCRIPTION_MIGRATION
+    ):
+        raise RuntimeError(
+            "Required event subscription migration "
+            "has not been completed."
+        )
+
     # ----------------------------------------
     # Validate inventory JSON column
     # ----------------------------------------
@@ -916,7 +932,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[1/11] Creating database tables...")
+        print("[1/12] Creating database tables...")
         print("-" * 60)
 
         # Verify the environment before creating
@@ -1069,17 +1085,31 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[10/11] Checking attendee profile migration...")
+        print("[10/12] Checking attendee profile migration...")
         print("-" * 60)
+
         update_attendee_profile_fields(cursor)
+
         conn.commit()
 
         # ----------------------------------------
-        # STEP 11: Validate database structure
+        # STEP 11: Apply individual event subscription migration
         # ----------------------------------------
 
         print()
-        print("[11/11] Validating database structure...")
+        print("[11/12] Checking individual event subscription migration...")
+        print("-" * 60)
+
+        update_event_subscriptions(cursor)
+
+        conn.commit()
+
+        # ----------------------------------------
+        # STEP 12: Validate database structure
+        # ----------------------------------------
+
+        print()
+        print("[12/12] Validating database structure...")
         print("-" * 60)
 
         validate_database_structure(

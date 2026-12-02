@@ -138,7 +138,8 @@ class UserEventPreferences:
     ):
         """
         Store a category preference and cancel outstanding deliveries
-        for that category when disabled, in the same transaction.
+        for that category when disabled, in the same transaction,
+        except for explicitly subscribed individual events.
 
         Setting either value records interest in the event type.
         The master event preference is not changed.
@@ -227,7 +228,7 @@ class UserEventPreferences:
 
     @staticmethod
     def remove_interest(user_id, event_type_id, connection=None):
-        """Remove interest and cancel outstanding category deliveries."""
+        """Remove interest and cancel deliveries without an enabled event override."""
 
         User.validate_user_id(user_id)
         UserEventPreferences.validate_event_type_id(event_type_id)
@@ -349,8 +350,12 @@ class UserEventPreferences:
                 ON e.id = n.event_id
             JOIN notification_deliveries d
                 ON d.notification_id = n.id
+            LEFT JOIN user_event_subscriptions es
+                ON es.user_id = n.user_id
+                AND es.event_id = e.id
             WHERE n.user_id = %s
                 AND e.type_id = %s
+                AND COALESCE(es.notify_enabled, FALSE) = FALSE
                 AND (
                     d.delivery_status IN ('Pending', 'Processing')
                     OR (

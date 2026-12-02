@@ -808,6 +808,34 @@ CREATE TABLE IF NOT EXISTS user_event_preferences (
         ON DELETE CASCADE
 );
 
+-- Individual event subscription overrides --
+-- No row means inherit the event category preference.
+
+CREATE TABLE IF NOT EXISTS user_event_subscriptions (
+    user_id INT NOT NULL,
+    event_id INT NOT NULL,
+    notify_enabled BOOLEAN NOT NULL,
+
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (user_id, event_id),
+
+    CONSTRAINT fk_event_subscription_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_event_subscription_event
+        FOREIGN KEY (event_id)
+        REFERENCES events(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT chk_event_subscription_enabled
+        CHECK (notify_enabled IN (0, 1))
+) ENGINE=InnoDB;
 
 -- Notifications Table --
 -- Stores notification content for registered users.
