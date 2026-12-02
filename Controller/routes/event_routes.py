@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, abort, redirect, url_for
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from Model.event_model import Event
+from Logic.logic_utils import logic_transaction
 
 event_bp = Blueprint("events", __name__)
 
@@ -156,9 +157,11 @@ def page(template, **context):
     )
 
 
-# List all events
-@event_bp.get("/")
-def index():
+def event_list_context():
+    """Events, stats and filter values for an events list page.
+
+    Shared by the staff events page and the public guest events page.
+    """
     selected_type = request.args.get("type")
     selected_status = request.args.get("status")
     search = request.args.get("q", "")
@@ -181,20 +184,25 @@ def index():
         "fundsRaised": 0
     }
 
-    return page(
-        "event_page.html",
-        stats=stats,
-        events=events,
-        eventTypes=Event.get_types(),
-        statuses=STATUSES,
-        maxEvents=len(events),
-        filters={
+    return {
+        "stats": stats,
+        "events": events,
+        "eventTypes": Event.get_types(),
+        "statuses": STATUSES,
+        "maxEvents": len(events),
+        "filters": {
             "type": selected_type,
             "status": selected_status,
             "q": search,
             "sort": sort
         }
-    )
+    }
+
+
+# List all events
+@event_bp.get("/")
+def index():
+    return page("event_page.html", **event_list_context())
 
 
 # Display the form for creating an event
@@ -255,7 +263,10 @@ def update(event_id):
 
     try:
         event = event_from_form(request.form, event_id)
-        event.update()
+        # TODO: switch to Logic.event_management.update_event(user_id, session_version, ...)
+        # once admin login exists; it adds permission checks and audit logging.
+        with logic_transaction() as connection:
+            event.update(connection)
     except ValueError as err:
         return page(
             "event_form.html",
