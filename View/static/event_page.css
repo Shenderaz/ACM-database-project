@@ -346,6 +346,21 @@ main {
   gap: 10px;
 }
 
+/* Edit button at the bottom of event cards */
+.card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #ebe6dc;
+}
+
+.btn-edit {
+  padding: 5px 12px;
+  font-size: 14px;
+  text-decoration: none;
+}
+
 .card h3 {
   margin: 20px 0 18px;
   font-family: var(--serif);

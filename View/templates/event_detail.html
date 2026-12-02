@@ -12,6 +12,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap"
           rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='event_page.css') }}">
+
+    <style>
+      .form-success { color: #067647; background: #ecfdf3; border: 1px solid #abefc6;
+                      padding: 10px 12px; border-radius: 8px; margin-bottom: 16px; }
+    </style>
 </head>
 
 <body>
@@ -58,6 +63,10 @@
       </div>
     </div>
 
+    {% if message %}
+      <p class="form-success" role="status">{{ message }}</p>
+    {% endif %}
+
     <article class="card">
       <div class="card-top">
         <span class="tag">{{ event.typeName }}</span>
@@ -88,6 +97,14 @@
           <dd>{{ event.impact or '—' }}</dd>
         </div>
       </dl>
+
+      {# TODO: wrap in {% if user.isAdmin %} once admin login exists #}
+      <div class="card-actions">
+        <a class="btn btn-solid" href="{{ url_for('events.edit', event_id=event.id) }}">
+          <i class="bi bi-pencil-square" aria-hidden="true"></i>
+          Edit Event
+        </a>
+      </div>
     </article>
   </main>
 

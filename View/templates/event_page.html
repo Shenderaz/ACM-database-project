@@ -285,6 +285,7 @@
                         <span class="status {{ event.statusSlug }}">
                             {{ event.status | capitalize }}
                         </span>
+
                     </div>
 
                     <!-- Event Location -->
@@ -369,6 +370,19 @@
                         </div>
 
                     </dl>
+
+                    <!-- Edit Button -->
+                    {# TODO: wrap in {% if user.isAdmin %} once admin login exists #}
+                    <div class="card-actions">
+                        <a
+                            class="btn btn-outline btn-edit"
+                            href="{{ url_for('events.edit', event_id=event.id) }}"
+                            aria-label="Edit {{ event.location }}"
+                        >
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                            Edit Event
+                        </a>
+                    </div>
 
                 </article>
 

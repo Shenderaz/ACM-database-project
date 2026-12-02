@@ -152,6 +152,55 @@ class Event:
 
         self.id = event_id
 
+    def update(self, connection=None):
+        """Save changes to an existing event."""
+        self._validate_id(self.id, "event ID")
+        self._validate()
+
+        with user_cursor(
+            connection=connection,
+            write=True
+        ) as cursor:
+            cursor.execute("""
+                UPDATE events
+                SET
+                    type_id = %s,
+                    location = %s,
+                    event_date = %s,
+                    status = %s,
+                    attendance = %s,
+                    volunteers = %s,
+                    event_budget = %s,
+                    volunteers_needed = %s,
+                    volunteer_hours = %s,
+                    impact = %s,
+                    money_donated = %s,
+                    current_budget = %s,
+                    current_costs = %s,
+                    total_donation_count = %s,
+                    dietary_restrictions = %s,
+                    food_preferences = %s
+                WHERE id = %s
+            """, (
+                self.type_id,
+                self.location,
+                self.event_date,
+                self.status,
+                self.attendance,
+                self.volunteers,
+                self.event_budget,
+                self.volunteers_needed,
+                self.volunteer_hours,
+                self.impact,
+                self.money_donated,
+                self.current_budget,
+                self.current_costs,
+                self.total_donation_count,
+                self.dietary_restrictions,
+                self.food_preferences,
+                self.id
+            ))
+
     @staticmethod
     def get_all(type_id=None, status=None, search="", sort="newest", connection=None):
         with user_cursor(
