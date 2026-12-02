@@ -85,7 +85,8 @@ REQUIRED_MIGRATIONS = {
     "008_notification_delivery_lifecycle",
     "009_event_inventory_integrity",
     "010_donation_precision",
-    "011_person_access_permissions"
+    "011_person_access_permissions",
+    "012_attendee_profile_fields"
 }
 
 REQUIRED_ROLES = {
@@ -741,6 +742,24 @@ class TestDonationStructure(DatabaseTestCase):
                 self.assertEqual(column[2], "NO")
                 self.assertIn(str(column[3]), ("0", "0.0", "0.00"))
                 self.assertFalse(column[4])
+
+
+class TestAttendeeStructure(DatabaseTestCase):
+
+    def test_attendee_profile_column_definitions(self):
+        for name, expected in (
+            ("name", ("varchar", "varchar(150)", "YES", None, "")),
+            ("volunteer_interest", ("tinyint", "tinyint(1)", "NO", "0", "")),
+            ("first_shared_at", ("date", "date", "YES", None, "")),
+        ):
+            with self.subTest(column=name):
+                column = self.get_column("attendees", name)
+                self.assertIsNotNone(column)
+                self.assertEqual(
+                    (column[0].lower(), column[1].lower(), column[2],
+                     None if column[3] is None else str(column[3]), column[4]),
+                    expected
+                )
 
 
 class TestAccountRelationships(DatabaseTestCase):

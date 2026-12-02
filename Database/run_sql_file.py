@@ -31,6 +31,7 @@ NOTIFICATION_DELIVERY_MIGRATION = (
 EVENT_INVENTORY_MIGRATION = "009_event_inventory_integrity"
 DONATION_PRECISION_MIGRATION = "010_donation_precision"
 PERSON_ACCESS_MIGRATION = "011_person_access_permissions"
+ATTENDEE_PROFILE_MIGRATION = "012_attendee_profile_fields"
 
 ACCOUNT_SEED_LOCK = (
     f"{DATABASE_NAME}.account_seed"
@@ -4589,6 +4590,77 @@ def update_person_access_permissions(cursor):
 
     record_migration(cursor, PERSON_ACCESS_MIGRATION)
     print("Person access permission migration completed")
+    return True
+
+
+# ============================================================
+# ATTENDEE PROFILE FIELD MIGRATION
+# ============================================================
+
+_ATTENDEE_PROFILE_COLUMNS = {
+    "name": ("varchar(150)", "YES", None, "VARCHAR(150) NULL"),
+    "volunteer_interest": ("tinyint(1)", "NO", "0", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    "first_shared_at": ("date", "YES", None, "DATE NULL"),
+}
+
+
+def _get_attendee_profile_columns(cursor):
+    validate_migration_database(cursor)
+    cursor.execute("""
+        SELECT column_name, column_type, is_nullable, column_default, extra
+        FROM information_schema.columns
+        WHERE table_schema = %s AND table_name = 'attendees'
+    """, (DATABASE_NAME,))
+    return {row[0]: row[1:] for row in cursor.fetchall()}
+
+
+def _validate_attendee_profile_column(name, actual):
+    kind, nullable, default, _ = _ATTENDEE_PROFILE_COLUMNS[name]
+    if actual is None or (
+        actual[0].lower(), actual[1],
+        None if actual[2] is None else str(actual[2]), actual[3]
+    ) != (kind, nullable, default, ""):
+        raise RuntimeError(
+            f"Incompatible or missing attendees.{name} definition. "
+            "Manual review required."
+        )
+
+
+def validate_attendee_profile_structure(cursor):
+    columns = _get_attendee_profile_columns(cursor)
+    for name in _ATTENDEE_PROFILE_COLUMNS:
+        _validate_attendee_profile_column(name, columns.get(name))
+    print("Attendee profile structure validated")
+
+
+def update_attendee_profile_fields(cursor):
+    """Add missing fields under the setup lock with writers stopped.
+
+    MySQL DDL implicitly commits. A retry validates existing columns and
+    adds only missing ones. The caller commits the migration marker.
+    """
+    validate_migration_database(cursor)
+    if migration_exists(cursor, ATTENDEE_PROFILE_MIGRATION):
+        validate_attendee_profile_structure(cursor)
+        print("Attendee profile migration already completed")
+        return False
+
+    columns = _get_attendee_profile_columns(cursor)
+    if not columns:
+        raise RuntimeError("Attendees table missing.")
+    additions = []
+    for name, (_, _, _, definition) in _ATTENDEE_PROFILE_COLUMNS.items():
+        if name in columns:
+            _validate_attendee_profile_column(name, columns[name])
+        else:
+            additions.append(f"ADD COLUMN `{name}` {definition}")
+    if additions:
+        cursor.execute(
+            f"ALTER TABLE `{DATABASE_NAME}`.`attendees` " + ", ".join(additions)
+        )
+    validate_attendee_profile_structure(cursor)
+    record_migration(cursor, ATTENDEE_PROFILE_MIGRATION)
+    print("Attendee profile migration completed")
     return True
 
 

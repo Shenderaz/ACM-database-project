@@ -35,7 +35,10 @@ from Database.run_sql_file import (
     NOTIFICATION_DELIVERY_MIGRATION,
     EVENT_INVENTORY_MIGRATION,
     DONATION_PRECISION_MIGRATION,
-    PERSON_ACCESS_MIGRATION
+    PERSON_ACCESS_MIGRATION,
+    ATTENDEE_PROFILE_MIGRATION,
+    update_attendee_profile_fields,
+    validate_attendee_profile_structure
 )
 
 
@@ -778,6 +781,11 @@ def validate_database_structure(cursor):
 
     print("Person access permission migration verified")
 
+    validate_attendee_profile_structure(cursor)
+    if not migration_exists(cursor, ATTENDEE_PROFILE_MIGRATION):
+        raise RuntimeError("Required attendee profile migration has not been completed.")
+    print("Attendee profile migration verified")
+
     # ----------------------------------------
     # Validate inventory JSON column
     # ----------------------------------------
@@ -828,7 +836,8 @@ def setup_database():
     7. Run donation precision migration.
     8. Initialize account seed data once.
     9. Apply baseline person access permission migration.
-    10. Validate the resulting database structure.
+    10. Apply attendee profile field migration.
+    11. Validate the resulting database structure.
 
     Initial administrator creation is handled separately.
     """
@@ -907,7 +916,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[1/10] Creating database tables...")
+        print("[1/11] Creating database tables...")
         print("-" * 60)
 
         # Verify the environment before creating
@@ -944,7 +953,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[2/10] Initializing migration tracking...")
+        print("[2/11] Initializing migration tracking...")
         print("-" * 60)
 
         create_migration_tracking_table(
@@ -958,7 +967,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[3/10] Checking event migrations...")
+        print("[3/11] Checking event migrations...")
         print("-" * 60)
 
         update_events_table(
@@ -972,7 +981,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[4/10] Checking inventory migrations...")
+        print("[4/11] Checking inventory migrations...")
         print("-" * 60)
 
         update_inventory_tables(
@@ -990,7 +999,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[5/10] Checking inventory JSON migration...")
+        print("[5/11] Checking inventory JSON migration...")
         print("-" * 60)
 
         migrate_inventory_categories_to_json(
@@ -1004,7 +1013,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[6/10] Checking account migrations...")
+        print("[6/11] Checking account migrations...")
         print("-" * 60)
 
         update_account_tables(
@@ -1018,7 +1027,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[7/10] Checking donation precision migration...")
+        print("[7/11] Checking donation precision migration...")
         print("-" * 60)
 
         update_donation_precision(cursor)
@@ -1030,7 +1039,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[8/10] Checking account seed data...")
+        print("[8/11] Checking account seed data...")
         print("-" * 60)
 
         # The seed function manages its own transaction.
@@ -1048,7 +1057,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[9/10] Checking person access permission migration...")
+        print("[9/11] Checking person access permission migration...")
         print("-" * 60)
 
         update_person_access_permissions(cursor)
@@ -1056,11 +1065,21 @@ def setup_database():
         conn.commit()
 
         # ----------------------------------------
-        # STEP 10: Validate database structure
+        # STEP 10: Apply attendee profile field migration
         # ----------------------------------------
 
         print()
-        print("[10/10] Validating database structure...")
+        print("[10/11] Checking attendee profile migration...")
+        print("-" * 60)
+        update_attendee_profile_fields(cursor)
+        conn.commit()
+
+        # ----------------------------------------
+        # STEP 11: Validate database structure
+        # ----------------------------------------
+
+        print()
+        print("[11/11] Validating database structure...")
         print("-" * 60)
 
         validate_database_structure(
