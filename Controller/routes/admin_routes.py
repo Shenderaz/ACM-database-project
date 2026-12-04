@@ -86,3 +86,18 @@ def index():
         active_tab="overview",
         summary=summary
     )
+
+
+# ============================================================
+# USER MANAGEMENT PREVIEW
+# ============================================================
+
+@admin_bp.get("/users/")
+def users():
+
+    authorize_admin("users.manage")
+
+    return page(
+        "admin_users_page.html",
+        active_tab="users"
+    )

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management | {{ org.shortName }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_users_page.css') }}">
+</head>
+<body>
+    {% include '_admin_header.html' %}
+    <main class="admin-main">
+        <div class="admin-heading">
+            <div><h2>User Management</h2><p>Review accounts, assigned roles and account status.</p></div>
+            <a class="admin-return" href="{{ url_for('admin.index') }}"><i class="bi bi-arrow-left"></i> Overview</a>
+        </div>
+        <p class="preview-note"><i class="bi bi-info-circle"></i> Interface preview — all accounts below are fictional. Account changes are disabled.</p>
+        <section class="users-panel" aria-label="User accounts">
+            <div class="users-filters">
+                <label>Search accounts<input id="search" type="search" placeholder="Name, username or email"></label>
+                <label>Status<select id="status"><option value="">All statuses</option><option>Active</option><option>Pending</option><option>Suspended</option><option>Disabled</option></select></label>
+                <label>Role<select id="role"><option value="">All roles</option><option>Admin</option><option>Volunteer</option><option>Donor</option><option>Attendee</option></select></label>
+                <label>Email verification<select id="verified"><option value="">All accounts</option><option>Verified</option><option>Unverified</option></select></label>
+            </div>
+            <div class="users-table-wrap">
+                <table class="users-table">
+                    <thead><tr><th>Name / Username</th><th>Email</th><th>Roles</th><th>Status</th><th>Verification</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        {% set accounts = [('Alex Morgan','alex_demo','Admin','Active','Verified'),('Jordan Lee','jordan_demo','Volunteer','Active','Verified'),('Taylor Reed','taylor_demo','Donor','Active','Verified'),('Casey Brooks','casey_demo','Attendee','Pending','Unverified'),('Riley Quinn','riley_demo','Volunteer','Suspended','Verified'),('Sam Parker','sam_demo','Attendee','Disabled','Verified')] %}
+                        {% for name, username, role, status, verified in accounts %}
+                            <tr data-role="{{ role }}" data-status="{{ status }}" data-verified="{{ verified }}">
+                                <td><strong>{{ name }}</strong><small>{{ username }}</small></td><td>{{ username }}@example.invalid</td><td>{{ role }}</td><td><span class="status {{ status | lower }}">{{ status }}</span></td><td>{{ verified }}</td><td><button type="button" disabled title="Account detail preview not yet connected">View details</button></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p id="result-count" class="users-count" aria-live="polite">6 demonstration accounts</p>
+        </section>
+    </main>
+    <script>
+        const filters = ['search', 'status', 'role', 'verified'].map(id => document.getElementById(id));
+        const rows = Array.from(document.querySelectorAll('.users-table tbody tr'));
+        function filterAccounts() {
+            const [search, status, role, verified] = filters.map(field => field.value);
+            let count = 0;
+            rows.forEach(row => {
+                const matches = row.textContent.toLowerCase().includes(search.trim().toLowerCase()) &&
+                    (!status || row.dataset.status === status) && (!role || row.dataset.role === role) &&
+                    (!verified || row.dataset.verified === verified);
+                row.hidden = !matches;
+                if (matches) count++;
+            });
+            document.getElementById('result-count').textContent = `${count} of ${rows.length} demonstration accounts`;
+        }
+        filters.forEach(field => field.addEventListener('input', filterAccounts));
+    </script>
+</body>
+</html>
