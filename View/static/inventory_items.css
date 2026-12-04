@@ -1,16 +1,13 @@
-
-
 /* ---------- Theme ---------- */
-
-
 
 :root {
 
-    --green: #2d5016;
+    --green: #305448;
 
-    --green-dark: #274512;
+    --green-dark: #26443a;
 
-    --gold: #e0a82e;
+    --orange-dark: #a27d38;
+    --gold: var(--orange-dark);
 
     --cream: #f5f0e8;
 
@@ -22,13 +19,9 @@
 
     --line: #e6dfd2;
 
-
-
     --blue-bg: #cfe1f5;
 
     --blue-ink: #2f5b8f;
-
-
 
     --red: #a83232;
 
@@ -36,21 +29,13 @@
 
     --red-bg: #f9e6e6;
 
-
-
     --serif: "Playfair Display", Georgia, serif;
 
     --sans: "Outfit", system-ui, sans-serif;
 
 }
 
-
-
-
-
 /* ---------- Global ---------- */
-
-
 
 * {
 
@@ -59,8 +44,6 @@
     margin: 0;
 
 }
-
-
 
 body {
 
@@ -74,8 +57,6 @@ body {
 
 }
 
-
-
 a {
 
     color: inherit;
@@ -83,8 +64,6 @@ a {
     text-decoration: none;
 
 }
-
-
 
 button,
 
@@ -98,15 +77,11 @@ textarea {
 
 }
 
-
-
 button {
 
     cursor: pointer;
 
 }
-
-
 
 :focus-visible {
 
@@ -116,271 +91,13 @@ button {
 
 }
 
-
-
 [hidden] {
 
     display: none !important;
 
 }
 
-
-
-
-
-/* ---------- Header ---------- */
-
-
-
-.header {
-
-    background: var(--green);
-
-    color: var(--white);
-
-    border-bottom: 3px solid var(--gold);
-
-    padding: 26px 38px 0;
-
-}
-
-
-
-.header-top {
-
-    display: flex;
-
-    justify-content: space-between;
-
-    align-items: flex-start;
-
-    gap: 16px;
-
-}
-
-
-
-
-
-/* ---------- Brand ---------- */
-
-
-
-.brand {
-
-    display: flex;
-
-    align-items: center;
-
-    gap: 16px;
-
-}
-
-
-
-.brand .logo {
-
-    width: 48px;
-
-    height: 48px;
-
-    border-radius: 50%;
-
-    background: var(--gold);
-
-    color: var(--green);
-
-    display: grid;
-
-    place-items: center;
-
-    font-size: 24px;
-
-    flex-shrink: 0;
-
-}
-
-
-
-.brand h1 {
-
-    font-family: var(--serif);
-
-    font-size: 28px;
-
-    line-height: 1.1;
-
-}
-
-
-
-.brand p {
-
-    margin-top: 6px;
-
-    color: #9cc069;
-
-    font-size: 13px;
-
-    font-weight: 600;
-
-    letter-spacing: 0.12em;
-
-    text-transform: uppercase;
-
-}
-
-
-
-
-
-/* ---------- User Profile ---------- */
-
-
-
-.user {
-
-    display: flex;
-
-    align-items: center;
-
-    gap: 12px;
-
-    padding: 10px 16px;
-
-    background: rgba(0, 0, 0, 0.22);
-
-    border: 1px solid rgba(255, 255, 255, 0.12);
-
-    border-radius: 8px;
-
-}
-
-
-
-.avatar {
-
-    width: 34px;
-
-    height: 34px;
-
-    border-radius: 50%;
-
-    background: #3b6fd4;
-
-    display: grid;
-
-    place-items: center;
-
-    font-size: 13px;
-
-    font-weight: 700;
-
-    flex-shrink: 0;
-
-}
-
-
-
-.user strong {
-
-    display: block;
-
-    font-size: 15px;
-
-}
-
-
-
-.user small {
-
-    display: block;
-
-    margin-top: 3px;
-
-    color: #9cc069;
-
-    font-size: 12px;
-
-    font-weight: 500;
-
-}
-
-
-
-
-
-/* ---------- Navigation Tabs ---------- */
-
-
-
-.tabs {
-
-    display: flex;
-
-    gap: 6px;
-
-    margin-top: 22px;
-
-}
-
-
-
-.tab {
-
-    display: inline-flex;
-
-    align-items: center;
-
-    gap: 8px;
-
-    padding: 12px 22px;
-
-    color: #e8f0dc;
-
-    font-size: 15px;
-
-    font-weight: 600;
-
-    border-radius: 8px 8px 0 0;
-
-    white-space: nowrap;
-
-}
-
-
-
-.tab:hover {
-
-    background: rgba(255, 255, 255, 0.08);
-
-}
-
-
-
-.tab.active {
-
-    background: var(--cream);
-
-    color: var(--green);
-
-}
-
-
-
-.tab.admin {
-
-    color: var(--gold);
-
-}
-
-
-
-
-
 /* ---------- Main Layout ---------- */
-
-
 
 .container {
 
@@ -394,13 +111,7 @@ button {
 
 }
 
-
-
-
-
 /* ---------- Page Heading ---------- */
-
-
 
 .page-heading {
 
@@ -418,8 +129,6 @@ button {
 
 }
 
-
-
 .page-heading h1 {
 
     margin-bottom: 10px;
@@ -434,8 +143,6 @@ button {
 
 }
 
-
-
 .page-heading h1 i {
 
     margin-right: 8px;
@@ -443,8 +150,6 @@ button {
     color: var(--gold);
 
 }
-
-
 
 .subtitle {
 
@@ -456,13 +161,7 @@ button {
 
 }
 
-
-
-
-
 /* ---------- Buttons ---------- */
-
-
 
 .actions {
 
@@ -473,8 +172,6 @@ button {
     gap: 14px;
 
 }
-
-
 
 .btn {
 
@@ -512,8 +209,6 @@ button {
 
 }
 
-
-
 .btn-primary {
 
     background: var(--green);
@@ -521,8 +216,6 @@ button {
     color: var(--white);
 
 }
-
-
 
 .btn-primary:hover {
 
@@ -532,8 +225,6 @@ button {
 
 }
 
-
-
 .btn-outline {
 
     background: transparent;
@@ -542,15 +233,11 @@ button {
 
 }
 
-
-
 .btn-outline:hover {
 
-    background: rgba(45, 80, 22, 0.07);
+    background: rgba(48, 84, 72, 0.07);
 
 }
-
-
 
 .btn-danger {
 
@@ -562,8 +249,6 @@ button {
 
 }
 
-
-
 .btn-danger:hover {
 
     background: var(--red-dark);
@@ -572,13 +257,7 @@ button {
 
 }
 
-
-
-
-
 /* ---------- Summary Statistics ---------- */
-
-
 
 .summary {
 
@@ -600,8 +279,6 @@ button {
 
 }
 
-
-
 .summary-item {
 
     min-width: 0;
@@ -614,15 +291,11 @@ button {
 
 }
 
-
-
 .summary-item:last-child {
 
     border-right: none;
 
 }
-
-
 
 .summary-icon {
 
@@ -633,8 +306,6 @@ button {
     font-size: 25px;
 
 }
-
-
 
 .summary-label {
 
@@ -652,8 +323,6 @@ button {
 
 }
 
-
-
 .summary-value {
 
     color: var(--white);
@@ -670,13 +339,7 @@ button {
 
 }
 
-
-
-
-
 /* ---------- Inventory Section ---------- */
-
-
 
 .inventory-section {
 
@@ -684,13 +347,7 @@ button {
 
 }
 
-
-
-
-
 /* ---------- Section Header ---------- */
-
-
 
 .section-head {
 
@@ -708,8 +365,6 @@ button {
 
 }
 
-
-
 .section-head h2 {
 
     font-family: var(--serif);
@@ -720,8 +375,6 @@ button {
 
 }
 
-
-
 .section-head h2 i {
 
     margin-right: 8px;
@@ -729,8 +382,6 @@ button {
     color: var(--green);
 
 }
-
-
 
 .section-head p {
 
@@ -742,13 +393,7 @@ button {
 
 }
 
-
-
-
-
 /* ---------- Search and Filters ---------- */
-
-
 
 .inventory-filters {
 
@@ -764,8 +409,6 @@ button {
 
 }
 
-
-
 .search-field {
 
     position: relative;
@@ -775,8 +418,6 @@ button {
     min-width: 220px;
 
 }
-
-
 
 .search-field i {
 
@@ -795,8 +436,6 @@ button {
     pointer-events: none;
 
 }
-
-
 
 .search-field input {
 
@@ -818,15 +457,11 @@ button {
 
 }
 
-
-
 .search-field input::placeholder {
 
     color: #8c867b;
 
 }
-
-
 
 .inventory-filters select {
 
@@ -850,8 +485,6 @@ button {
 
 }
 
-
-
 .inventory-filters .btn {
 
     min-height: 46px;
@@ -860,25 +493,17 @@ button {
 
 }
 
-
-
 .search-field input:focus,
 
 .inventory-filters select:focus {
 
     border-color: var(--green);
 
-    outline: 2px solid rgba(45, 80, 22, 0.12);
+    outline: 2px solid rgba(48, 84, 72, 0.12);
 
 }
 
-
-
-
-
 /* ---------- Inventory Table ---------- */
-
-
 
 .inventory-table-wrapper {
 
@@ -892,11 +517,9 @@ button {
 
     border-radius: 10px;
 
-    box-shadow: 0 3px 12px rgba(45, 80, 22, 0.04);
+    box-shadow: 0 3px 12px rgba(48, 84, 72, 0.04);
 
 }
-
-
 
 .inventory-table {
 
@@ -910,8 +533,6 @@ button {
 
 }
 
-
-
 .inventory-table thead {
 
     background: var(--green);
@@ -919,8 +540,6 @@ button {
     color: var(--white);
 
 }
-
-
 
 .inventory-table th {
 
@@ -938,8 +557,6 @@ button {
 
 }
 
-
-
 .inventory-table td {
 
     padding: 18px 16px;
@@ -956,23 +573,17 @@ button {
 
 }
 
-
-
 .inventory-table tbody tr:last-child td {
 
     border-bottom: none;
 
 }
 
-
-
 .inventory-table tbody tr:hover {
 
     background: #faf8f3;
 
 }
-
-
 
 .inventory-table th:nth-child(4),
 
@@ -982,8 +593,6 @@ button {
 
 }
 
-
-
 .inventory-table th:last-child,
 
 .inventory-table td:last-child {
@@ -992,13 +601,7 @@ button {
 
 }
 
-
-
-
-
 /* ---------- Inventory Item Details ---------- */
-
-
 
 .item-code {
 
@@ -1014,8 +617,6 @@ button {
 
 }
 
-
-
 .item-name {
 
     color: var(--green);
@@ -1025,8 +626,6 @@ button {
     font-weight: 700;
 
 }
-
-
 
 .category-label {
 
@@ -1048,8 +647,6 @@ button {
 
 }
 
-
-
 .quantity-value {
 
     color: var(--green);
@@ -1062,8 +659,6 @@ button {
 
 }
 
-
-
 .notes-cell {
 
     max-width: 240px;
@@ -1074,13 +669,7 @@ button {
 
 }
 
-
-
-
-
 /* ---------- Item Conditions ---------- */
-
-
 
 .condition-badge {
 
@@ -1102,8 +691,6 @@ button {
 
 }
 
-
-
 .condition-new {
 
     background: #dcebd2;
@@ -1111,8 +698,6 @@ button {
     color: var(--green);
 
 }
-
-
 
 .condition-good {
 
@@ -1122,8 +707,6 @@ button {
 
 }
 
-
-
 .condition-fair {
 
     background: #fff0cb;
@@ -1131,8 +714,6 @@ button {
     color: #91620b;
 
 }
-
-
 
 .condition-poor {
 
@@ -1142,13 +723,7 @@ button {
 
 }
 
-
-
-
-
 /* ---------- Table Actions ---------- */
-
-
 
 .table-actions {
 
@@ -1161,8 +736,6 @@ button {
     gap: 8px;
 
 }
-
-
 
 .icon-btn {
 
@@ -1190,15 +763,11 @@ button {
 
 }
 
-
-
 .edit-btn {
 
     color: var(--green);
 
 }
-
-
 
 .edit-btn:hover {
 
@@ -1208,15 +777,11 @@ button {
 
 }
 
-
-
 .delete-btn {
 
     color: var(--red);
 
 }
-
-
 
 .delete-btn:hover {
 
@@ -1226,13 +791,7 @@ button {
 
 }
 
-
-
-
-
 /* ---------- Inventory Count ---------- */
-
-
 
 .inventory-count {
 
@@ -1248,13 +807,7 @@ button {
 
 }
 
-
-
-
-
 /* ---------- Empty State ---------- */
-
-
 
 .empty-state {
 
@@ -1265,8 +818,6 @@ button {
     text-align: center;
 
 }
-
-
 
 .empty-state h3 {
 
@@ -1280,8 +831,6 @@ button {
 
 }
 
-
-
 .empty-state h3 i {
 
     margin-right: 8px;
@@ -1289,8 +838,6 @@ button {
     color: var(--gold);
 
 }
-
-
 
 .empty-state p {
 
@@ -1302,13 +849,7 @@ button {
 
 }
 
-
-
-
-
 /* ---------- Modals ---------- */
-
-
 
 .modal {
 
@@ -1330,23 +871,17 @@ button {
 
 }
 
-
-
 .modal.is-open {
 
     display: flex;
 
 }
 
-
-
 body.modal-open {
 
     overflow: hidden;
 
 }
-
-
 
 .modal-content {
 
@@ -1370,21 +905,13 @@ body.modal-open {
 
 }
 
-
-
 .modal-small {
 
     max-width: 500px;
 
 }
 
-
-
-
-
 /* ---------- Modal Header ---------- */
-
-
 
 .modal-header {
 
@@ -1400,8 +927,6 @@ body.modal-open {
 
 }
 
-
-
 .modal-header h2 {
 
     color: var(--green);
@@ -1414,8 +939,6 @@ body.modal-open {
 
 }
 
-
-
 .modal-header h2 i {
 
     margin-right: 8px;
@@ -1423,8 +946,6 @@ body.modal-open {
     color: var(--gold);
 
 }
-
-
 
 .close-modal {
 
@@ -1450,8 +971,6 @@ body.modal-open {
 
 }
 
-
-
 .close-modal:hover {
 
     background: #f1eee5;
@@ -1460,13 +979,7 @@ body.modal-open {
 
 }
 
-
-
-
-
 /* ---------- Form Grid ---------- */
-
-
 
 .form-grid {
 
@@ -1478,8 +991,6 @@ body.modal-open {
 
 }
 
-
-
 .form-group {
 
     min-width: 0;
@@ -1488,15 +999,11 @@ body.modal-open {
 
 }
 
-
-
 .form-group.full-width {
 
     grid-column: 1 / -1;
 
 }
-
-
 
 .form-group label {
 
@@ -1514,13 +1021,7 @@ body.modal-open {
 
 }
 
-
-
-
-
 /* ---------- Form Fields ---------- */
-
-
 
 .form-group input,
 
@@ -1548,15 +1049,11 @@ body.modal-open {
 
 }
 
-
-
 .form-group select {
 
     cursor: pointer;
 
 }
-
-
 
 .form-group textarea {
 
@@ -1568,8 +1065,6 @@ body.modal-open {
 
 }
 
-
-
 .form-group input:focus,
 
 .form-group select:focus,
@@ -1578,11 +1073,9 @@ body.modal-open {
 
     border-color: var(--green);
 
-    outline: 2px solid rgba(45, 80, 22, 0.12);
+    outline: 2px solid rgba(48, 84, 72, 0.12);
 
 }
-
-
 
 .form-group input::placeholder,
 
@@ -1592,13 +1085,7 @@ body.modal-open {
 
 }
 
-
-
-
-
 /* ---------- Form Actions ---------- */
-
-
 
 .form-actions {
 
@@ -1614,13 +1101,7 @@ body.modal-open {
 
 }
 
-
-
-
-
 /* ---------- Remove Confirmation ---------- */
-
-
 
 .modal-description {
 
@@ -1634,15 +1115,11 @@ body.modal-open {
 
 }
 
-
-
 .modal-description strong {
 
     color: var(--green);
 
 }
-
-
 
 .modal-warning {
 
@@ -1664,13 +1141,7 @@ body.modal-open {
 
 }
 
-
-
-
-
 /* ---------- Footer ---------- */
-
-
 
 footer {
 
@@ -1686,8 +1157,6 @@ footer {
 
 }
 
-
-
 footer i {
 
     margin-right: 6px;
@@ -1696,17 +1165,9 @@ footer i {
 
 }
 
-
-
-
-
 /* ---------- Responsive Design ---------- */
 
-
-
 @media (max-width: 1200px) {
-
-
 
     .inventory-filters {
 
@@ -1714,15 +1175,11 @@ footer i {
 
     }
 
-
-
     .search-field {
 
         flex-grow: 1;
 
     }
-
-
 
     .inventory-table {
 
@@ -1732,37 +1189,7 @@ footer i {
 
 }
 
-
-
-
-
 @media (max-width: 800px) {
-
-
-
-    .header {
-
-        padding: 22px 18px 0;
-
-    }
-
-
-
-    .header-top {
-
-        flex-wrap: wrap;
-
-    }
-
-
-
-    .tabs {
-
-        overflow-x: auto;
-
-    }
-
-
 
     .container {
 
@@ -1770,15 +1197,11 @@ footer i {
 
     }
 
-
-
     .page-heading h1 {
 
         font-size: 29px;
 
     }
-
-
 
     .summary {
 
@@ -1786,15 +1209,11 @@ footer i {
 
     }
 
-
-
     .summary-item {
 
         border-right: none;
 
     }
-
-
 
     .summary-item:nth-child(odd) {
 
@@ -1802,15 +1221,11 @@ footer i {
 
     }
 
-
-
     .summary-item:nth-child(-n + 2) {
 
         border-bottom: 1px solid rgba(255, 255, 255, 0.18);
 
     }
-
-
 
     .inventory-filters {
 
@@ -1818,15 +1233,11 @@ footer i {
 
     }
 
-
-
     .search-field {
 
         flex-basis: 100%;
 
     }
-
-
 
     .inventory-filters select {
 
@@ -1834,15 +1245,11 @@ footer i {
 
     }
 
-
-
     .section-head h2 {
 
         font-size: 26px;
 
     }
-
-
 
     .modal-content {
 
@@ -1852,41 +1259,7 @@ footer i {
 
 }
 
-
-
-
-
 @media (max-width: 480px) {
-
-
-
-    .brand h1 {
-
-        font-size: 23px;
-
-    }
-
-
-
-    .brand .logo {
-
-        width: 42px;
-
-        height: 42px;
-
-        font-size: 21px;
-
-    }
-
-
-
-    .user {
-
-        padding: 8px 12px;
-
-    }
-
-
 
     .page-heading {
 
@@ -1894,15 +1267,11 @@ footer i {
 
     }
 
-
-
     .page-heading h1 {
 
         font-size: 27px;
 
     }
-
-
 
     .actions {
 
@@ -1910,15 +1279,11 @@ footer i {
 
     }
 
-
-
     .actions .btn {
 
         flex: 1 1 100%;
 
     }
-
-
 
     .summary {
 
@@ -1926,23 +1291,17 @@ footer i {
 
     }
 
-
-
     .summary-value {
 
         font-size: 22px;
 
     }
 
-
-
     .summary-label {
 
         font-size: 11px;
 
     }
-
-
 
     .inventory-filters select,
 
@@ -1954,15 +1313,11 @@ footer i {
 
     }
 
-
-
     .inventory-table {
 
         min-width: 950px;
 
     }
-
-
 
     .inventory-table th,
 
@@ -1972,15 +1327,11 @@ footer i {
 
     }
 
-
-
     .form-grid {
 
         grid-template-columns: 1fr;
 
     }
-
-
 
     .form-group.full-width {
 
@@ -1988,15 +1339,11 @@ footer i {
 
     }
 
-
-
     .modal {
 
         padding: 12px;
 
     }
-
-
 
     .modal-content {
 
@@ -2004,23 +1351,17 @@ footer i {
 
     }
 
-
-
     .modal-header h2 {
 
         font-size: 22px;
 
     }
 
-
-
     .form-actions {
 
         flex-direction: column;
 
     }
-
-
 
     .form-actions .btn {
 
@@ -2029,8 +1370,6 @@ footer i {
     }
 
 }
-
-
 
 /* ---------- Inventory Type Tabs ---------- */
 .inventory-type-tabs {
