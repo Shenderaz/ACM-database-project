@@ -5,7 +5,10 @@ from datetime import timedelta
 from dotenv import load_dotenv
 from flask import Flask
 
-from Controller.auth_session import csrf_token, current_user
+from flask import redirect, render_template, url_for
+
+from Controller.auth_context import register_auth_context
+from Controller.auth_session import csrf_token, current_identity, current_user
 from Controller.routes.auth_routes import auth_bp
 from Controller.routes.event_routes import event_bp
 from Controller.routes.inventory_routes import inventory_bp
@@ -14,6 +17,7 @@ from Controller.routes.donor_routes import donor_bp
 from Controller.routes.volunteer_routes import volunteer_bp
 from Controller.routes.statistics_routes import statistics_bp
 from Controller.routes.guest_routes import guest_bp
+from Controller.routes.admin_routes import admin_bp
 from Database.setup_db import setup_database
 
 load_dotenv()
@@ -52,6 +56,23 @@ def create_app():
         current_user=current_user,
     )
 
+    # Loads the signed-in user before every request and shares it with
+    # every template (header name, role, permissions)
+    register_auth_context(app)
+
+    # Not signed in: go to the login page. Signed in but still verifying
+    # email or waiting for approval: go to the account status page.
+    @app.errorhandler(401)
+    def not_signed_in(error):
+        if current_identity() is not None:
+            return redirect(url_for("auth.account_status"))
+        return redirect(url_for("auth.login_form", message="Please log in to continue."))
+
+    # Signed in, but this page needs a permission the account does not have
+    @app.errorhandler(403)
+    def forbidden(error):
+        return render_template("forbidden.html"), 403
+
     # Login, logout and account status ("/" is the login page)
     app.register_blueprint(auth_bp)
     
@@ -85,6 +106,12 @@ def create_app():
     app.register_blueprint(
         guest_bp,
         url_prefix="/guest"
+    )
+
+    # Register Administration routes
+    app.register_blueprint(
+        admin_bp,
+        url_prefix="/admin"
     )
 
     return app

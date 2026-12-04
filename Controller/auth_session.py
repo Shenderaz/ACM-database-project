@@ -37,8 +37,8 @@ def start_session(result):
 
 def end_session():
     session.clear()
-    g.pop("identity", None)
-    g.pop("current_user", None)
+    for name in ("auth_identity", "auth_user", "identity", "header_user"):
+        g.pop(name, None)
 
 
 # ============================================================
@@ -48,23 +48,28 @@ def end_session():
 def current_identity():
     """Return the AuthenticationResult for this request, or None for guests.
 
+    Includes accounts without full access yet (unverified email, pending
+    volunteer) so they can reach the verification and status pages.
     Cached on flask.g so the database is checked once per request.
     A session that is no longer valid is cleared.
-    """
-    if "identity" in g:
-        return g.identity
 
-    g.identity = None
+    Not the same as g.identity, which Controller/auth_context.py sets only
+    for accounts with full access and the staff pages rely on.
+    """
+    if "auth_identity" in g:
+        return g.auth_identity
+
+    g.auth_identity = None
     user_id = session.get("user_id")
     session_version = session.get("session_version")
 
     if user_id is not None:
         try:
-            g.identity = validate_session(user_id, session_version)
+            g.auth_identity = validate_session(user_id, session_version)
         except AuthenticationError:
             session.clear()
 
-    return g.identity
+    return g.auth_identity
 
 
 def current_user():
@@ -75,10 +80,10 @@ def current_user():
     It only changes what is shown; the backend permission checks decide
     what is allowed.
     """
-    if "current_user" in g:
-        return g.current_user
+    if "auth_user" in g:
+        return g.auth_user
 
-    g.current_user = None
+    g.auth_user = None
     identity = current_identity()
 
     if identity is None:
@@ -96,7 +101,7 @@ def current_user():
     role = next((name for name in ROLE_DISPLAY_ORDER if name in roles), "User")
     is_admin = "Admin" in roles
 
-    g.current_user = {
+    g.auth_user = {
         "id": identity.user_id,
         "initials": initials,
         "fullName": full_name,
@@ -109,7 +114,7 @@ def current_user():
         "emailVerified": identity.email_verified,
         "hasFullAccess": identity.has_full_access,
     }
-    return g.current_user
+    return g.auth_user
 
 
 def landing_url(identity):

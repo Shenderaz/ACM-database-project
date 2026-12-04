@@ -4,10 +4,14 @@ from flask import (
     request,
     redirect,
     url_for,
-    abort
+    abort,
+    g
 )
 
 from Model.volunteer_model import Volunteer
+
+from Logic.authorization import require_admin
+from Logic.logic_utils import AuthenticationError, AuthorizationError
 
 
 volunteer_bp = Blueprint("volunteers", __name__)
@@ -22,6 +26,44 @@ EVENT_PREFERENCES = [
 ]
 
 VALID_STATUSES = {"active", "inactive", "pending"}
+
+
+# ============================================================
+# VOLUNTEER AUTHORIZATION
+# ============================================================
+
+@volunteer_bp.before_request
+def authorize_volunteer_request():
+    """Protect volunteer records and operations."""
+
+    identity = g.get("identity")
+
+    if identity is None:
+        abort(401)
+
+    permissions = {
+        "volunteers.index": "volunteers.view_all",
+        "volunteers.create": "volunteers.create",
+        "volunteers.update": "volunteers.edit",
+    }
+
+    permission_name = permissions.get(request.endpoint)
+
+    if permission_name is None:
+        abort(403)
+
+    try:
+        require_admin(
+            identity.user_id,
+            identity.session_version,
+            permission_name
+        )
+
+    except AuthenticationError:
+        abort(401)
+
+    except AuthorizationError:
+        abort(403)
 
 
 def get_form_data():
@@ -112,6 +154,7 @@ def index():
 
     return render_template(
         "Volunteer_Page.html",
+        activeTab="volunteers",
         volunteers=volunteers,
         active_count=active_count,
         total_hours=total_hours,

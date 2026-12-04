@@ -10,20 +10,66 @@ from flask import (
     request,
     abort,
     Response,
-    jsonify
+    jsonify,
+    g
 )
 
 from Database.database import get_connection
 from Model.inventory_model import Inventory
 from Model.event_inventory_model import EventInventory
+from Logic.authorization import require_admin, require_permission
+from Logic.logic_utils import AuthenticationError, AuthorizationError
 
 
 inventory_bp = Blueprint("inventory", __name__)
+
+@inventory_bp.before_request
+def authorize_inventory_request():
+    identity = g.get("identity")
+    if identity is None:
+        abort(401)
+    rules = {
+        "index": ("inventory.view", True),
+        "items": ("inventory.view", True),
+        "detail": ("inventory.view", True),
+        "new": ("inventory.create", True),
+        "create": ("inventory.create", True),
+        "edit_item": ("inventory.edit", True),
+        "delete_item": ("inventory.delete", True),
+        "create_category": ("inventory.manage_categories", True),
+        "delete_category": ("inventory.manage_categories", True),
+        "event_inventory": ("inventory.view", True),
+        "available": ("inventory.view", True),
+        "allocate": ("inventory.allocate", True),
+        "edit_event": ("events.edit", True),
+        "export_event": ("inventory.view", True),
+    }
+    rule = rules.get((request.endpoint or "").split(".")[-1])
+    if rule is None:
+        abort(403)
+    permission, admin_only = rule
+    try:
+        check = require_admin if admin_only else require_permission
+        check(identity.user_id, identity.session_version, permission)
+        if request.endpoint == "inventory.edit_event":
+            require_admin(identity.user_id, identity.session_version, "inventory.view")
+    except AuthenticationError:
+        abort(401)
+    except AuthorizationError:
+        abort(403)
+
 
 
 # ---------------------------------------------
 # HELPERS
 # ---------------------------------------------
+
+def page(template, **context):
+    """Render inventory templates using the authenticated header context."""
+    return render_template(
+        template, activeTab="inventory", **context
+    )
+
 
 def get_request_data():
     if request.is_json:
@@ -322,11 +368,10 @@ def get_dashboard_data():
 def index():
     events, stats = get_dashboard_data()
 
-    return render_template(
+    return page(
         "inventory_page.html",
         events=events,
         stats=stats,
-        activeTab="inventory"
     )
 
 
@@ -373,7 +418,7 @@ def items():
         if item["inventory_type"] == "general"
     ]
 
-    return render_template(
+    return page(
         "inventory_items.html",
         items=inventory_items,
         donors=get_donors(),
@@ -406,7 +451,6 @@ def items():
                 if item["stock_type"] == "consumable"
             )
         },
-        activeTab="inventory"
     )
 
 
@@ -422,7 +466,7 @@ def detail(inventory_id):
         abort(404)
 
     item["categories"] = category_list(item.get("category"))
-    return render_template(
+    return page(
         "inventory_detail.html",
         item=item
     )
@@ -434,7 +478,7 @@ def detail(inventory_id):
 
 @inventory_bp.get("/new")
 def new():
-    return render_template(
+    return page(
         "inventory_form.html",
         categories=Inventory.get_categories(),
         donors=get_donors()
@@ -623,7 +667,7 @@ def event_inventory(event_id):
 
     allocated_items = EventInventory.get_by_event(event_id)
 
-    return render_template(
+    return page(
         "event_inventory.html",
         eventId=event_id,
         items=allocated_items

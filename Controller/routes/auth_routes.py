@@ -48,8 +48,8 @@ def clean(value):
 
 def finish_identity():
     """Forget this request's cached identity so the next check reads fresh data."""
-    g.pop("identity", None)
-    g.pop("current_user", None)
+    g.pop("auth_identity", None)
+    g.pop("auth_user", None)
     return current_identity()
 
 

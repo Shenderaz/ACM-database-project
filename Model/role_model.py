@@ -237,6 +237,110 @@ class Role:
         ]
 
     @staticmethod
+    def get_role_names_for_users(
+        user_ids,
+        connection=None
+    ):
+        """
+        Retrieve authorization role names for multiple
+        user accounts in a single database query.
+
+        Every requested user ID is included in the
+        returned dictionary, even when no authorization
+        roles are assigned.
+
+        Intended for paginated administrative account
+        listings and other batch retrieval workflows.
+        """
+
+        if not isinstance(
+            user_ids,
+            (list, tuple, set, frozenset)
+        ):
+
+            raise ValueError(
+                "User IDs must be a collection."
+            )
+
+        # ------------------------------------------------
+        # Validate and deduplicate user IDs
+        # ------------------------------------------------
+
+        validated_ids = set()
+
+        for user_id in user_ids:
+
+            User.validate_user_id(user_id)
+
+            validated_ids.add(user_id)
+
+        validated_ids = sorted(validated_ids)
+
+        if len(validated_ids) > 500:
+
+            raise ValueError(
+                "A maximum of 500 user IDs "
+                "may be retrieved at once."
+            )
+
+        # ------------------------------------------------
+        # Initialize results
+        # ------------------------------------------------
+
+        role_names = {
+            user_id: []
+            for user_id in validated_ids
+        }
+
+        if not validated_ids:
+
+            return role_names
+
+        # ------------------------------------------------
+        # Retrieve role assignments
+        # ------------------------------------------------
+
+        placeholders = ", ".join(
+            ["%s"] * len(validated_ids)
+        )
+
+        with user_cursor(
+            connection=connection,
+            dictionary=True
+        ) as cursor:
+
+            cursor.execute(f"""
+                SELECT
+                    ur.user_id,
+                    r.name AS role_name
+                FROM user_roles ur
+                JOIN roles r
+                  ON r.id = ur.role_id
+                WHERE ur.user_id IN ({placeholders})
+                ORDER BY
+                    ur.user_id ASC,
+                    r.id ASC
+            """, (
+                tuple(validated_ids)
+            ))
+
+            records = cursor.fetchall()
+
+        # ------------------------------------------------
+        # Group authorization roles by user
+        # ------------------------------------------------
+
+        for record in records:
+
+            role_names[
+                record["user_id"]
+            ].append(
+                record["role_name"]
+            )
+
+        return role_names
+
+    @staticmethod
     def has_role(
         user_id,
         role_name,

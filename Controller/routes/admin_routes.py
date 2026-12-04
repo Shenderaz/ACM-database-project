@@ -1,0 +1,88 @@
+"""Administrative dashboard and account management routes."""
+
+from flask import Blueprint, abort, g, render_template
+
+from Logic.authorization import require_admin
+from Logic.account_management import get_admin_summary
+from Logic.logic_utils import AuthenticationError, AuthorizationError
+
+
+# ============================================================
+# BLUEPRINT CONFIGURATION
+# ============================================================
+
+admin_bp = Blueprint("admin", __name__)
+
+
+# ============================================================
+# AUTHORIZATION
+# ============================================================
+
+def authorize_admin(permission_name):
+
+    identity = g.get("identity")
+
+    if identity is None:
+
+        abort(401)
+
+    try:
+
+        return require_admin(
+            user_id=identity.user_id,
+            session_version=identity.session_version,
+            permission_name=permission_name
+        )
+
+    except AuthenticationError:
+
+        abort(401)
+
+    except AuthorizationError:
+
+        abort(403)
+
+
+# ============================================================
+# TEMPLATE HELPERS
+# ============================================================
+
+def page(template, active_tab="overview", **context):
+
+    return render_template(
+        template,
+        activeTab=active_tab,
+        **context
+    )
+
+
+# ============================================================
+# ADMINISTRATION OVERVIEW
+# ============================================================
+
+@admin_bp.get("/")
+def index():
+
+    identity = g.get("identity")
+
+    if identity is None:
+        abort(401)
+
+    try:
+
+        summary = get_admin_summary(
+            user_id=identity.user_id,
+            session_version=identity.session_version
+        )
+
+    except AuthenticationError:
+        abort(401)
+
+    except AuthorizationError:
+        abort(403)
+
+    return page(
+        "admin_page.html",
+        active_tab="overview",
+        summary=summary
+    )

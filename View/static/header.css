@@ -1,0 +1,372 @@
+/* ---------- Theme ---------- */
+:root {
+  /* Colors */
+  --green: #305448;
+  --green-dark: #26443a;
+  --orange-dark: #a27d38;
+  --purple: #907ab8;
+  --cream: #f5f0e8;
+  --white: #fff;
+  --brown: #8a6a2f;
+  --ink: #1c1c1c;
+  --line: #e6dfd2;
+  --muted-green: #a3c4b8;
+
+  --blue-bg: #cfe1f5;
+  --blue-ink: #2f5b8f;
+
+  /* Fonts */
+  --serif: "Playfair Display", Georgia, serif;
+  --sans: "Outfit", system-ui, sans-serif;
+
+  /* Shared sizing — change these to resize the header everywhere */
+  --page-x: 38px;             /* left/right gutter for header and main */
+  --header-top: 26px;
+  --logo-size: 60px;
+  --title-size: 28px;
+  --subtitle-size: 13px;
+  --tab-size: 15px;
+  --tab-pad: 12px 22px;
+}
+
+/* ---------- Global ---------- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--sans);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--purple);
+  outline-offset: 2px;
+}
+
+/* ---------- Header ---------- */
+.header {
+  background: var(--green-dark);
+  color: var(--white);
+  border-bottom: 3px solid var(--orange-dark);
+  padding: var(--header-top) var(--page-x) 0;
+}
+
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+/* ---------- Brand ---------- */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.logo {
+  width: var(--logo-size);
+  height: var(--logo-size);
+  border-radius: 50%;
+  overflow: hidden;          /* crops the image into the circle */
+  flex-shrink: 0;            /* stops it squishing on small screens */
+  display: block;
+  background: var(--green);  
+}
+
+.logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;         /* fills the circle; use 'contain' if edges get cut off */
+  display: block;
+  transform: scale(1.1);         /* zooms in a bit to fill the circle */
+}
+
+.brand h1 {
+  font-family: var(--serif);
+  font-size: var(--title-size);
+  line-height: 1.1;
+}
+
+.brand p {
+  margin-top: 6px;
+  color: var(--purple);
+  font-size: var(--subtitle-size);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ---------- User Profile ---------- */
+.user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--orange-dark);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--green);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.user strong {
+  display: block;
+  font-size: 15px;
+  color: var(--white);
+}
+
+.user small {
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ---------- Profile Dropdown ---------- */
+
+.profile-dropdown {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.profile-dropdown > summary {
+    list-style: none;
+}
+
+.profile-dropdown > summary::-webkit-details-marker {
+    display: none;
+}
+
+.profile-dropdown .user {
+    transition: background 0.15s ease;
+}
+
+.profile-dropdown .user:hover {
+    background: var(--brown);
+}
+
+.profile-dropdown[open] .user {
+    background: var(--brown);
+}
+
+.user-info {
+    min-width: 0;
+}
+
+.profile-chevron {
+    margin-left: 4px;
+    font-size: 12px;
+    transition: transform 0.2s ease;
+}
+
+.profile-dropdown[open] .profile-chevron {
+    transform: rotate(180deg);
+}
+
+/* ---------- Profile Menu ---------- */
+
+.profile-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 1000;
+
+    width: 280px;
+    max-width: calc(100vw - 36px);
+    padding: 8px;
+
+    background: var(--white);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.profile-menu-label {
+    padding: 10px 12px 6px;
+
+    color: var(--brown);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.profile-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    width: 100%;
+    padding: 11px 12px;
+
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+
+    color: var(--green-dark);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+
+    cursor: pointer;
+}
+
+.profile-menu-item i {
+    width: 18px;
+    font-size: 16px;
+    text-align: center;
+}
+
+.profile-menu-item:hover {
+    background: var(--cream);
+}
+
+.profile-menu-item.admin {
+    color: var(--brown);
+    font-weight: 600;
+}
+
+.profile-menu-item.sign-out {
+    color: #a33d3d;
+}
+
+.profile-menu-divider {
+    height: 1px;
+    margin: 6px 4px;
+    background: var(--line);
+}
+
+/* Temporary styling for unfinished destinations */
+
+.profile-menu-item.unavailable {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.profile-menu-item.unavailable:hover {
+    background: transparent;
+}
+
+/* ---------- Guest Sign In ---------- */
+
+.guest-sign-in {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 12px 18px;
+
+    background: var(--orange-dark);
+    color: var(--white);
+    border-radius: 8px;
+
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.guest-sign-in:hover {
+    background: var(--brown);
+}
+
+/* ---------- Navigation Tabs ---------- */
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-top: 22px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  color: #e8f0dc;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 8px 8px 0 0;
+  white-space: nowrap;
+}
+
+.tab:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.tab.active {
+  background: var(--cream);
+  color: var(--green);
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 700px) {
+    :root {
+        --page-x: 18px;
+    }
+
+    .tabs {
+        overflow-x: auto;
+    }
+
+    .header-top {
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .profile-dropdown {
+        margin-left: auto;
+    }
+
+    .profile-menu {
+        width: 260px;
+    }
+
+    .brand {
+        gap: 10px;
+    }
+
+    .brand h1 {
+        font-size: 24px;
+    }
+
+    .brand p {
+        font-size: 10px;
+    }
+}
+
+@media (max-width: 420px) {
+    .user {
+        padding: 8px 12px;
+    }
+
+    .user strong {
+        font-size: 13px;
+    }
+
+    .user small {
+        font-size: 11px;
+    }
+}

@@ -3,7 +3,7 @@
 :root {
   --green: #305448;
   --green-dark: #26443a;
-  --gold: #e0a82e;
+  --orange-dark: #a27d38;
   --cream: #f5f0e8;
   --white: #fff;
   --brown: #8a6a2f;
@@ -42,10 +42,10 @@ a {
 
 /* ---------- Header ---------- */
 .header {
-  background: var(--green);
-  color: var(--white);
-  border-bottom: 3px solid var(--gold);
-  padding: 26px 38px 0;
+ background: var(--green-dark);
+ color: var(--white);
+ border-bottom: 3px solid var(--orange-dark);
+ padding: 26px 38px 0;
 }
 
 .header-top {
@@ -120,32 +120,6 @@ a {
   color: #a3c4b8;
   font-size: 12px;
   font-weight: 500;
-}
-
-/* ---------- Log out ---------- */
-.logout-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 18px;
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--white);
-  background: rgba(0, 0, 0, 0.22);
-  border: 2px solid rgba(255, 255, 255, 0.6);
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.logout-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: var(--white);
-}
-
-.logout-btn:focus-visible {
-  outline: 3px solid var(--gold);
-  outline-offset: 2px;
 }
 
 /* ---------- Navigation Tabs ---------- */

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administration | {{ org.shortName }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_page.css') }}">
+</head>
+<body>
+    {% include '_admin_header.html' %}
+
+    <main class="admin-main">
+        <!-- Page Heading -->
+        <div class="admin-heading">
+            <div>
+                <h2>Administration Overview</h2>
+                <p>Manage accounts, access permissions and administrative activity.</p>
+            </div>
+            {% if 'events.view_internal' in effective_permissions %}
+                <a class="admin-return" href="{{ url_for('events.index') }}">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    Main Dashboard
+                </a>
+            {% endif %}
+        </div>
+
+        <!-- Summary Statistics -->
+        {% set metrics = [
+            ('total_users', 'Total Users', 'bi-people', 'purple'),
+            ('active_accounts', 'Active Accounts', 'bi-person-check', 'green'),
+            ('pending_applications', 'Pending Applications', 'bi-clipboard-check', 'gold'),
+            ('active_restrictions', 'Active Restrictions', 'bi-shield-exclamation', 'brown')
+        ] %}
+        <section class="admin-summary" aria-label="Administrative summary">
+            {% for key, label, icon, tone in metrics %}
+                <article class="admin-stat">
+                    <span class="admin-icon {{ tone }}"><i class="bi {{ icon }}" aria-hidden="true"></i></span>
+                    <div>
+                        {% set value = (summary | default({})).get(key) %}
+                        <p class="admin-value">{% if value is not none %}{{ value }}{% else %}<span aria-label="Not available">&mdash;</span>{% endif %}</p>
+                        <h3>{{ label }}</h3>
+                    </div>
+                </article>
+            {% endfor %}
+        </section>
+        {% if summary is not defined %}
+            <p class="admin-note">Summary statistics are not connected yet.</p>
+        {% endif %}
+
+        <!-- Administration Tools -->
+        <section class="admin-tools" aria-labelledby="tools-title">
+            <h2 id="tools-title">Administration Tools</h2>
+            <p>Manage the accounts and access policies that support ACM operations.</p>
+            {% set tools = [
+                ('User Management', 'Manage user accounts, account status and assigned roles.', 'bi-people'),
+                ('Volunteer Applications', 'Review applications and volunteer account approvals.', 'bi-clipboard-check'),
+                ('Roles & Permissions', 'Review role permissions and individual access overrides.', 'bi-shield-lock'),
+                ('Participation Restrictions', 'Review and manage restrictions on participation.', 'bi-shield-exclamation'),
+                ('Audit Log', 'Review administrative activity and account changes.', 'bi-clock-history'),
+                ('Account Links', 'Manage connections between accounts and person records.', 'bi-link-45deg')
+            ] %}
+            <div class="admin-tool-grid">
+                {% for label, description, icon in tools %}
+                    <article class="admin-tool">
+                        <span class="admin-icon green"><i class="bi {{ icon }}" aria-hidden="true"></i></span>
+                        <h3>{{ label }}</h3>
+                        <p>{{ description }}</p>
+                        <span class="admin-tool-status">Not yet available</span>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+</body>
+</html>
