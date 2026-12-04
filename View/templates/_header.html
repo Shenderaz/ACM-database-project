@@ -1,10 +1,17 @@
-  <header class="header">
+<link 
+  rel="stylesheet" 
+  href="{{ url_for('static', filename='header.css') }}"
+>
+<header class="header">
     <div class="header-top">
       <div class="brand">
-        <div class="logo"><i class="bi bi-flower1" aria-hidden="true"></i></div>
+        <a class="logo" href="/events/">
+        <img src="{{ url_for('static', filename='Logos/ACM_Logo.png') }}"
+         alt="{{ org.shortName }} logo">
+</a>
         <div>
           <h1>{{ org.shortName }} Dashboard</h1>
-          <p>{{ org.name }}</p>
+          <p>Appalachian Community Meal Project</p>
         </div>
       </div>
       <div class="user">

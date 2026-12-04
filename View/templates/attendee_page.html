@@ -1,69 +1,35 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Attendees · AMC Dashboard</title>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../static/attendees.css">
+ <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ org.shortName }} Dashboard</title>
+    <!-- Bootstrap Icons -->
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    >
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap"
+        rel="stylesheet"
+    >
+    <!-- Event Dashboard CSS -->
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='attendees.css') }}"
+    >
 </head>
-   <!-- Header / Nav -->
-  <header class="site-header">
-    <div class="container">
-      <div class="header-top">
-        <div class="brand">
-          <div class="brand-logo"><img src="../static/Logos/ACM_logo.png" alt="ACM Logo">
-  </a></div>
-          <div>
-            <div class="brand-title">AMC Dashboard</div>
-            <div class="brand-sub">Appalachian Community Meal Project</div>
-          </div>
-        </div>
-      </div>
-      
-<nav class="tabs">
-
-    <a href="/events/" class="tab">
-        <i class="bi bi-calendar-event"></i>
-        Events
-    </a>
-
-    <a href="/volunteers/" class="tab">
-        <i class="bi bi-people"></i>
-        Volunteers
-    </a>
-
-    <a href="/donors/" class="tab">
-        <i class="bi bi-heart"></i>
-        Donors
-    </a>
-
-    <a href="{{ url_for('attendees.index') }}" class="tab active">
-        <i class="bi bi-person-check"></i>
-        Attendees
-    </a>
-
-    <a href="{{ url_for('inventory.index') }}" class="tab">
-        <i class="bi bi-box-seam"></i>
-        Inventory
-    </a>
-
-    <a href="/statistics/" class="tab">
-        <i class="bi bi-bar-chart"></i>
-        Statistics
-    </a>
-
-    <a href="/users/" class="tab admin">
-        <i class="bi bi-shield-lock"></i>
-        Users
-    </a>
-
-</nav>
-
-    </div>
-  </header>
 
 <body>
+
+  <!-- Header / Nav -->
+  {% include '_header.html' %}
+
+<main>
 <section class="attendees-page">
   <header class="attendees-header">
     <div>
@@ -295,5 +261,6 @@
     </footer>
   </form>
 </section>
+</main>
 </body>
 </html>

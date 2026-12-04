@@ -3,64 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='header.css') }}">
 
-    <title>Volunteers · AMC Dashboard</title>
+    <title>{{ org.shortName }} Dashboard</title>
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    >
+    
 
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Outfit:wght@400;500;600;700&display=swap"
-          rel="stylesheet">
+   <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap"
+        rel="stylesheet"
+    >
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='volunteers.css') }}">
+
 </head>
 
 <body>
 
 <!-- ================= HEADER / NAV ================= -->
-
-<header class="site-header">
-    <div class="container">
-
-        <div class="header-top">
-            <div class="brand">
-
-                <div class="brand-logo">
-                    <img
-                        src="{{ url_for('static', filename='Logos/ACM_logo.png') }}"
-                        alt="ACM Logo">
-                </div>
-
-                <div>
-                    <div class="brand-title">AMC Dashboard</div>
-                    <div class="brand-sub">
-                        Appalachian Community Meal Project
-                    </div>
-                </div>
-
-            </div>
-        </div>
-
-        <nav class="tabs">
-            <a href="{{ url_for('events.index') }}"
-               class="tab">Events</a>
-
-            <a href="{{ url_for('volunteers.index') }}"
-               class="tab is-active">Volunteers</a>
-
-            <a href="{{ url_for('donors.index') }}"
-               class="tab">Donors</a>
-
-            <a href="{{ url_for('attendees.index') }}"
-               class="tab">Attendees</a>
-
-            <a href="{{ url_for('inventory.index') }}"
-               class="tab">Inventory</a>
-
-            <a href="#" class="tab">Statistics</a>
-        </nav>
-
-    </div>
-</header>
-
+{% include '_header.html' %}
 
 <!-- ================= MAIN ================= -->
 

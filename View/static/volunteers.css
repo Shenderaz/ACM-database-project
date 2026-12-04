@@ -2,46 +2,29 @@
 
 /* ───── Tokens ───── */
 :root {
+  --green: #305448;
+  --green-dark: #26443a;
   --orange-dark: #a27d38;
-  --green-dark: #305448;
-  --purple-dark:    #39175b;
   --purple: #907ab8;
-  --green-900: #2d5016;
-  --green-700: #3d6b20;
-  --green-400: #8fad6e;
-  --green-100: #d4edbc;
-  --green-50:  #f0f7e8;
-  --cream:     #f5f0e8;
-  --border:    #e8e2d6;
-  --border-2:  #ccc8be;
-  --ink:       #1a1a14;
-  --brown:     #6b4e2a;
-  --brown-lt:  #8b6840;
-  --muted:     #b0a898;
-  --rust:      #c4522a;
-  --rust-100:  #fad5c8;
-  --rust-900:  #8a2a0e;
-  --gold:      #d4a853;
-  --amber-100: #fbecc8;
-  --amber-900: #7a5c10;
-  --blue-100:  #c8ddf7;
-  --blue-900:  #1a3a6e;
+  --cream: #f5f0e8;
+  --white: #fff;
+  --brown: #8a6a2f;
+  --ink: #1c1c1c;
+  --line: #e6dfd2;
 
-  --font-display: 'Fraunces', serif;
-  --font-body: 'Outfit', system-ui, sans-serif;
+  --blue-bg: #cfe1f5;
+  --blue-ink: #2f5b8f;
+
 }
-
+* {
+  box-sizing: border-box;
+}
 /* ───── Base ───── */
-*, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+
 body {
-  margin: 0;
-  min-height: 100vh;
+ min-height: 100vh;
   background: var(--cream);
   color: var(--ink);
-  font-family: var(--font-body);
-  font-size: 16px;
-  line-height: 1.4;
 }
 h1, h2, h3, p { margin: 0; }
 a { color: inherit; text-decoration: none; }
@@ -85,67 +68,16 @@ input:invalid:not(:placeholder-shown):not(:focus) { border-color: var(--rust); }
 textarea { resize: vertical; }
 
 /* ───── Layout ───── */
-.container { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; }
-.main { padding-top: 2rem; padding-bottom: 2rem; }
 
-/* ───── Header ───── */
-.site-header { background: var(--green-dark); border-bottom: 3px solid var(--orange-dark); }
-.header-top {
-  display: flex; align-items: center; justify-content: space-between;
-  flex-wrap: wrap; gap: 0.5rem; padding-top: 1rem;
+main { 
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 40px 38px 80px; 
 }
-.brand { display: flex; align-items: center; gap: 0.75rem; }
-.brand-logo {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
- 
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
+.tab.active {
+  background: var(--cream);
+  color: var(--green);
 }
-.brand-logo a {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-}
-.brand-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover; /* Use 'contain' instead if your logo is getting cropped on the edges */
-  transform: scale(1.08); /* Pushes any white edges past the circular crop */
-}
-.brand-title { font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; color: var(--cream); letter-spacing: -0.01em; }
-.brand-sub { font-size: 0.7rem; color: var(--purple); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; }
-
-.user-pill {
-  display: flex; align-items: center; gap: 0.55rem;
-  background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 6px; padding: 0.45rem 0.85rem;
-}
-.avatar {
-  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-display); font-weight: 700; font-size: 0.75rem;
-}
-.avatar-admin     { background: #3b6fd4; color: #fff; }
-.avatar-committee { background: var(--green-400); color: #1a2d00; }
-.avatar-volunteer { background: rgba(245, 240, 232, 0.2); color: #c8ddb0; }
-.user-name { color: var(--cream); font-size: 0.8rem; font-weight: 600; line-height: 1.1; }
-.user-meta { color: var(--green-400); font-size: 0.63rem; font-weight: 700; }
-
-.tabs { display: flex; gap: 0.25rem; margin-top: 0.75rem; overflow-x: auto; }
-.tab {
-  padding: 0.5rem 1.1rem; border-radius: 4px 4px 0 0;
-  font-weight: 600; font-size: 0.82rem; letter-spacing: 0.03em; white-space: nowrap;
-  color: #c8ddb0; transition: background 0.15s, color 0.15s;
-}
-.tab:hover { background: rgba(255, 255, 255, 0.08); }
-.tab-gold { color: var(--gold); }
-.tab.is-active { background: var(--cream); color: var(--green-900); }
 
 /* ───── Flash messages ───── */
 .flash { padding: 0.7rem 1rem; border-radius: 5px; margin-bottom: 1.25rem; font-size: 0.85rem; font-weight: 600; }
