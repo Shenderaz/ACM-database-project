@@ -34,51 +34,7 @@
 
 <body>
     <!-- HEADER / NAV -->
-     {% include '_header.html' %}
-    
-        <!-- Navigation Tabs -->
-        <nav class="tabs">
-
-            <a href="/events/" class="tab">
-                <i class="bi bi-calendar-event"></i>
-                Events
-            </a>
-
-            <a href="/volunteers/" class="tab">
-                <i class="bi bi-people"></i>
-                Volunteers
-            </a>
-
-            <a href="/donors/" class="tab">
-                <i class="bi bi-heart"></i>
-                Donors
-            </a>
-
-            <a href="/attendees/" class="tab">
-                <i class="bi bi-person-check"></i>
-                Attendees
-            </a>
-
-            <a href="{{ url_for('inventory.index') }}"
-               class="tab active">
-                <i class="bi bi-box-seam"></i>
-                Inventory
-            </a>
-
-            <a href="/statistics/" class="tab">
-                <i class="bi bi-bar-chart"></i>
-                Statistics
-            </a>
-
-            <a href="/users/" class="tab admin">
-                <i class="bi bi-shield-lock"></i>
-                Users
-            </a>
-
-        </nav>
-
-    </header>
-
+    {% include '_header.html' %}
 
     <!-- MAIN CONTENT -->
     <main class="container">
