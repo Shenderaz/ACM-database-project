@@ -3,7 +3,7 @@
 :root {
   --green: #305448;
   --green-dark: #26443a;
-  --gold: #e0a82e;
+  --orange-dark: #a27d38;
   --cream: #f5f0e8;
   --white: #fff;
   --brown: #8a6a2f;
@@ -42,10 +42,10 @@ a {
 
 /* ---------- Header ---------- */
 .header {
-  background: var(--green);
-  color: var(--white);
-  border-bottom: 3px solid var(--gold);
-  padding: 26px 38px 0;
+ background: var(--green-dark);
+ color: var(--white);
+ border-bottom: 3px solid var(--orange-dark);
+ padding: 26px 38px 0;
 }
 
 .header-top {

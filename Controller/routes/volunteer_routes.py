@@ -12,6 +12,20 @@ from Model.volunteer_model import Volunteer
 
 volunteer_bp = Blueprint("volunteers", __name__)
 
+ORG = {
+    "shortName": "ACM",
+    "name": "ACM"
+}
+
+# Temporary user information until login is finished
+TEMP_USER = {
+    "initials": "JD",
+    "fullName": "Example User",
+    "username": "example",
+    "role": "User",
+    "isAdmin": False
+}
+
 EVENT_PREFERENCES = [
     "Free Market",
     "Gardening",
@@ -112,6 +126,8 @@ def index():
 
     return render_template(
         "Volunteer_Page.html",
+        org=ORG,
+        user=TEMP_USER,
         volunteers=volunteers,
         active_count=active_count,
         total_hours=total_hours,
