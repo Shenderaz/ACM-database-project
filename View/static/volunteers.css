@@ -75,7 +75,7 @@ main {
   padding: 40px 38px 80px; 
 }
 .tab.active {
-  background: var(--cream);
+  background: var(--green);
   color: var(--green);
 }
 
@@ -93,8 +93,8 @@ main {
 .page-sub { color: var(--green-dark); font-size: 0.85rem; }
 .page-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
 .filters { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-.filters input[type="text"] { width: 200px; }
-.filters select { width: auto; }
+.filters input[type="text"] { width: 200px; border: 2px solid var(--orange-dark); }
+.filters select { width: auto; border: 2px solid var(--orange-dark); }
 .link-clear { color: var(--rust); font-size: 0.78rem; font-weight: 600; }
 
 /* ───── Buttons ───── */
@@ -105,8 +105,8 @@ main {
   cursor: pointer; white-space: nowrap; transition: filter 0.15s, background 0.15s;
 }
 .btn:hover { filter: brightness(0.95); }
-.btn-primary   { background: var(--green-900); color: var(--cream); border-color: var(--green-900); }
-.btn-secondary { background: transparent; color: var(--green-900); border-color: var(--green-900); }
+.btn-primary   { background: var(--green); color: var(--white); border-color: var(--green); }
+.btn-secondary { background: var(--green); color: var(--white); border-color: var(--green); }
 .btn-danger    { background: var(--rust-100); color: var(--rust-900); border-color: #e8a090; padding: 0.3rem 0.7rem; font-size: 0.75rem; }
 .btn-sm        { padding: 0.3rem 0.7rem; font-size: 0.75rem; }
 .btn-block     { flex: 1; padding: 0.65rem; }
@@ -114,7 +114,7 @@ main {
 .modal-body .btn-danger.btn-block { background: var(--rust); color: #fff; border-color: var(--rust); font-size: 0.9rem; }
 
 /* ───── Table ───── */
-.table-card { background: #fff; border: 1.5px solid var(--border); border-radius: 6px; overflow: auto; }
+.table-card { background: #fff; border: 2px solid var(--orange-dark); border-radius: 6px; overflow: auto; }
 .data-table { width: 100%; min-width: 900px; border-collapse: collapse; }
 .data-table th {
   padding: 0.7rem 1rem; text-align: left; background: var(--cream);

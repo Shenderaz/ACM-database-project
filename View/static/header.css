@@ -113,7 +113,7 @@ a {
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
-  background: rgba(0, 0, 0, 0.22);
+  background: var(--orange-dark);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
   cursor: pointer;
@@ -123,7 +123,7 @@ a {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #3b6fd4;
+  background: var(--green);
   display: grid;
   place-items: center;
   font-size: 13px;
@@ -133,10 +133,11 @@ a {
 .user strong {
   display: block;
   font-size: 15px;
+  color: var(--white);
 }
 
 .user small {
-  color: var(--muted-green);
+  color: var(--white);
   font-size: 12px;
   font-weight: 500;
 }
@@ -151,12 +152,13 @@ a {
 .tab {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: var(--tab-pad);
-  color: #e4eeea;
-  font-size: var(--tab-size);
+  gap: 8px;
+  padding: 12px 22px;
+  color: #e8f0dc;
+  font-size: 15px;
   font-weight: 600;
   border-radius: 8px 8px 0 0;
+  white-space: nowrap;
 }
 
 .tab:hover {
@@ -169,7 +171,7 @@ a {
 }
 
 .tab.admin {
-  color: var(--gold);
+  color: var(--orange-dark);
 }
 
 /* ---------- Responsive ---------- */

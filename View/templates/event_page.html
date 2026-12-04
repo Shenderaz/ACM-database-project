@@ -31,70 +31,7 @@
 <body>
 
     <!-- Header -->
-    <header class="header">
-        <div class="header-top">
-
-            <div class="brand">
-                <div class="logo">
-                    <i class="bi bi-flower1" aria-hidden="true"></i>
-                </div>
-
-                <div>
-                    <h1>{{ org.shortName }} Dashboard</h1>
-                    <p>{{ org.name }}</p>
-                </div>
-            </div>
-
-            <div class="user">
-                <div class="avatar">
-                    {{ user.initials }}
-                </div>
-
-                <div>
-                    <strong>{{ user.fullName }}</strong>
-                    <small>
-                        {{ user.username }} · {{ user.role }}
-                    </small>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- Navigation -->
-        <nav class="tabs" aria-label="Main">
-
-            {% set tabs = [
-                'events',
-                'volunteers',
-                'donors',
-                'attendees',
-                'inventory',
-                'statistics'
-            ] %}
-
-            {% for tab in tabs %}
-                <a
-                    class="tab {% if activeTab == tab %}active{% endif %}"
-                    href="/{{ tab }}/"
-                    {% if activeTab == tab %}aria-current="page"{% endif %}
-                >
-                    {{ tab | capitalize }}
-                </a>
-            {% endfor %}
-
-            {% if user.isAdmin %}
-                <a
-                    class="tab admin {% if activeTab == 'users' %}active{% endif %}"
-                    href="/users"
-                    {% if activeTab == 'users' %}aria-current="page"{% endif %}
-                >
-                    <i class="bi bi-gear-fill" aria-hidden="true"></i>
-                    Users
-                </a>
-            {% endif %}
-
-        </nav>
-    </header>
+    {% include '_header.html' %}
 
     <!-- Main Content -->
     <main>
