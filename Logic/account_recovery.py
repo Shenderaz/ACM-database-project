@@ -26,13 +26,32 @@ def deliver_issued_token(issued, route_path):
         if mail._flag('ACM_TEST_MODE'):
             return mail.EmailDeliveryResult('Skipped', 'TestMode')
         if not mail._flag('EMAIL_ENABLED'):
-            return mail.EmailDeliveryResult('Skipped', 'Disabled')
-        url = os.getenv('APP_BASE_URL', '').rstrip('/') + route_path + '?' + urlencode({'token': issued.raw_token})
-        sender = (mail.send_password_reset_email if issued.token_type == 'PasswordReset'
-                  else mail.send_verification_email)
-        return sender(issued.email, url)
+            result = mail.EmailDeliveryResult('Skipped', 'Disabled')
+        else:
+            url = os.getenv('APP_BASE_URL', '').rstrip('/') + route_path + '?' + urlencode({'token': issued.raw_token})
+            sender = (mail.send_password_reset_email if issued.token_type == 'PasswordReset'
+                      else mail.send_verification_email)
+            result = sender(issued.email, url)
     except (mail.EmailConfigurationError, ValueError, UnicodeError):
-        return mail.EmailDeliveryResult('Failed', 'ConfigurationOrAddressError')
+        result = mail.EmailDeliveryResult('Failed', 'ConfigurationOrAddressError')
+    if not result.sent:
+        _print_dev_link(issued, route_path)
+    return result
+
+
+def _print_dev_link(issued, route_path):
+    """Local development only: show the link in the server terminal when no
+    email went out. Off unless .env has ACM_DEV_PRINT_LINKS=1. Never enable it
+    on a shared or public server: the link lets anyone use the token."""
+    try:
+        if os.getenv('ACM_DEV_PRINT_LINKS', '0') != '1':
+            return
+        base = os.getenv('APP_BASE_URL', '').rstrip('/') or 'http://127.0.0.1:5000'
+        url = base + route_path + '?' + urlencode({'token': issued.raw_token})
+        label = 'Password reset' if issued.token_type == 'PasswordReset' else 'Email verification'
+        print(f'\n[DEV] {label} link for {issued.email} (no email was sent):\n      {url}\n', flush=True)
+    except Exception:
+        pass
 
 
 def request_password_reset(email, route_path):

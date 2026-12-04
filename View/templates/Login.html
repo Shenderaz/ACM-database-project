@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="stylesheet" href="../static/Login.css">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='Login.css') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
@@ -13,23 +13,82 @@
   <main class="login-container">
     <h1 class="login-title">Log In</h1>
 
-    <form id="login-form" action="{{ url_for('login') }}" method="post">
+    {% if message %}
+      <p class="notice" role="status">{{ message }}</p>
+    {% endif %}
+
+    <form id="login-form" action="{{ url_for('auth.login') }}" method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
       <div class="form-group">
-        <label for="email">Email</label>
-        <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" required>
+        <label for="identifier">Username or email</label>
+        <input type="text" id="identifier" name="identifier"
+               value="{{ identifier or '' }}"
+               placeholder="you@example.com" autocomplete="username"
+               autocapitalize="none" spellcheck="false" maxlength="255" required>
+        <p class="field-error" id="identifier-error"></p>
       </div>
 
       <div class="form-group">
-        <label for="password">Password</label>
-        <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+        <div class="label-row">
+          <label for="password">Password</label>
+          <a class="small-link" href="{{ url_for('auth.forgot_password_form') }}">Forgot password?</a>
+        </div>
+        <div class="password-wrap">
+          <input type="password" id="password" name="password"
+                 placeholder="Enter your password" autocomplete="current-password"
+                 maxlength="128" required>
+          <button type="button" class="toggle-password" id="toggle-password"
+                  aria-controls="password" aria-pressed="false">Show</button>
+        </div>
+        <p class="field-error" id="password-error"></p>
       </div>
+
       <button type="submit" class="submit">Log In</button>
-      <p id="error-message" role="alert"></p>
+      <p id="error-message" role="alert">{{ error or '' }}</p>
     </form>
+
+    <p class="register-line">
+      New here? <a href="{{ url_for('auth.register_form') }}">Create an account</a>
+    </p>
+
     <!-- Guests skip login and can only see the public events page -->
     <form action="{{ url_for('guest.events') }}" method="get" style="margin-top: 12px;">
-      <button type="submit" class="submit">Continue as Guest</button>
+      <button type="submit" class="submit secondary">Continue as Guest</button>
     </form>
   </main>
+
+  <script>
+    // Show / hide password
+    const password = document.getElementById("password");
+    const toggle = document.getElementById("toggle-password");
+    toggle.addEventListener("click", () => {
+      const showing = password.type === "text";
+      password.type = showing ? "password" : "text";
+      toggle.textContent = showing ? "Show" : "Hide";
+      toggle.setAttribute("aria-pressed", String(!showing));
+    });
+
+    // Friendly messages for empty fields. The server checks again,
+    // so this is only a convenience.
+    document.getElementById("login-form").addEventListener("submit", (event) => {
+      const fields = [
+        ["identifier", "Please enter your username or email."],
+        ["password", "Please enter your password."],
+      ];
+      let firstEmpty = null;
+      for (const [id, text] of fields) {
+        const input = document.getElementById(id);
+        const empty = input.value.trim() === "";
+        document.getElementById(id + "-error").textContent = empty ? text : "";
+        input.setAttribute("aria-invalid", String(empty));
+        if (empty && !firstEmpty) firstEmpty = input;
+      }
+      if (firstEmpty) {
+        event.preventDefault();
+        firstEmpty.focus();
+      }
+    });
+  </script>
 </body>
 </html>

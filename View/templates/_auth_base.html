@@ -1,0 +1,22 @@
+{# Shared layout for the login-style account pages (register, verification,
+   forgot and reset password). Uses the same look as Login.html. #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  {# Keeps one-time tokens in the address bar from leaking to other sites #}
+  <meta name="referrer" content="no-referrer">
+  <title>{% block title %}Account{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='Login.css') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <main class="login-container {% block width %}{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

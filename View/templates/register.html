@@ -1,0 +1,168 @@
+{% extends "_auth_base.html" %}
+{% block title %}Create an account{% endblock %}
+{% block width %}wide{% endblock %}
+
+{% block content %}
+  <h1 class="login-title">Create an account</h1>
+
+  {% if error %}
+    <p id="error-message" role="alert">{{ error }}</p>
+  {% endif %}
+
+  <form id="register-form" action="{{ url_for('auth.register') }}" method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <fieldset class="form-section">
+      <legend>Account type</legend>
+      <div class="choice-list">
+        {% for value, label, description in accountTypes %}
+          <label class="choice">
+            <input type="radio" name="account_type" value="{{ value }}"
+                   {% if form.get('account_type', 'Attendee') == value %}checked{% endif %} required>
+            <span>
+              <strong>{{ label }}</strong>
+              <small>{{ description }}</small>
+            </span>
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset class="form-section">
+      <legend>Sign-in details</legend>
+
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" value="{{ form.get('username', '') }}"
+               autocomplete="username" autocapitalize="none" spellcheck="false"
+               minlength="3" maxlength="100" pattern="[A-Za-z0-9_.\-]+" required>
+        <p class="hint">3–100 characters: letters, numbers, dots, dashes or underscores.</p>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" value="{{ form.get('email', '') }}"
+               autocomplete="email" maxlength="255" required>
+        <p class="hint">We'll send a link to confirm this address.</p>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="password-wrap">
+          <input type="password" id="password" name="password" autocomplete="new-password"
+                 minlength="{{ passwordRules.min }}" maxlength="{{ passwordRules.max }}" required>
+          <button type="button" class="toggle-password" aria-controls="password" aria-pressed="false">Show</button>
+        </div>
+        <p class="hint" id="password-hint">
+          {{ passwordRules.min }}–{{ passwordRules.max }} characters. A short sentence is easy to remember.
+        </p>
+      </div>
+
+      <div class="form-group">
+        <label for="confirm_password">Confirm password</label>
+        <div class="password-wrap">
+          <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password"
+                 maxlength="{{ passwordRules.max }}" required>
+          <button type="button" class="toggle-password" aria-controls="confirm_password" aria-pressed="false">Show</button>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="form-section">
+      <legend>About you</legend>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="first_name">First name</label>
+          <input type="text" id="first_name" name="first_name" value="{{ form.get('first_name', '') }}"
+                 autocomplete="given-name" maxlength="100" required>
+        </div>
+        <div class="form-group">
+          <label for="last_name">Last name</label>
+          <input type="text" id="last_name" name="last_name" value="{{ form.get('last_name', '') }}"
+                 autocomplete="family-name" maxlength="100" required>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="phone">Phone <span class="optional">(optional)</span></label>
+          <input type="tel" id="phone" name="phone" value="{{ form.get('phone', '') }}"
+                 autocomplete="tel" maxlength="30">
+        </div>
+        <div class="form-group">
+          <label for="date_of_birth">Date of birth <span class="optional">(optional)</span></label>
+          <input type="date" id="date_of_birth" name="date_of_birth" value="{{ form.get('date_of_birth', '') }}"
+                 autocomplete="bday">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="gender">Gender <span class="optional">(optional)</span></label>
+        <select id="gender" name="gender">
+          <option value="">Choose…</option>
+          {% for option in genders %}
+            <option value="{{ option }}" {% if form.get('gender') == option %}selected{% endif %}>{{ option }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <label class="checkbox" id="volunteer-interest-row">
+        <input type="checkbox" name="volunteer_interest" value="yes"
+               {% if form.get('volunteer_interest') == 'yes' %}checked{% endif %}>
+        I'm interested in volunteering in the future
+      </label>
+
+      <div class="form-group" id="volunteer-notes">
+        <label for="application_notes">Why would you like to volunteer? <span class="optional">(optional)</span></label>
+        <textarea id="application_notes" name="application_notes" rows="3"
+                  maxlength="2000">{{ form.get('application_notes', '') }}</textarea>
+        <p class="hint">An administrator reviews volunteer accounts before they're active.</p>
+      </div>
+    </fieldset>
+
+    <button type="submit" class="submit">Create account</button>
+    <p class="field-error" id="form-error" role="alert"></p>
+  </form>
+
+  <p class="register-line">
+    Already have an account? <a href="{{ url_for('auth.login_form') }}">Log in</a>
+  </p>
+{% endblock %}
+
+{% block scripts %}
+  {% include "_password_toggle.html" %}
+  <script>
+    // Volunteer notes only matter for Volunteer accounts; the interest
+    // checkbox only matters for the others.
+    const notes = document.getElementById("volunteer-notes");
+    const interest = document.getElementById("volunteer-interest-row");
+    function updateAccountType() {
+      const type = document.querySelector('input[name="account_type"]:checked').value;
+      notes.hidden = type !== "Volunteer";
+      interest.hidden = type === "Volunteer";
+    }
+    document.querySelectorAll('input[name="account_type"]').forEach((radio) =>
+      radio.addEventListener("change", updateAccountType));
+    updateAccountType();
+
+    // Quick checks before sending. The server checks everything again.
+    document.getElementById("register-form").addEventListener("submit", (event) => {
+      const password = document.getElementById("password").value;
+      const confirm = document.getElementById("confirm_password").value;
+      let message = "";
+      for (const id of ["username", "email", "first_name", "last_name"]) {
+        if (!document.getElementById(id).value.trim()) {
+          message = "Please fill in your username, email, first name and last name.";
+        }
+      }
+      if (!message && (password.length < {{ passwordRules.min }} || password.length > {{ passwordRules.max }})) {
+        message = "Your password must be {{ passwordRules.min }}–{{ passwordRules.max }} characters long.";
+      } else if (!message && password !== confirm) {
+        message = "The two passwords do not match.";
+      }
+      document.getElementById("form-error").textContent = message;
+      if (message) event.preventDefault();
+    });
+  </script>
+{% endblock %}
