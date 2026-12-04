@@ -1,56 +1,55 @@
-<link 
-  rel="stylesheet" 
-  href="{{ url_for('static', filename='header.css') }}"
->
+<link rel="stylesheet" href="{{ url_for('static', filename='header.css') }}">
+
 <header class="header">
     <div class="header-top">
-      <div class="brand">
-        <a class="logo" href="/events/">
-        <img src="{{ url_for('static', filename='Logos/ACM_Logo.png') }}"
-         alt="{{ org.shortName }} logo">
-</a>
-        <div>
-          <h1>{{ org.shortName }} Dashboard</h1>
-          <p>Appalachian Community Meal Project</p>
+        <!-- Organization Branding -->
+        <div class="brand">
+            <a class="logo" href="{{ url_for('guest.events') if isGuest or not user else url_for('events.index') }}">
+                <img src="{{ url_for('static', filename='Logos/ACM_Logo.png') }}" alt="{{ org.shortName }} logo">
+            </a>
+            <div>
+                <h1>{{ org.shortName }} {% if user and not isGuest %}Dashboard{% endif %}</h1>
+                <p>Appalachian Community Meal Project</p>
+            </div>
         </div>
-      </div>
-      <div class="user">
-        <div class="avatar">{{ user.initials }}</div>
-        <div>
-          <strong>{{ user.fullName }}</strong>
-          <small>{{ user.username }} · {{ user.role }}</small>
-        </div>
-      </div>
+
+        <!-- Account or Guest Navigation -->
+        {% if user and not isGuest %}
+            {% with admin_workspace=false %}
+                {% include '_profile_dropdown.html' %}
+            {% endwith %}
+        {% else %}
+            <a class="guest-sign-in" href="{{ url_for('home') }}">
+                <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                Sign In
+            </a>
+        {% endif %}
     </div>
 
+    <!-- Main Navigation -->
     <nav class="tabs" aria-label="Main">
-
-    {% set tabs = [
-        ('events',     'bi-calendar-event'),
-        ('volunteers', 'bi-people'),
-        ('donors',     'bi-heart'),
-        ('attendees',  'bi-person-check'),
-        ('inventory',  'bi-box-seam'),
-        ('statistics', 'bi-bar-chart')
-    ] %}
-
-    {% for tab, icon in tabs %}
-        <a class="tab {% if activeTab == tab %}active{% endif %}"
-           href="/{{ tab }}/"
-           {% if activeTab == tab %}aria-current="page"{% endif %}>
-            <i class="bi {{ icon }}" aria-hidden="true"></i>
-            {{ tab | capitalize }}
-        </a>
-    {% endfor %}
-
-    {% if user.isAdmin %}
-        <a class="tab admin {% if activeTab == 'users' %}active{% endif %}"
-           href="/users/"
-           {% if activeTab == 'users' %}aria-current="page"{% endif %}>
-            <i class="bi bi-shield-lock" aria-hidden="true"></i>
-            Users
-        </a>
-    {% endif %}
-
-</nav>
-  </header>
+        {% if user and not isGuest %}
+            {% set tabs = [
+                ('events', 'bi-calendar-event'),
+                ('volunteers', 'bi-people'),
+                ('donors', 'bi-heart'),
+                ('attendees', 'bi-person-check'),
+                ('inventory', 'bi-box-seam'),
+                ('statistics', 'bi-bar-chart')
+            ] %}
+            {% for tab, icon in tabs %}
+                <a class="tab {% if activeTab == tab %}active{% endif %}"
+                   href="/{{ tab }}/"
+                   {% if activeTab == tab %}aria-current="page"{% endif %}>
+                    <i class="bi {{ icon }}" aria-hidden="true"></i>
+                    {{ tab | capitalize }}
+                </a>
+            {% endfor %}
+        {% else %}
+            <a class="tab active" href="{{ url_for('guest.events') }}" aria-current="page">
+                <i class="bi bi-calendar-event" aria-hidden="true"></i>
+                Community Events
+            </a>
+        {% endif %}
+    </nav>
+</header>

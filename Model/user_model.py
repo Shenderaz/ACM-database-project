@@ -137,7 +137,10 @@ class User:
     @staticmethod
     def validate_user_id(user_id):
 
-        if type(user_id) is not int or user_id <= 0:
+        if (
+            type(user_id) is not int
+            or not 1 <= user_id <= 2147483647
+        ):
 
             raise ValueError(
                 "Invalid user ID."
@@ -671,11 +674,17 @@ class User:
     @staticmethod
     def _build_search_filters(
         search="",
-        account_status=None
+        account_status=None,
+        role_name=None,
+        email_verified=None
     ):
 
         conditions = []
         parameters = []
+
+        # ------------------------------------------------
+        # Account status filtering
+        # ------------------------------------------------
 
         if account_status is not None:
 
@@ -688,6 +697,10 @@ class User:
             )
 
             parameters.append(account_status)
+
+        # ------------------------------------------------
+        # Account search
+        # ------------------------------------------------
 
         if not isinstance(search, str):
 
@@ -725,6 +738,80 @@ class User:
                 [search_value] * 5
             )
 
+        # ------------------------------------------------
+        # Authorization role filtering
+        # ------------------------------------------------
+
+        if role_name is not None:
+
+            if not isinstance(role_name, str):
+
+                raise ValueError(
+                    "Role name must be a string."
+                )
+
+            role_name = role_name.strip()
+
+            if role_name == "Unassigned":
+
+                conditions.append("""
+                    NOT EXISTS (
+                        SELECT 1
+                        FROM user_roles ur
+                        WHERE ur.user_id = u.id
+                    )
+                """)
+
+            else:
+
+                from Model.role_model import Role
+
+                role_name = Role.validate_role_name(
+                    role_name
+                )
+
+                conditions.append("""
+                    EXISTS (
+                        SELECT 1
+                        FROM user_roles ur
+                        JOIN roles r
+                          ON r.id = ur.role_id
+                        WHERE ur.user_id = u.id
+                          AND r.name = %s
+                    )
+                """)
+
+                parameters.append(role_name)
+
+        # ------------------------------------------------
+        # Email verification filtering
+        # ------------------------------------------------
+
+        if email_verified is not None:
+
+            if type(email_verified) is not bool:
+
+                raise ValueError(
+                    "Email verification filter "
+                    "must be a boolean."
+                )
+
+            if email_verified:
+
+                conditions.append(
+                    "u.email_verified_at IS NOT NULL"
+                )
+
+            else:
+
+                conditions.append(
+                    "u.email_verified_at IS NULL"
+                )
+
+        # ------------------------------------------------
+        # Construct combined WHERE clause
+        # ------------------------------------------------
+
         where_clause = ""
 
         if conditions:
@@ -743,7 +830,10 @@ class User:
         sort="newest",
         limit=100,
         offset=0,
-        connection=None
+        connection=None,
+        *,
+        role_name=None,
+        email_verified=None
     ):
 
         if type(limit) is not int or not 1 <= limit <= 500:
@@ -780,8 +870,10 @@ class User:
 
         where_clause, parameters = (
             User._build_search_filters(
-                search,
-                account_status
+                search=search,
+                account_status=account_status,
+                role_name=role_name,
+                email_verified=email_verified
             )
         )
 
@@ -818,13 +910,18 @@ class User:
     def count(
         search="",
         account_status=None,
-        connection=None
+        connection=None,
+        *,
+        role_name=None,
+        email_verified=None
     ):
 
         where_clause, parameters = (
             User._build_search_filters(
-                search,
-                account_status
+                search=search,
+                account_status=account_status,
+                role_name=role_name,
+                email_verified=email_verified
             )
         )
 

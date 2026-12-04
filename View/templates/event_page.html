@@ -37,6 +37,7 @@
     <main>
 
         <!-- Statistics -->
+        {% if not isGuest %}
         <section class="stats" aria-label="Summary">
 
             <div class="stat">
@@ -91,6 +92,8 @@
 
         </section>
 
+        {% endif %}
+
         <!-- Section Header -->
         <div class="section-head">
 
@@ -103,17 +106,21 @@
                 </p>
             </div>
 
-            {% if not isGuest %}
+            {% if user and not isGuest %}
             <div class="actions">
-                <a class="btn btn-outline" href="/events/history">
+                {% if 'events.view_internal' in effective_permissions %}
+                <a class="btn btn-outline" href="{{ url_for('events.history') }}">
                     <i class="bi bi-clock-history" aria-hidden="true"></i>
                     Event History
                 </a>
 
+                {% endif %}
+                {% if 'events.create' in effective_permissions %}
                 <a class="btn btn-solid" href="{{ url_for('events.new') }}">
                     <i class="bi bi-plus-lg" aria-hidden="true"></i>
                     New Event
                 </a>
+                {% endif %}
             </div>
             {% endif %}
 
@@ -130,7 +137,7 @@
                 type="search"
                 name="q"
                 value="{{ filters.q | default('', true) }}"
-                placeholder="Search by location, type, or impact…"
+                placeholder="{{ 'Search by location or type…' if isGuest else 'Search by location, type, or impact…' }}"
                 aria-label="Search events"
             >
 
@@ -248,6 +255,7 @@
                             </dd>
                         </div>
 
+                        {% if not isGuest %}
                         <div>
                             <dt>Attendance</dt>
                             <dd>
@@ -312,11 +320,11 @@
                             <dd>{{ event.impact or '—' }}</dd>
                         </div>
 
+                        {% endif %}
                     </dl>
 
                     {# Edit Button (never shown to guests) #}
-                    {# TODO: change to {% if user.isAdmin %} once admin login exists #}
-                    {% if not isGuest %}
+                    {% if user and not isGuest and 'events.edit' in effective_permissions %}
                     <div class="card-actions">
                         <a
                             class="btn btn-outline btn-edit"

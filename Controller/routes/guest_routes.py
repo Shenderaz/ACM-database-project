@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template
 
-from Controller.routes.event_routes import ORG, event_list_context
+from Controller.auth_context import ORG
+from Controller.routes.event_routes import event_list_context
 
 guest_bp = Blueprint("guest", __name__)
 

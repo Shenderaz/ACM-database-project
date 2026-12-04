@@ -1,0 +1,44 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='header.css') }}">
+
+<header class="header admin-header">
+    <div class="header-top">
+        <!-- Organization Branding -->
+        <div class="brand">
+            <a class="logo" href="{{ url_for('admin.index') }}">
+                <img src="{{ url_for('static', filename='Logos/ACM_Logo.png') }}" alt="{{ org.shortName }} logo">
+            </a>
+            <div>
+                <h1>{{ org.shortName }} Administration</h1>
+                <p>Appalachian Community Meal Project</p>
+            </div>
+        </div>
+
+        {% with admin_workspace=true %}
+            {% include '_profile_dropdown.html' %}
+        {% endwith %}
+    </div>
+
+    <!-- Administration Navigation -->
+    <nav class="tabs admin-tabs" aria-label="Administration">
+        <a class="tab {% if activeTab == 'overview' %}active{% endif %}"
+           href="{{ url_for('admin.index') }}"
+           {% if activeTab == 'overview' %}aria-current="page"{% endif %}>
+            <i class="bi bi-speedometer2" aria-hidden="true"></i>
+            Overview
+        </a>
+
+        {% set tabs = [
+            ('Users', 'bi-people'),
+            ('Applications', 'bi-clipboard-check'),
+            ('Permissions', 'bi-shield-lock'),
+            ('Restrictions', 'bi-slash-circle'),
+            ('Audit Log', 'bi-clock-history')
+        ] %}
+        {% for label, icon in tabs %}
+            <span class="tab unavailable" aria-disabled="true">
+                <i class="bi {{ icon }}" aria-hidden="true"></i>
+                {{ label }}
+            </span>
+        {% endfor %}
+    </nav>
+</header>

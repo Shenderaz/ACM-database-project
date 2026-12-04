@@ -1,8 +1,53 @@
-from flask import Blueprint, render_template, request, abort
+from flask import (
+    Blueprint,
+    render_template,
+    request,
+    abort,
+    g
+)
+
 from Model.statistics_model import Statistics, PERIODS
+
+from Logic.authorization import require_admin
+from Logic.logic_utils import AuthenticationError, AuthorizationError
 
 statistics_bp = Blueprint("statistics", __name__)
 
+# ============================================================
+# STATISTICS AUTHORIZATION
+# ============================================================
+
+@statistics_bp.before_request
+def authorize_statistics_request():
+    """Protect internal statistics and reporting data."""
+
+    identity = g.get("identity")
+
+    if identity is None:
+        abort(401)
+
+    permissions = {
+        "statistics.index": "statistics.view_internal",
+        "statistics.data": "statistics.view_internal",
+    }
+
+    permission_name = permissions.get(request.endpoint)
+
+    if permission_name is None:
+        abort(403)
+
+    try:
+        require_admin(
+            identity.user_id,
+            identity.session_version,
+            permission_name
+        )
+
+    except AuthenticationError:
+        abort(401)
+
+    except AuthorizationError:
+        abort(403)
 
 def get_period():
     """Read the reporting period, rejecting unknown values."""

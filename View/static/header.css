@@ -142,6 +142,156 @@ a {
   font-weight: 500;
 }
 
+/* ---------- Profile Dropdown ---------- */
+
+.profile-dropdown {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.profile-dropdown > summary {
+    list-style: none;
+}
+
+.profile-dropdown > summary::-webkit-details-marker {
+    display: none;
+}
+
+.profile-dropdown .user {
+    transition: background 0.15s ease;
+}
+
+.profile-dropdown .user:hover {
+    background: var(--brown);
+}
+
+.profile-dropdown[open] .user {
+    background: var(--brown);
+}
+
+.user-info {
+    min-width: 0;
+}
+
+.profile-chevron {
+    margin-left: 4px;
+    font-size: 12px;
+    transition: transform 0.2s ease;
+}
+
+.profile-dropdown[open] .profile-chevron {
+    transform: rotate(180deg);
+}
+
+/* ---------- Profile Menu ---------- */
+
+.profile-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 1000;
+
+    width: 280px;
+    max-width: calc(100vw - 36px);
+    padding: 8px;
+
+    background: var(--white);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.profile-menu-label {
+    padding: 10px 12px 6px;
+
+    color: var(--brown);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.profile-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    width: 100%;
+    padding: 11px 12px;
+
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+
+    color: var(--green-dark);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+
+    cursor: pointer;
+}
+
+.profile-menu-item i {
+    width: 18px;
+    font-size: 16px;
+    text-align: center;
+}
+
+.profile-menu-item:hover {
+    background: var(--cream);
+}
+
+.profile-menu-item.admin {
+    color: var(--brown);
+    font-weight: 600;
+}
+
+.profile-menu-item.sign-out {
+    color: #a33d3d;
+}
+
+.profile-menu-divider {
+    height: 1px;
+    margin: 6px 4px;
+    background: var(--line);
+}
+
+/* Temporary styling for unfinished destinations */
+
+.profile-menu-item.unavailable {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.profile-menu-item.unavailable:hover {
+    background: transparent;
+}
+
+/* ---------- Guest Sign In ---------- */
+
+.guest-sign-in {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 12px 18px;
+
+    background: var(--orange-dark);
+    color: var(--white);
+    border-radius: 8px;
+
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.guest-sign-in:hover {
+    background: var(--brown);
+}
+
 /* ---------- Navigation Tabs ---------- */
 .tabs {
   display: flex;
@@ -170,17 +320,53 @@ a {
   color: var(--green);
 }
 
-.tab.admin {
-  color: var(--orange-dark);
+/* ---------- Responsive ---------- */
+
+@media (max-width: 700px) {
+    :root {
+        --page-x: 18px;
+    }
+
+    .tabs {
+        overflow-x: auto;
+    }
+
+    .header-top {
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .profile-dropdown {
+        margin-left: auto;
+    }
+
+    .profile-menu {
+        width: 260px;
+    }
+
+    .brand {
+        gap: 10px;
+    }
+
+    .brand h1 {
+        font-size: 24px;
+    }
+
+    .brand p {
+        font-size: 10px;
+    }
 }
 
-/* ---------- Responsive ---------- */
-@media (max-width: 700px) {
-  :root {
-    --page-x: 18px;           /* header and main both shrink together */
-  }
+@media (max-width: 420px) {
+    .user {
+        padding: 8px 12px;
+    }
 
-  .tabs {
-    overflow-x: auto;
-  }
+    .user strong {
+        font-size: 13px;
+    }
+
+    .user small {
+        font-size: 11px;
+    }
 }
