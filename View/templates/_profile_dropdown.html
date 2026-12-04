@@ -1,0 +1,45 @@
+<!-- Shared authenticated account menu -->
+{% if user and not isGuest %}
+    <details class="profile-dropdown">
+        <summary class="user">
+            <div class="avatar">{{ user.initials }}</div>
+            <div class="user-info">
+                <strong>{{ user.fullName }}</strong>
+                <small>{{ user.username }} · {{ user.role }}</small>
+            </div>
+            <i class="bi bi-chevron-down profile-chevron" aria-hidden="true"></i>
+        </summary>
+
+        <nav class="profile-menu" aria-label="Account">
+            <div class="profile-menu-label">Personal Account</div>
+            {% for label, icon in [('My Profile', 'bi-person'), ('Notifications', 'bi-bell'), ('Preferences', 'bi-gear'), ('Change Password', 'bi-lock')] %}
+                <span class="profile-menu-item unavailable" aria-disabled="true">
+                    <i class="bi {{ icon }}" aria-hidden="true"></i>
+                    {{ label }}
+                </span>
+            {% endfor %}
+
+            {% if user.isAdmin and 'users.manage' in effective_permissions %}
+                <div class="profile-menu-divider"></div>
+                <div class="profile-menu-label">Administration</div>
+                {% if admin_workspace|default(false) %}
+                    <a class="profile-menu-item admin" href="{{ url_for('events.index') }}">
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                        Main Dashboard
+                    </a>
+                {% else %}
+                    <a class="profile-menu-item admin" href="{{ url_for('admin.index') }}">
+                        <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                        Administration Dashboard
+                    </a>
+                {% endif %}
+            {% endif %}
+
+            <div class="profile-menu-divider"></div>
+            <span class="profile-menu-item sign-out unavailable" aria-disabled="true">
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                Sign Out
+            </span>
+        </nav>
+    </details>
+{% endif %}

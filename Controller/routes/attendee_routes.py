@@ -1,19 +1,46 @@
 from datetime import date
 
 from mysql.connector.errors import IntegrityError
-from flask import Blueprint, render_template, request, abort, redirect, url_for
+from flask import Blueprint, render_template, request, abort, redirect, url_for, g
 from Model.attendee_model import Attendee, CONTACT_METHODS, ENTRY_TYPES, GENDERS
-from Controller.routes.event_routes import ORG, TEMP_USER
+from Logic.authorization import require_admin
+from Logic.logic_utils import AuthenticationError, AuthorizationError
 
 attendee_bp = Blueprint("attendees", __name__)
 
 
+@attendee_bp.before_request
+def authorize_attendee_request():
+    """Protect internal attendee routes during the admin demonstration."""
+    identity = g.get("identity")
+    if identity is None:
+        abort(401)
+
+    permissions = {
+        "attendees.index": "attendees.view_all",
+        "attendees.detail": "attendees.view_all",
+        "attendees.new": "attendees.create",
+        "attendees.create": "attendees.create",
+        "attendees.edit": "attendees.edit",
+        "attendees.update": "attendees.edit",
+    }
+    # Permanent deletion and unrecognized endpoints are denied by default.
+    permission_name = permissions.get(request.endpoint)
+    if permission_name is None:
+        abort(403)
+
+    try:
+        require_admin(identity.user_id, identity.session_version, permission_name)
+    except AuthenticationError:
+        abort(401)
+    except AuthorizationError:
+        abort(403)
+
+
 def page(template, **context):
-    """Render an attendees template with the shared header info."""
+    """Render an attendees template with the authenticated header context."""
     return render_template(
         template,
-        org=ORG,
-        user=TEMP_USER,
         activeTab="attendees",
         entryTypes=Attendee.get_entry_types(),
         genders=GENDERS,
@@ -222,7 +249,7 @@ def update(attendee_id):
     ))
 
 
-# Remove an attendee (HTML form)
+# Remove an attendee (HTML form; blocked by authorization hook for now)
 @attendee_bp.post("/<int:attendee_id>/delete")
 def delete(attendee_id):
     attendee = Attendee.get_by_id(attendee_id)

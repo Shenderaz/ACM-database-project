@@ -6,6 +6,7 @@ from Controller.routes.donor_routes import donor_bp
 from Controller.routes.volunteer_routes import volunteer_bp
 from Controller.routes.statistics_routes import statistics_bp
 from Controller.routes.guest_routes import guest_bp
+from Controller.routes.admin_routes import admin_bp
 from Database.setup_db import setup_database
 
 def create_app():
@@ -47,6 +48,12 @@ def create_app():
     app.register_blueprint(
         guest_bp,
         url_prefix="/guest"
+    )
+
+    # Register Administration routes
+    app.register_blueprint(
+        admin_bp,
+        url_prefix="/admin"
     )
 
     # Default homepage: Login

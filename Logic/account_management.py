@@ -740,8 +740,417 @@ def get_my_latest_volunteer_application(
     )
 
 # ============================================================
+# ADMINISTRATIVE USER RETRIEVAL
+# ============================================================
+
+def get_admin_users(
+    user_id,
+    session_version,
+    search="",
+    account_status=None,
+    role_name=None,
+    email_verified=None,
+    sort="newest",
+    page=1,
+    page_size=25
+):
+    """
+    Retrieve a paginated list of user accounts for
+    authorized administrative account management.
+
+    Supports combined search, account status, role
+    and email verification filters.
+
+    Sensitive authentication information is excluded
+    from the returned account records.
+    """
+
+    with logic_transaction() as connection:
+
+        # ====================================================
+        # ADMINISTRATIVE AUTHORIZATION
+        # ====================================================
+
+        require_admin(
+            user_id=user_id,
+            session_version=session_version,
+            permission_name="users.manage",
+            connection=connection
+        )
+
+        # ====================================================
+        # VALIDATE LISTING PARAMETERS
+        # ====================================================
+
+        if type(page) is not int or page < 1:
+
+            raise ValidationError(
+                "Page must be a positive integer."
+            )
+
+        if (
+            type(page_size) is not int
+            or not 1 <= page_size <= 100
+        ):
+
+            raise ValidationError(
+                "Page size must be between 1 and 100."
+            )
+
+        if not isinstance(search, str):
+
+            raise ValidationError(
+                "Search must be a string."
+            )
+
+        search = search.strip()
+
+        allowed_sorts = (
+            "newest",
+            "oldest",
+            "username",
+            "name",
+            "status",
+            "last_login"
+        )
+
+        if sort not in allowed_sorts:
+
+            raise ValidationError(
+                "Invalid account sorting option."
+            )
+
+        # ====================================================
+        # COUNT MATCHING ACCOUNTS
+        # ====================================================
+
+        try:
+
+            total_records = User.count(
+                search=search,
+                account_status=account_status,
+                role_name=role_name,
+                email_verified=email_verified,
+                connection=connection
+            )
+
+        except ValueError as error:
+
+            raise ValidationError(str(error)) from error
+
+        # ====================================================
+        # CALCULATE PAGINATION
+        # ====================================================
+
+        total_pages = max(
+            1,
+            (total_records + page_size - 1) // page_size
+        )
+
+        page = min(
+            page,
+            total_pages
+        )
+
+        offset = (
+            (page - 1) * page_size
+        )
+
+        # ====================================================
+        # RETRIEVE MATCHING ACCOUNTS
+        # ====================================================
+
+        records = User.get_all(
+            search=search,
+            account_status=account_status,
+            role_name=role_name,
+            email_verified=email_verified,
+            sort=sort,
+            limit=page_size,
+            offset=offset,
+            connection=connection
+        )
+
+        # ====================================================
+        # RETRIEVE ASSIGNED AUTHORIZATION ROLES
+        # ====================================================
+
+        user_ids = [
+            record["id"]
+            for record in records
+        ]
+
+        assigned_roles = Role.get_role_names_for_users(
+            user_ids,
+            connection=connection
+        )
+
+        # ====================================================
+        # CONSTRUCT SAFE ACCOUNT RECORDS
+        # ====================================================
+
+        users = []
+
+        for record in records:
+
+            first_name = record["first_name"]
+            last_name = record["last_name"]
+
+            full_name = " ".join(
+                name
+                for name in (first_name, last_name)
+                if name
+            ).strip()
+
+            users.append({
+                "id": record["id"],
+                "username": record["username"],
+                "email": record["email"],
+                "first_name": first_name,
+                "last_name": last_name,
+                "full_name": (
+                    full_name or record["username"]
+                ),
+                "account_status": record[
+                    "account_status"
+                ],
+                "email_verified": (
+                    record["email_verified_at"]
+                    is not None
+                ),
+                "email_verified_at": record[
+                    "email_verified_at"
+                ],
+                "roles": assigned_roles[
+                    record["id"]
+                ],
+                "created_at": record["created_at"],
+                "last_login": record["last_login"],
+                "is_current_user": (
+                    record["id"] == user_id
+                )
+            })
+
+        # ====================================================
+        # RETURN ADMINISTRATIVE LISTING
+        # ====================================================
+
+        return {
+            "users": users,
+            "pagination": {
+                "page": page,
+                "page_size": page_size,
+                "total_records": total_records,
+                "total_pages": total_pages,
+                "has_previous": page > 1,
+                "has_next": page < total_pages,
+                "first_record": (
+                    offset + 1 if users else 0
+                ),
+                "last_record": (
+                    offset + len(users) if users else 0
+                )
+            },
+            "filters": {
+                "search": search,
+                "account_status": account_status,
+                "role_name": role_name,
+                "email_verified": email_verified,
+                "sort": sort
+            }
+        }
+
+# ============================================================
+# ADMINISTRATIVE ACCOUNT DETAIL RETRIEVAL
+# ============================================================
+
+def get_admin_user_details(
+    user_id,
+    session_version,
+    target_user_id
+):
+    """
+    Retrieve an individual account and its associated
+    profile and authorization roles for administrative
+    account management.
+
+    An active, verified Administrator with the
+    users.manage permission is required.
+
+    Sensitive authentication information is excluded.
+    """
+
+    with logic_transaction() as connection:
+
+        # ====================================================
+        # ADMINISTRATIVE AUTHORIZATION
+        # ====================================================
+
+        require_admin(
+            user_id=user_id,
+            session_version=session_version,
+            permission_name="users.manage",
+            connection=connection
+        )
+
+        # ====================================================
+        # VALIDATE TARGET ACCOUNT IDENTIFIER
+        # ====================================================
+
+        try:
+
+            User.validate_user_id(
+                target_user_id
+            )
+
+        except ValueError as error:
+
+            raise ValidationError(str(error)) from error
+
+        # ====================================================
+        # RETRIEVE TARGET ACCOUNT
+        # ====================================================
+
+        account = User.get_by_id(
+            target_user_id,
+            connection=connection
+        )
+
+        if account is None:
+
+            raise NotFoundError(
+                "Account not found."
+            )
+
+        # ====================================================
+        # RETRIEVE ACCOUNT PROFILE
+        # ====================================================
+
+        profile = UserProfile.get_by_user_id(
+            target_user_id,
+            connection=connection
+        )
+
+        # ====================================================
+        # RETRIEVE AUTHORIZATION ROLES
+        # ====================================================
+
+        roles = Role.get_user_role_names(
+            target_user_id,
+            connection=connection
+        )
+
+        # ====================================================
+        # CONSTRUCT SAFE PROFILE INFORMATION
+        # ====================================================
+
+        profile_details = None
+        full_name = account["username"]
+
+        if profile is not None:
+
+            full_name = " ".join(
+                name
+                for name in (
+                    profile["first_name"],
+                    profile["last_name"]
+                )
+                if name
+            ).strip() or account["username"]
+
+            profile_details = {
+                "first_name": profile["first_name"],
+                "last_name": profile["last_name"],
+                "phone": profile["phone"],
+                "phone_verified": (
+                    profile["phone_verified_at"]
+                    is not None
+                ),
+                "date_of_birth": profile["date_of_birth"],
+                "gender": profile["gender"],
+                "volunteer_interest": bool(
+                    profile["volunteer_interest"]
+                )
+            }
+
+        # ====================================================
+        # RETURN ADMINISTRATIVE ACCOUNT DETAILS
+        # ====================================================
+
+        return {
+            "id": account["id"],
+            "username": account["username"],
+            "email": account["email"],
+            "full_name": full_name,
+            "account_status": account["account_status"],
+            "email_verified": (
+                account["email_verified_at"] is not None
+            ),
+            "email_verified_at": account[
+                "email_verified_at"
+            ],
+            "created_at": account["created_at"],
+            "last_login": account["last_login"],
+            "roles": roles,
+            "profile": profile_details,
+            "is_current_user": (
+                target_user_id == user_id
+            )
+        }
+
+# ============================================================
 # ADMINISTRATIVE APPLICATION RETRIEVAL
 # ============================================================
+
+def get_admin_summary(
+    user_id,
+    session_version
+):
+    """
+    Retrieve aggregate account management statistics
+    for the Administration Overview dashboard.
+
+    An active, verified Administrator account with
+    the users.manage permission is required.
+
+    All summary counts are retrieved through their
+    respective Models within a shared transaction.
+    """
+
+    with logic_transaction() as connection:
+
+        # ====================================================
+        # TRANSACTIONAL ADMINISTRATIVE AUTHORIZATION
+        # ====================================================
+
+        require_transaction_permission(
+            user_id=user_id,
+            session_version=session_version,
+            permission_name="users.manage",
+            connection=connection,
+            admin_required=True
+        )
+
+        # ====================================================
+        # RETRIEVE ADMINISTRATIVE SUMMARY COUNTS
+        # ====================================================
+
+        return {
+            "total_users": User.count(
+                connection=connection
+            ),
+            "active_accounts": User.count(
+                account_status="Active",
+                connection=connection
+            ),
+            "pending_applications": AccountApplication.count(
+                application_status="Pending",
+                connection=connection
+            ),
+            "active_restrictions": PersonRestriction.count_active(
+                connection=connection
+            )
+        }
 
 def _require_application_review_access(
     user_id,

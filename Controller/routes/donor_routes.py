@@ -1,14 +1,62 @@
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from flask import Blueprint, render_template, request, abort, redirect, url_for
+from flask import (
+    Blueprint,
+    render_template,
+    request,
+    abort,
+    redirect,
+    url_for,
+    g
+)
 from Model.donor_model import (
     Donor, TABLE_FIELDS, DONOR_STATUSES, CONTACT_METHODS, DONATION_TYPES
 )
-from Controller.routes.event_routes import ORG, TEMP_USER
+from Logic.authorization import require_admin
+from Logic.logic_utils import AuthenticationError, AuthorizationError
 
 donor_bp = Blueprint("donors", __name__)
 
+# ============================================================
+# DONOR AUTHORIZATION
+# ============================================================
+
+@donor_bp.before_request
+def authorize_donor_request():
+    """Protect donor records and operations."""
+
+    identity = g.get("identity")
+
+    if identity is None:
+        abort(401)
+
+    permissions = {
+        "donors.index": "donors.view_all",
+        "donors.detail": "donors.view_all",
+        "donors.new": "donors.create",
+        "donors.create": "donors.create",
+        "donors.update": "donors.edit",
+        "donors.add_donation": "donors.edit",
+    }
+
+    permission_name = permissions.get(request.endpoint)
+
+    if permission_name is None:
+        abort(403)
+
+    try:
+        require_admin(
+            identity.user_id,
+            identity.session_version,
+            permission_name
+        )
+
+    except AuthenticationError:
+        abort(401)
+
+    except AuthorizationError:
+        abort(403)
 
 def api_fields(data):
     """Keep only donor columns from JSON. Accepts "name" or "fullname" for the name."""
@@ -25,11 +73,10 @@ def wants_html():
 
 
 def page(template, **context):
-    """Render a donors template with the shared header info."""
+    """Render a donors template with authenticated account information."""
+
     return render_template(
         template,
-        org=ORG,
-        user=TEMP_USER,
         activeTab="donors",
         donorStatuses=DONOR_STATUSES,
         contactMethods=CONTACT_METHODS,

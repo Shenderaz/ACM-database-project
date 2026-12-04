@@ -1,8 +1,9 @@
-from flask import Blueprint, render_template, request, abort, redirect, url_for
+from flask import Blueprint, render_template, request, abort, redirect, url_for, g
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from Model.event_model import Event
-from Logic.logic_utils import logic_transaction
+from Logic.logic_utils import (logic_transaction, AuthenticationError, AuthorizationError)
+from Logic.authorization import require_admin as authorize_admin
 
 event_bp = Blueprint("events", __name__)
 
@@ -11,16 +12,6 @@ ORG = {
     "shortName": "ACM",
     "name": "ACM"
 }
-
-# Temporary user information until login is finished
-TEMP_USER = {
-    "initials": "JD",
-    "fullName": "Example User",
-    "username": "example",
-    "role": "User",
-    "isAdmin": False
-}
-
 
 STATUSES = [
     {"id": "upcoming", "name": "Upcoming"},
@@ -49,15 +40,35 @@ MONEY_FIELDS = {
 TEXT_FIELDS = ("impact", "dietary_restrictions", "food_preferences")
 
 
-def require_admin():
-    """Stop the request unless the signed-in user is an admin.
+def require_admin(permission_name="events.edit"):
+    """Require an authenticated administrator with the effective permission."""
+    identity = g.get("identity")
+    if identity is None:
+        abort(401)
+    try:
+        return authorize_admin(identity.user_id, identity.session_version, permission_name)
+    except AuthenticationError:
+        abort(401)
+    except AuthorizationError:
+        abort(403)
 
-    TODO: There is no admin login yet, so for now everyone may edit events.
-    Once admin login exists, uncomment the check below and wrap the Edit
-    buttons in event_page.html and event_detail.html in {% if user.isAdmin %}.
-    """
-    # if not TEMP_USER.get("isAdmin"):
-    #     abort(403)
+
+@event_bp.before_request
+def authorize_event_request():
+    """Protect internal event routes during the administrator demonstration."""
+    permissions = {
+        "events.index": "events.view_internal",
+        "events.detail": "events.view_internal",
+        "events.history": "events.view_internal",
+        "events.new": "events.create",
+        "events.create": "events.create",
+        "events.edit": "events.edit",
+        "events.update": "events.edit"
+    }
+    permission_name = permissions.get(request.endpoint)
+    if permission_name is None:
+        abort(403)
+    require_admin(permission_name)
 
 
 def form_values(event):
@@ -150,8 +161,6 @@ def page(template, **context):
     """Render an events template with the shared header info."""
     return render_template(
         template,
-        org=ORG,
-        user=TEMP_USER,
         activeTab="events",
         **context
     )
@@ -235,8 +244,6 @@ def detail(event_id):
 # Display the form for editing an event (admins only)
 @event_bp.get("/<int:event_id>/edit")
 def edit(event_id):
-    require_admin()
-
     event = Event.get_by_id(event_id)
 
     if event is None:
@@ -256,8 +263,6 @@ def edit(event_id):
 # Save changes to an event (admins only)
 @event_bp.post("/<int:event_id>/edit")
 def update(event_id):
-    require_admin()
-
     if Event.get_by_id(event_id) is None:
         abort(404)
 
@@ -293,7 +298,7 @@ def history():
         if event["status"] in ("completed", "cancelled")
     ]
 
-    return render_template(
+    return page(
         "event_history.html",
         events=past_events
     )
