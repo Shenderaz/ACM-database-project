@@ -103,6 +103,7 @@
                 </p>
             </div>
 
+            {% if not isGuest %}
             <div class="actions">
                 <a class="btn btn-outline" href="/events/history">
                     <i class="bi bi-clock-history" aria-hidden="true"></i>
@@ -114,6 +115,7 @@
                     New Event
                 </a>
             </div>
+            {% endif %}
 
         </div>
 
@@ -121,7 +123,7 @@
         <form
             class="filters"
             method="get"
-            action="{{ url_for('events.index') }}"
+            action="{{ url_for('guest.events') if isGuest else url_for('events.index') }}"
         >
 
             <input
@@ -205,7 +207,7 @@
             {% if not events %}
                 <p class="empty">
                     No events match your filters.
-                    Clear the search or create a new event.
+                    {% if isGuest %}Try clearing the search.{% else %}Clear the search or create a new event.{% endif %}
                 </p>
             {% endif %}
 
@@ -222,13 +224,18 @@
                         <span class="status {{ event.statusSlug }}">
                             {{ event.status | capitalize }}
                         </span>
+
                     </div>
 
                     <!-- Event Location -->
                     <h3>
-                        <a href="{{ url_for('events.detail', event_id=event.id) }}">
+                        {% if isGuest %}
                             {{ event.location }}
-                        </a>
+                        {% else %}
+                            <a href="{{ url_for('events.detail', event_id=event.id) }}">
+                                {{ event.location }}
+                            </a>
+                        {% endif %}
                     </h3>
 
                     <!-- Event Details -->
@@ -306,6 +313,21 @@
                         </div>
 
                     </dl>
+
+                    {# Edit Button (never shown to guests) #}
+                    {# TODO: change to {% if user.isAdmin %} once admin login exists #}
+                    {% if not isGuest %}
+                    <div class="card-actions">
+                        <a
+                            class="btn btn-outline btn-edit"
+                            href="{{ url_for('events.edit', event_id=event.id) }}"
+                            aria-label="Edit {{ event.location }}"
+                        >
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                            Edit Event
+                        </a>
+                    </div>
+                    {% endif %}
 
                 </article>
 

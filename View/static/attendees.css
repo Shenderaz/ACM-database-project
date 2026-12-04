@@ -86,9 +86,11 @@ p {
   font-size: 14px;
 }
 
-.attendees-header > button,
+.attendees-header > .primary-action,
 form footer button[type="submit"] {
-  border: 1px solid var(--orange-dark);
+  display: inline-block;
+  text-decoration: none;
+  border: 1px solid var(--forest);
   border-radius: 6px;
   padding: 11px 18px;
   background: var(--orange-dark);
@@ -101,7 +103,7 @@ form footer button[type="submit"] {
     box-shadow 160ms ease;
 }
 
-.attendees-header > button:hover,
+.attendees-header > .primary-action:hover,
 form footer button[type="submit"]:hover {
   background: var(--green-dark);
   box-shadow: 0 6px 14px rgb(45 80 22 / 18%);
@@ -287,8 +289,17 @@ form footer button[type="submit"]:hover {
   margin-top: 18px;
 }
 
+.attendee-card > footer form {
+  flex: 1;
+  display: flex;
+  margin: 0;
+}
+
+.attendee-card > footer a,
 .attendee-card > footer button {
   flex: 1;
+  text-align: center;
+  text-decoration: none;
   border: 1.5px solid var(--forest);
   border-radius: 5px;
   padding: 8px 12px;
@@ -301,10 +312,19 @@ form footer button[type="submit"]:hover {
     color 150ms ease;
 }
 
-.attendee-card > footer button:last-child,
-.attendee-card > footer button:hover {
+.attendee-card > footer a:hover {
   background: var(--forest);
   color: var(--cream);
+}
+
+.attendee-card > footer button {
+  border-color: var(--terracotta);
+  color: var(--terracotta);
+}
+
+.attendee-card > footer button:hover {
+  background: var(--terracotta);
+  color: var(--white);
 }
 
 /* Registration page */
@@ -316,7 +336,9 @@ form footer button[type="submit"]:hover {
   margin-bottom: 28px;
 }
 
-.register-attendee > header > button {
+.register-attendee > header > .back-link {
+  text-decoration: none;
+  white-space: nowrap;
   border: 1.5px solid var(--forest);
   border-radius: 5px;
   padding: 9px 14px;
@@ -326,7 +348,7 @@ form footer button[type="submit"]:hover {
   font-weight: 700;
 }
 
-.register-attendee > header > button:hover {
+.register-attendee > header > .back-link:hover {
   background: var(--forest);
   color: var(--cream);
 }
@@ -439,24 +461,96 @@ form footer button[type="submit"]:hover {
   padding-top: 24px;
 }
 
-.register-attendee form footer button {
+.register-attendee form footer button,
+.register-attendee form footer .cancel-link {
   border-radius: 5px;
   padding: 10px 17px;
   font-weight: 700;
 }
 
-.register-attendee form footer button:not([type="submit"]) {
+.register-attendee form footer button:not([type="submit"]),
+.register-attendee form footer .cancel-link {
   border: 1.5px solid var(--forest);
   background: var(--white);
   color: var(--forest);
+  text-decoration: none;
 }
 
-.register-attendee form footer button:not([type="submit"]):hover {
+.register-attendee form footer button:not([type="submit"]):hover,
+.register-attendee form footer .cancel-link:hover {
   background: #f0f7e8;
 }
 
-.register-attendee form footer button:last-child {
+.register-attendee form footer .cancel-link {
   margin-left: auto;
+}
+
+/* Messages, filters and empty state */
+
+.flash-message,
+.form-error {
+  margin-bottom: 20px;
+  border-radius: 6px;
+  padding: 11px 14px;
+  font-weight: 600;
+}
+
+.flash-message {
+  border: 1px solid var(--light-green);
+  background: #f0f7e8;
+  color: var(--forest);
+}
+
+.form-error {
+  border: 1px solid #fecdca;
+  background: #fef3f2;
+  color: #b42318;
+}
+
+.attendee-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.attendee-filters input,
+.attendee-filters select {
+  min-height: 40px;
+  border: 1.5px solid #d4cec2;
+  border-radius: 5px;
+  padding: 7px 10px;
+  background: var(--white);
+}
+
+.attendee-filters input {
+  flex: 1 1 260px;
+}
+
+.attendee-filters button {
+  min-height: 40px;
+  border: 1.5px solid var(--forest);
+  border-radius: 5px;
+  padding: 7px 16px;
+  background: var(--forest);
+  color: var(--cream);
+  font-weight: 700;
+}
+
+.attendee-filters a,
+.empty-state a {
+  color: var(--forest);
+  font-weight: 700;
+}
+
+.empty-state {
+  border: 1.5px dashed var(--light-border);
+  border-radius: 10px;
+  padding: 32px;
+  background: var(--white);
+  color: var(--muted-brown);
+  text-align: center;
 }
 
 /* Responsive layout */
@@ -480,8 +574,9 @@ form footer button[type="submit"]:hover {
     flex-direction: column;
   }
 
-  .attendees-header > button {
+  .attendees-header > .primary-action {
     width: 100%;
+    text-align: center;
   }
 
   .monthly-summary > div,
@@ -503,7 +598,8 @@ form footer button[type="submit"]:hover {
   }
 
   .register-attendee form footer button,
-  .register-attendee form footer button:last-child {
+  .register-attendee form footer .cancel-link {
+    text-align: center;
     width: 100%;
     margin-left: 0;
   }

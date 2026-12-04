@@ -29,6 +29,10 @@ NOTIFICATION_DELIVERY_MIGRATION = (
 )
 
 EVENT_INVENTORY_MIGRATION = "009_event_inventory_integrity"
+DONATION_PRECISION_MIGRATION = "010_donation_precision"
+PERSON_ACCESS_MIGRATION = "011_person_access_permissions"
+ATTENDEE_PROFILE_MIGRATION = "012_attendee_profile_fields"
+EVENT_SUBSCRIPTION_MIGRATION = "013_individual_event_subscriptions"
 
 ACCOUNT_SEED_LOCK = (
     f"{DATABASE_NAME}.account_seed"
@@ -1627,6 +1631,95 @@ def update_donors_table(cursor):
 
 
 # ============================================================
+# DONATION PRECISION MIGRATION
+# ============================================================
+
+def get_donation_amount_column(cursor):
+    """Inspect the donor total column without modifying it."""
+
+    validate_migration_database(cursor)
+
+    cursor.execute("""
+        SELECT column_type, is_nullable, column_default,
+               extra, column_comment
+        FROM information_schema.columns
+        WHERE table_schema = %s
+          AND table_name = 'donors'
+          AND column_name = 'amount_donated'
+    """, (DATABASE_NAME,))
+
+    row = cursor.fetchone()
+
+    if row is None:
+        raise RuntimeError("Missing donors.amount_donated column.")
+
+    return tuple(row)
+
+
+def validate_donation_precision_structure(cursor):
+    """Validate the exact monetary column definition."""
+
+    kind, nullable, default, extra, comment = (
+        get_donation_amount_column(cursor)
+    )
+
+    if (
+        kind.lower() != "decimal(15,2)"
+        or nullable != "NO"
+        or str(default) not in ("0", "0.0", "0.00")
+        or extra
+    ):
+        raise RuntimeError(
+            "Incompatible donors.amount_donated definition. "
+            "Manual review required."
+        )
+
+    print("Donation precision structure validated")
+
+
+def update_donation_precision(cursor):
+    """
+    Widen the signed integer donor total to exact decimal currency.
+
+    Run under the database setup lock with application writers stopped.
+    Every signed INT value fits exactly in DECIMAL(15,2).
+    Do not recalculate historical totals from donation records.
+    MySQL DDL implicitly commits; the caller commits the marker.
+    """
+
+    validate_migration_database(cursor)
+
+    if migration_exists(cursor, DONATION_PRECISION_MIGRATION):
+        validate_donation_precision_structure(cursor)
+        print("Donation precision migration already completed")
+        return
+
+    kind, nullable, default, extra, comment = (
+        get_donation_amount_column(cursor)
+    )
+
+    if kind.lower() in ("int", "int(11)"):
+        if nullable != "NO" or str(default) != "0" or extra or comment:
+            raise RuntimeError(
+                "Unrecognized legacy donors.amount_donated definition. "
+                "Manual review required."
+            )
+
+        cursor.execute(f"""
+            ALTER TABLE `{DATABASE_NAME}`.`donors`
+            MODIFY COLUMN `amount_donated`
+                DECIMAL(15,2) NOT NULL DEFAULT 0.00
+        """)
+
+        print("Updated donors.amount_donated to DECIMAL(15,2)")
+
+    validate_donation_precision_structure(cursor)
+    record_migration(cursor, DONATION_PRECISION_MIGRATION)
+
+    print("Donation precision migration completed")
+
+
+# ============================================================
 # VOLUNTEER TABLE MIGRATIONS
 # ============================================================
 
@@ -1657,6 +1750,17 @@ def update_volunteers_table(cursor):
 def update_attendees_table(cursor):
 
     validate_migration_database(cursor)
+
+    # Registration form fields
+    add_missing_columns(
+        cursor,
+        "attendees",
+        {
+            "name": "VARCHAR(150) NULL",
+            "volunteer_interest": "BOOLEAN NOT NULL DEFAULT FALSE",
+            "first_shared_at": "DATE NULL"
+        }
+    )
 
     add_user_relationship(
         cursor,
@@ -4421,6 +4525,395 @@ def record_initial_admin_creation(cursor):
         cursor,
         INITIAL_ADMIN_MIGRATION
     )
+
+
+# ============================================================
+# PERSON ACCESS PERMISSION MIGRATION
+# ============================================================
+
+def update_person_access_permissions(cursor):
+    """Apply baseline grants once, after seeding, under the setup lock.
+
+    Caller must stop application writers and commit on success or roll
+    back on failure. No DDL or internal commits are performed.
+    """
+    validate_migration_database(cursor)
+    if not migration_exists(cursor, ACCOUNT_SEED_MIGRATION):
+        raise RuntimeError("Account seed must be completed first.")
+    if migration_exists(cursor, PERSON_ACCESS_MIGRATION):
+        print("Person access permission migration already completed")
+        return False
+
+    cursor.execute("""
+        SELECT table_name, engine FROM information_schema.tables
+        WHERE table_schema = %s
+    """, (DATABASE_NAME,))
+    engines = dict(cursor.fetchall())
+    for table in ("roles", "permissions", "role_permissions", "users",
+                  "user_roles", "schema_migrations"):
+        if (engines.get(table) or "").upper() != "INNODB":
+            raise RuntimeError(f"Person access migration requires InnoDB: {table}")
+
+    grants = (
+        ("Volunteer", "attendees.create"),
+        ("Donor", "attendees.view_own"),
+        ("Attendee", "donors.view_own"),
+    )
+    changed_roles = set()
+    for role_name, permission_name in grants:
+        cursor.execute("""
+            SELECT r.id, p.id FROM roles r CROSS JOIN permissions p
+            WHERE r.name = %s AND p.name = %s
+        """, (role_name, permission_name))
+        row = cursor.fetchone()
+        if row is None:
+            raise RuntimeError(f"Missing role or permission: {role_name}, {permission_name}")
+        role_id, permission_id = row
+        cursor.execute("""
+            SELECT role_id FROM role_permissions
+            WHERE role_id = %s AND permission_id = %s FOR UPDATE
+        """, (role_id, permission_id))
+        if cursor.fetchone() is None:
+            cursor.execute("""
+                INSERT INTO role_permissions (role_id, permission_id)
+                VALUES (%s, %s)
+            """, (role_id, permission_id))
+            changed_roles.add(role_id)
+
+    if changed_roles:
+        ids = tuple(sorted(changed_roles))
+        placeholders = ", ".join(["%s"] * len(ids))
+        cursor.execute(f"""
+            UPDATE users SET session_version = session_version + 1
+            WHERE id IN (SELECT user_id FROM user_roles
+                         WHERE role_id IN ({placeholders}))
+        """, ids)
+
+    record_migration(cursor, PERSON_ACCESS_MIGRATION)
+    print("Person access permission migration completed")
+    return True
+
+
+# ============================================================
+# ATTENDEE PROFILE FIELD MIGRATION
+# ============================================================
+
+_ATTENDEE_PROFILE_COLUMNS = {
+    "name": ("varchar(150)", "YES", None, "VARCHAR(150) NULL"),
+    "volunteer_interest": ("tinyint(1)", "NO", "0", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    "first_shared_at": ("date", "YES", None, "DATE NULL"),
+}
+
+
+def _get_attendee_profile_columns(cursor):
+    validate_migration_database(cursor)
+    cursor.execute("""
+        SELECT column_name, column_type, is_nullable, column_default, extra
+        FROM information_schema.columns
+        WHERE table_schema = %s AND table_name = 'attendees'
+    """, (DATABASE_NAME,))
+    return {row[0]: row[1:] for row in cursor.fetchall()}
+
+
+def _validate_attendee_profile_column(name, actual):
+    kind, nullable, default, _ = _ATTENDEE_PROFILE_COLUMNS[name]
+    if actual is None or (
+        actual[0].lower(), actual[1],
+        None if actual[2] is None else str(actual[2]), actual[3]
+    ) != (kind, nullable, default, ""):
+        raise RuntimeError(
+            f"Incompatible or missing attendees.{name} definition. "
+            "Manual review required."
+        )
+
+
+def validate_attendee_profile_structure(cursor):
+    columns = _get_attendee_profile_columns(cursor)
+    for name in _ATTENDEE_PROFILE_COLUMNS:
+        _validate_attendee_profile_column(name, columns.get(name))
+    print("Attendee profile structure validated")
+
+
+def update_attendee_profile_fields(cursor):
+    """Add missing fields under the setup lock with writers stopped.
+
+    MySQL DDL implicitly commits. A retry validates existing columns and
+    adds only missing ones. The caller commits the migration marker.
+    """
+    validate_migration_database(cursor)
+    if migration_exists(cursor, ATTENDEE_PROFILE_MIGRATION):
+        validate_attendee_profile_structure(cursor)
+        print("Attendee profile migration already completed")
+        return False
+
+    columns = _get_attendee_profile_columns(cursor)
+    if not columns:
+        raise RuntimeError("Attendees table missing.")
+    additions = []
+    for name, (_, _, _, definition) in _ATTENDEE_PROFILE_COLUMNS.items():
+        if name in columns:
+            _validate_attendee_profile_column(name, columns[name])
+        else:
+            additions.append(f"ADD COLUMN `{name}` {definition}")
+    if additions:
+        cursor.execute(
+            f"ALTER TABLE `{DATABASE_NAME}`.`attendees` " + ", ".join(additions)
+        )
+    validate_attendee_profile_structure(cursor)
+    record_migration(cursor, ATTENDEE_PROFILE_MIGRATION)
+    print("Attendee profile migration completed")
+    return True
+
+
+# ============================================================
+# INDIVIDUAL EVENT SUBSCRIPTION MIGRATION
+# ============================================================
+
+
+def validate_event_subscription_structure(cursor):
+
+    validate_migration_database(cursor)
+
+    cursor.execute("""
+        SELECT engine
+        FROM information_schema.tables
+        WHERE table_schema = %s
+          AND table_name = 'user_event_subscriptions'
+    """, (DATABASE_NAME,))
+
+    if cursor.fetchone() != ('InnoDB',):
+        raise RuntimeError(
+            "Event subscriptions must use InnoDB."
+        )
+
+    cursor.execute("""
+        SELECT
+            column_name,
+            column_type,
+            is_nullable,
+            column_default,
+            extra
+        FROM information_schema.columns
+        WHERE table_schema = %s
+          AND table_name = 'user_event_subscriptions'
+    """, (DATABASE_NAME,))
+
+    columns = {
+        row[0]: row[1:]
+        for row in cursor.fetchall()
+    }
+
+    expected = {
+        'user_id': (
+            'int', None, ''
+        ),
+        'event_id': (
+            'int', None, ''
+        ),
+        'notify_enabled': (
+            'tinyint(1)', None, ''
+        ),
+        'created_at': (
+            'datetime',
+            'CURRENT_TIMESTAMP',
+            'default_generated'
+        ),
+        'updated_at': (
+            'datetime',
+            'CURRENT_TIMESTAMP',
+            'default_generated on update current_timestamp'
+        ),
+    }
+
+    for name, (kind, default, extra) in expected.items():
+
+        row = columns.get(name)
+
+        if row is None:
+            raise RuntimeError(
+                f"Missing event subscription column: {name}"
+            )
+
+        actual_kind, nullable, actual_default, actual_extra = row
+
+        actual_kind = (
+            actual_kind.lower()
+            .replace('int(11)', 'int')
+        )
+
+        actual_extra = (
+            actual_extra.lower()
+            .replace('()', '')
+            .replace('default_generated', '')
+            .strip()
+        )
+
+        extra = (
+            extra.replace('default_generated', '')
+            .strip()
+        )
+
+        actual_default = (
+            None
+            if actual_default is None
+            else str(actual_default).upper().replace('()', '')
+        )
+
+        if (
+            actual_kind,
+            nullable,
+            actual_default,
+            actual_extra
+        ) != (
+            kind,
+            'NO',
+            default,
+            extra
+        ):
+            raise RuntimeError(
+                f"Incompatible event subscription column: {name}"
+            )
+
+    # Validate the composite primary key.
+
+    cursor.execute("""
+        SELECT column_name
+        FROM information_schema.key_column_usage
+        WHERE table_schema = %s
+          AND table_name = 'user_event_subscriptions'
+          AND constraint_name = 'PRIMARY'
+        ORDER BY ordinal_position
+    """, (DATABASE_NAME,))
+
+    if cursor.fetchall() != [
+        ('user_id',),
+        ('event_id',)
+    ]:
+        raise RuntimeError(
+            "Incompatible event subscription primary key."
+        )
+
+    # Validate foreign key relationships.
+
+    for column, table in (
+        ('user_id', 'users'),
+        ('event_id', 'events')
+    ):
+
+        if not foreign_key_exists(
+            cursor,
+            'user_event_subscriptions',
+            column,
+            table,
+            'id',
+            'CASCADE'
+        ):
+            raise RuntimeError(
+                f"Missing event subscription foreign key: {column}"
+            )
+
+    # Validate the enforced Boolean constraint.
+
+    cursor.execute("""
+        SELECT
+            tc.enforced,
+            cc.check_clause
+        FROM information_schema.table_constraints tc
+        JOIN information_schema.check_constraints cc
+          ON cc.constraint_schema = tc.constraint_schema
+         AND cc.constraint_name = tc.constraint_name
+        WHERE tc.table_schema = %s
+          AND tc.table_name = 'user_event_subscriptions'
+          AND tc.constraint_name = 'chk_event_subscription_enabled'
+          AND tc.constraint_type = 'CHECK'
+    """, (DATABASE_NAME,))
+
+    check = cursor.fetchone()
+
+    if (
+        check is None
+        or check[0] != 'YES'
+        or re.sub(
+            r'[\s`()]',
+            '',
+            check[1].lower()
+        ) != 'notify_enabledin0,1'
+    ):
+        raise RuntimeError(
+            "Incompatible event subscription Boolean constraint."
+        )
+
+    # Validate existing subscription records.
+
+    cursor.execute("""
+        SELECT COUNT(*)
+        FROM user_event_subscriptions
+        WHERE notify_enabled NOT IN (0, 1)
+    """)
+
+    if cursor.fetchone()[0]:
+        raise RuntimeError(
+            "Invalid event subscription records."
+        )
+
+    print("Event subscription structure validated")
+
+
+def update_event_subscriptions(cursor):
+    """
+    Non-destructive, repeatable migration.
+    The caller commits the migration marker.
+    """
+
+    validate_migration_database(cursor)
+
+    if migration_exists(
+        cursor,
+        EVENT_SUBSCRIPTION_MIGRATION
+    ):
+
+        validate_event_subscription_structure(cursor)
+
+        return False
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS user_event_subscriptions (
+            user_id INT NOT NULL,
+            event_id INT NOT NULL,
+            notify_enabled BOOLEAN NOT NULL,
+
+            created_at DATETIME NOT NULL
+                DEFAULT CURRENT_TIMESTAMP,
+
+            updated_at DATETIME NOT NULL
+                DEFAULT CURRENT_TIMESTAMP
+                ON UPDATE CURRENT_TIMESTAMP,
+
+            PRIMARY KEY (user_id, event_id),
+
+            CONSTRAINT fk_event_subscription_user
+                FOREIGN KEY (user_id)
+                REFERENCES users(id)
+                ON DELETE CASCADE,
+
+            CONSTRAINT fk_event_subscription_event
+                FOREIGN KEY (event_id)
+                REFERENCES events(id)
+                ON DELETE CASCADE,
+
+            CONSTRAINT chk_event_subscription_enabled
+                CHECK (notify_enabled IN (0, 1))
+        ) ENGINE=InnoDB
+    """)
+
+    validate_event_subscription_structure(cursor)
+
+    record_migration(
+        cursor,
+        EVENT_SUBSCRIPTION_MIGRATION
+    )
+
+    return True
 
 
 # ============================================================

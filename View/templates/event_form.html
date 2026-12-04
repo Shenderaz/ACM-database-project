@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>New Event · {{ org.shortName }}</title>
+    <title>{{ "Edit Event" if mode == "edit" else "New Event" }} · {{ org.shortName }}</title>
 
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -18,7 +18,13 @@
       .event-form .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
       .event-form label { font-weight: 600; }
       .event-form input,
-      .event-form select { padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; font: inherit; }
+      .event-form select,
+      .event-form textarea { padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; font: inherit; }
+      .event-form textarea { min-height: 80px; resize: vertical; }
+      .event-form .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+      .event-form fieldset { border: 0; padding: 0; margin: 8px 0 8px; }
+      .event-form legend { font-weight: 700; font-size: 1.05rem; margin-bottom: 12px; }
+      .event-form .form-buttons { display: flex; gap: 10px; align-items: center; }
       .form-error { color: #b42318; background: #fef3f2; border: 1px solid #fecdca;
                     padding: 10px 12px; border-radius: 8px; margin-bottom: 16px; }
     </style>
@@ -57,14 +63,26 @@
   <main>
     <div class="section-head">
       <div>
-        <h2>New Event</h2>
-        <p>Add a community event to the calendar.</p>
+        {% if mode == "edit" %}
+          <h2>Edit Event</h2>
+          <p>Update the details of this event.</p>
+        {% else %}
+          <h2>New Event</h2>
+          <p>Add a community event to the calendar.</p>
+        {% endif %}
       </div>
       <div class="actions">
-        <a class="btn btn-outline" href="/events/">
-          <i class="bi bi-arrow-left" aria-hidden="true"></i>
-          Back to Events
-        </a>
+        {% if mode == "edit" %}
+          <a class="btn btn-outline" href="{{ url_for('events.detail', event_id=eventId) }}">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            Back to Event
+          </a>
+        {% else %}
+          <a class="btn btn-outline" href="/events/">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            Back to Events
+          </a>
+        {% endif %}
       </div>
     </div>
 
@@ -74,7 +92,8 @@
         <p class="form-error" role="alert">{{ error }}</p>
       {% endif %}
 
-      <form method="post" action="/events/">
+      <form method="post"
+            action="{{ url_for('events.update', event_id=eventId) if mode == 'edit' else url_for('events.create') }}">
 
         <div class="field">
           <label for="type_id">Event type</label>
@@ -102,10 +121,105 @@
                  value="{{ form.event_date | default('', true) }}">
         </div>
 
-        <button class="btn btn-solid" type="submit">
-          <i class="bi bi-check-lg" aria-hidden="true"></i>
-          Create Event
-        </button>
+        {% if mode == "edit" %}
+
+          <div class="field">
+            <label for="status">Status</label>
+            <select id="status" name="status" required>
+              {% for status in statuses %}
+                <option value="{{ status.id }}"
+                  {% if form.status == status.id %}selected{% endif %}>
+                  {{ status.name }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <fieldset>
+            <legend>People</legend>
+            <div class="field-row">
+              <div class="field">
+                <label for="attendance">Attendance</label>
+                <input id="attendance" name="attendance" type="number" min="0"
+                       placeholder="Leave blank if unknown"
+                       value="{{ form.attendance }}">
+              </div>
+              <div class="field">
+                <label for="volunteers">Volunteers</label>
+                <input id="volunteers" name="volunteers" type="number" min="0"
+                       value="{{ form.volunteers }}">
+              </div>
+              <div class="field">
+                <label for="volunteers_needed">Volunteers needed</label>
+                <input id="volunteers_needed" name="volunteers_needed" type="number" min="0"
+                       value="{{ form.volunteers_needed }}">
+              </div>
+              <div class="field">
+                <label for="volunteer_hours">Volunteer hours</label>
+                <input id="volunteer_hours" name="volunteer_hours" type="number" min="0"
+                       value="{{ form.volunteer_hours }}">
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Money</legend>
+            <div class="field-row">
+              <div class="field">
+                <label for="event_budget">Event budget ($)</label>
+                <input id="event_budget" name="event_budget" type="number" min="0" step="0.01"
+                       value="{{ form.event_budget }}">
+              </div>
+              <div class="field">
+                <label for="current_budget">Current budget ($)</label>
+                <input id="current_budget" name="current_budget" type="number" min="0" step="0.01"
+                       value="{{ form.current_budget }}">
+              </div>
+              <div class="field">
+                <label for="current_costs">Current costs ($)</label>
+                <input id="current_costs" name="current_costs" type="number" min="0" step="0.01"
+                       value="{{ form.current_costs }}">
+              </div>
+              <div class="field">
+                <label for="money_donated">Money donated ($)</label>
+                <input id="money_donated" name="money_donated" type="number" min="0" step="0.01"
+                       value="{{ form.money_donated }}">
+              </div>
+              <div class="field">
+                <label for="total_donation_count">Total donations</label>
+                <input id="total_donation_count" name="total_donation_count" type="number" min="0"
+                       value="{{ form.total_donation_count }}">
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Food &amp; Impact</legend>
+            <div class="field">
+              <label for="dietary_restrictions">Dietary restrictions</label>
+              <textarea id="dietary_restrictions" name="dietary_restrictions">{{ form.dietary_restrictions }}</textarea>
+            </div>
+            <div class="field">
+              <label for="food_preferences">Food preferences</label>
+              <textarea id="food_preferences" name="food_preferences">{{ form.food_preferences }}</textarea>
+            </div>
+            <div class="field">
+              <label for="impact">Impact</label>
+              <textarea id="impact" name="impact">{{ form.impact }}</textarea>
+            </div>
+          </fieldset>
+
+        {% endif %}
+
+        <div class="form-buttons">
+          <button class="btn btn-solid" type="submit">
+            <i class="bi bi-check-lg" aria-hidden="true"></i>
+            {{ "Save Changes" if mode == "edit" else "Create Event" }}
+          </button>
+          {% if mode == "edit" %}
+            <a class="btn btn-outline" href="{{ url_for('events.detail', event_id=eventId) }}">Cancel</a>
+          {% endif %}
+        </div>
 
       </form>
     </article>

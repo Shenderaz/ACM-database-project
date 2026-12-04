@@ -69,15 +69,14 @@
         <p>Review attendance, volunteer activity, donations, and community impact.</p>
       </div>
 
-      <div class="statistics-filters">
+      <form class="statistics-filters" method="get" action="{{ url_for('statistics.index') }}">
         <label for="statistics-period">Reporting period</label>
-        <select id="statistics-period" name="period">
-          <option value="all-time">All time</option>
-          <option value="this-month">This month</option>
-          <option value="this-year">This year</option>
-          <option value="last-year">Last year</option>
+        <select id="statistics-period" name="period" onchange="this.form.submit()">
+          {% for period in periods %}
+          <option value="{{ period.id }}" {% if period.id == selectedPeriod %}selected{% endif %}>{{ period.name }}</option>
+          {% endfor %}
         </select>
-      </div>
+      </form>
     </header>
 
     <!-- Community overview -->
@@ -91,19 +90,19 @@
       </header>
 
       <div class="statistics-grid" id="community-statistics">
-        {# Backend: loop over statistics, e.g. {% for stat in statistics %} ... {% endfor %}.
-           Keep one card as the template; remove the example values once real data is wired in. #}
+        {% for stat in statistics %}
         <article class="statistic-card">
           <div class="statistic-card__icon" aria-hidden="true">
-            <span>EV</span>
+            <span>{{ stat.icon }}</span>
           </div>
 
           <div class="statistic-card__content">
-            <p class="statistic-card__label">Total Events</p>
-            <strong class="statistic-card__value">20</strong>
-            <p class="statistic-card__description">Community events organized</p>
+            <p class="statistic-card__label">{{ stat.label }}</p>
+            <strong class="statistic-card__value">{{ stat.value }}</strong>
+            <p class="statistic-card__description">{{ stat.description }}</p>
           </div>
         </article>
+        {% endfor %}
       </div>
     </section>
 

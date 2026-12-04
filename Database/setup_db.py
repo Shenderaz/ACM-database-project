@@ -14,9 +14,11 @@ from Database.run_sql_file import (
     update_events_table,
     update_inventory_tables,
     update_event_inventory_integrity,
+    update_donation_precision,
     update_account_tables,
     create_migration_tracking_table,
     seed_account_tables,
+    update_person_access_permissions,
     column_exists,
     acquire_migration_lock,
     release_migration_lock,
@@ -25,12 +27,21 @@ from Database.run_sql_file import (
     validate_token_lifecycle_structure,
     validate_notification_delivery_structure,
     validate_event_inventory_structure,
+    validate_donation_precision_structure,
     migration_exists,
     APPLICATION_ROLE_MIGRATION,
     NOTIFICATION_CHANNEL_MIGRATION,
     TOKEN_LIFECYCLE_MIGRATION,
     NOTIFICATION_DELIVERY_MIGRATION,
-    EVENT_INVENTORY_MIGRATION
+    EVENT_INVENTORY_MIGRATION,
+    DONATION_PRECISION_MIGRATION,
+    PERSON_ACCESS_MIGRATION,
+    ATTENDEE_PROFILE_MIGRATION,
+    update_attendee_profile_fields,
+    validate_attendee_profile_structure,
+    EVENT_SUBSCRIPTION_MIGRATION,
+    update_event_subscriptions,
+    validate_event_subscription_structure
 )
 
 
@@ -441,11 +452,13 @@ def validate_database_structure(cursor):
         "event_types",
         "events",
         "donors",
+        "donations",
         "volunteers",
         "attendees",
         "inventory",
         "inventory_categories",
-        "event_inventory"
+        "event_inventory",
+        "contribution_surveys"
     }
 
     # ----------------------------------------
@@ -546,7 +559,10 @@ def validate_database_structure(cursor):
             "user_id"
         },
         "attendees": {
-            "user_id"
+            "user_id",
+            "name",
+            "volunteer_interest",
+            "first_shared_at"
         },
         "users": {
             "session_version"
@@ -742,6 +758,51 @@ def validate_database_structure(cursor):
     print("Event inventory integrity migration verified")
 
     # ----------------------------------------
+    # Validate donation precision migration
+    # ----------------------------------------
+
+    validate_donation_precision_structure(cursor)
+
+    if not migration_exists(
+        cursor,
+        DONATION_PRECISION_MIGRATION
+    ):
+
+        raise RuntimeError(
+            "Required donation precision migration "
+            "has not been completed."
+        )
+
+    print("Donation precision migration verified")
+
+    # Verify completion without re-enforcing customizable grants.
+    if not migration_exists(cursor, PERSON_ACCESS_MIGRATION):
+        raise RuntimeError(
+            "Required person access permission migration "
+            "has not been completed."
+        )
+
+    print("Person access permission migration verified")
+
+    validate_attendee_profile_structure(cursor)
+    if not migration_exists(cursor, ATTENDEE_PROFILE_MIGRATION):
+        raise RuntimeError("Required attendee profile migration has not been completed.")
+    print("Attendee profile migration verified")
+
+    # Validate individual event subscription migration.
+
+    validate_event_subscription_structure(cursor)
+
+    if not migration_exists(
+        cursor,
+        EVENT_SUBSCRIPTION_MIGRATION
+    ):
+        raise RuntimeError(
+            "Required event subscription migration "
+            "has not been completed."
+        )
+
+    # ----------------------------------------
     # Validate inventory JSON column
     # ----------------------------------------
 
@@ -788,8 +849,11 @@ def setup_database():
     4. Run existing inventory migrations.
     5. Convert legacy inventory categories to JSON.
     6. Run account management migrations.
-    7. Initialize account seed data once.
-    8. Validate the resulting database structure.
+    7. Run donation precision migration.
+    8. Initialize account seed data once.
+    9. Apply baseline person access permission migration.
+    10. Apply attendee profile field migration.
+    11. Validate the resulting database structure.
 
     Initial administrator creation is handled separately.
     """
@@ -868,7 +932,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[1/8] Creating database tables...")
+        print("[1/12] Creating database tables...")
         print("-" * 60)
 
         # Verify the environment before creating
@@ -905,7 +969,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[2/8] Initializing migration tracking...")
+        print("[2/11] Initializing migration tracking...")
         print("-" * 60)
 
         create_migration_tracking_table(
@@ -919,7 +983,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[3/8] Checking event migrations...")
+        print("[3/11] Checking event migrations...")
         print("-" * 60)
 
         update_events_table(
@@ -933,7 +997,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[4/8] Checking inventory migrations...")
+        print("[4/11] Checking inventory migrations...")
         print("-" * 60)
 
         update_inventory_tables(
@@ -951,7 +1015,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[5/8] Checking inventory JSON migration...")
+        print("[5/11] Checking inventory JSON migration...")
         print("-" * 60)
 
         migrate_inventory_categories_to_json(
@@ -965,7 +1029,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[6/8] Checking account migrations...")
+        print("[6/11] Checking account migrations...")
         print("-" * 60)
 
         update_account_tables(
@@ -975,11 +1039,23 @@ def setup_database():
         conn.commit()
 
         # ----------------------------------------
-        # STEP 7: Initialize account seed data
+        # STEP 7: Update donation precision
         # ----------------------------------------
 
         print()
-        print("[7/8] Checking account seed data...")
+        print("[7/11] Checking donation precision migration...")
+        print("-" * 60)
+
+        update_donation_precision(cursor)
+
+        conn.commit()
+
+        # ----------------------------------------
+        # STEP 8: Initialize account seed data
+        # ----------------------------------------
+
+        print()
+        print("[8/11] Checking account seed data...")
         print("-" * 60)
 
         # The seed function manages its own transaction.
@@ -993,11 +1069,47 @@ def setup_database():
         )
 
         # ----------------------------------------
-        # STEP 8: Validate database structure
+        # STEP 9: Apply person access permission migration
         # ----------------------------------------
 
         print()
-        print("[8/8] Validating database structure...")
+        print("[9/11] Checking person access permission migration...")
+        print("-" * 60)
+
+        update_person_access_permissions(cursor)
+
+        conn.commit()
+
+        # ----------------------------------------
+        # STEP 10: Apply attendee profile field migration
+        # ----------------------------------------
+
+        print()
+        print("[10/12] Checking attendee profile migration...")
+        print("-" * 60)
+
+        update_attendee_profile_fields(cursor)
+
+        conn.commit()
+
+        # ----------------------------------------
+        # STEP 11: Apply individual event subscription migration
+        # ----------------------------------------
+
+        print()
+        print("[11/12] Checking individual event subscription migration...")
+        print("-" * 60)
+
+        update_event_subscriptions(cursor)
+
+        conn.commit()
+
+        # ----------------------------------------
+        # STEP 12: Validate database structure
+        # ----------------------------------------
+
+        print()
+        print("[12/12] Validating database structure...")
         print("-" * 60)
 
         validate_database_structure(

@@ -1,5 +1,6 @@
 from dataclasses import dataclass, asdict
 from datetime import date
+from decimal import Decimal, InvalidOperation
 from Database.database import get_connection
 from Model.user_model import User, user_cursor
 
@@ -21,13 +22,30 @@ class Donor:
     preferred_contact: str              
     email: str | None = None
     phone: str | None = None
-    amount_donated: int = 0
+    amount_donated: Decimal = Decimal("0.00")
     last_donation_date: date | None = None
     grant_awarded: int = 0
     resources_donated: str | None = None
     status: str = "active"
     id: int | None = None
     user_id: int | None = None
+
+    @staticmethod
+    def validate_amount(amount, *, cumulative=False):
+        """Normalize currency without silently rounding fractional cents."""
+        if isinstance(amount, bool) or not isinstance(amount, (Decimal, int, float, str)):
+            raise ValueError("Donation amount must be numeric.")
+        try:
+            value = Decimal(str(amount))
+            maximum = Decimal("9999999999999.99" if cumulative else "99999999.99")
+            if not value.is_finite() or value < 0 or value > maximum:
+                raise ValueError("Donation amount is outside the supported range.")
+            normalized = value.quantize(Decimal("0.01"))
+            if normalized != value:
+                raise ValueError("Donation amount cannot contain fractional cents.")
+            return normalized
+        except InvalidOperation as error:
+            raise ValueError("Invalid donation amount.") from error
 
     @staticmethod
     def validate_donor_id(donor_id):
@@ -38,6 +56,7 @@ class Donor:
     def save(self, connection=None):
         """INSERT when id is None, otherwise UPDATE. Account links are separate."""
         values = [getattr(self, "name" if f == "fullname" else f) for f in TABLE_FIELDS]
+        values[TABLE_FIELDS.index("amount_donated")] = self.validate_amount(self.amount_donated, cumulative=True)
         values[TABLE_FIELDS.index("preferred_contact")] = self.preferred_contact.lower()
         if values[TABLE_FIELDS.index("preferred_contact")] not in ("email", "phone"):
             raise ValueError("Preferred contact must be email or phone.")
@@ -65,6 +84,7 @@ class Donor:
         d = asdict(self)
         if isinstance(d["last_donation_date"], date):
             d["last_donation_date"] = d["last_donation_date"].isoformat()
+        d["amount_donated"] = format(self.validate_amount(self.amount_donated, cumulative=True), ".2f")
         return d
 
     @staticmethod
@@ -225,10 +245,20 @@ class Donor:
         Donor.validate_donor_id(donor_id)
         if donation_type not in DONATION_TYPES:
             raise ValueError("Invalid donation type.")
-        if amount < 0:
-            raise ValueError("Donation amount cannot be negative.")
+        amount = Donor.validate_amount(amount)
 
         with user_cursor(connection=connection, write=True) as cursor:
+            # Lock the parent first, avoiding concurrent total updates and
+            # checking overflow before inserting the donation history row.
+            cursor.execute(
+                "SELECT amount_donated FROM donors WHERE id = %s FOR UPDATE",
+                (donor_id,)
+            )
+            donor = cursor.fetchone()
+            if donor is None:
+                raise ValueError("Donor not found.")
+            Donor.validate_amount(Decimal(donor[0]) + amount, cumulative=True)
+
             cursor.execute("""
                 INSERT INTO donations (donor_id, donation_date, donation_type, amount, description)
                 VALUES (%s, %s, %s, %s, %s)
@@ -237,7 +267,7 @@ class Donor:
 
             cursor.execute("""
                 UPDATE donors
-                SET amount_donated = amount_donated + ROUND(%s),
+                SET amount_donated = amount_donated + %s,
                     last_donation_date = GREATEST(COALESCE(last_donation_date, %s), %s),
                     status = 'active'
                 WHERE id = %s

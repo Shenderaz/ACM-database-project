@@ -40,11 +40,13 @@ REQUIRED_TABLES = {
     "event_types",
     "events",
     "donors",
+    "donations",
     "volunteers",
     "attendees",
     "inventory",
     "inventory_categories",
     "event_inventory",
+    "contribution_surveys",
 
     # Account management tables
     "users",
@@ -81,7 +83,10 @@ REQUIRED_MIGRATIONS = {
     "006_notification_channels",
     "007_token_lifecycle",
     "008_notification_delivery_lifecycle",
-    "009_event_inventory_integrity"
+    "009_event_inventory_integrity",
+    "010_donation_precision",
+    "011_person_access_permissions",
+    "012_attendee_profile_fields"
 }
 
 REQUIRED_ROLES = {
@@ -722,6 +727,40 @@ class TestEventInventoryIntegrity(DatabaseTestCase):
 # ============================================================
 # ACCOUNT RELATIONSHIP TESTS
 # ============================================================
+
+class TestDonationStructure(DatabaseTestCase):
+
+    def test_donation_amount_definitions(self):
+        for table, name, expected in (
+            ("donors", "amount_donated", "decimal(15,2)"),
+            ("donations", "amount", "decimal(10,2)"),
+        ):
+            with self.subTest(table=table, column=name):
+                column = self.get_column(table, name)
+                self.assertIsNotNone(column)
+                self.assertEqual(column[1].lower(), expected)
+                self.assertEqual(column[2], "NO")
+                self.assertIn(str(column[3]), ("0", "0.0", "0.00"))
+                self.assertFalse(column[4])
+
+
+class TestAttendeeStructure(DatabaseTestCase):
+
+    def test_attendee_profile_column_definitions(self):
+        for name, expected in (
+            ("name", ("varchar", "varchar(150)", "YES", None, "")),
+            ("volunteer_interest", ("tinyint", "tinyint(1)", "NO", "0", "")),
+            ("first_shared_at", ("date", "date", "YES", None, "")),
+        ):
+            with self.subTest(column=name):
+                column = self.get_column("attendees", name)
+                self.assertIsNotNone(column)
+                self.assertEqual(
+                    (column[0].lower(), column[1].lower(), column[2],
+                     None if column[3] is None else str(column[3]), column[4]),
+                    expected
+                )
+
 
 class TestAccountRelationships(DatabaseTestCase):
 
@@ -2797,6 +2836,9 @@ class TestInitialSeedBaseline(DatabaseTestCase):
 
         import os
 
+        if not is_test_mode():
+            self.skipTest("Initial seed baseline requires ACM_TEST_MODE=1.")
+
         if os.getenv("ACM_TEST_INITIAL_SEED") != "1":
 
             self.skipTest(
@@ -2809,7 +2851,7 @@ class TestInitialSeedBaseline(DatabaseTestCase):
         expected_counts = {
             "roles": 4,
             "permissions": 49,
-            "role_permissions": 77,
+            "role_permissions": 80,
             "contributor_categories": 5,
             "contributor_roles": 21,
             "contributor_role_categories": 31,
@@ -2853,6 +2895,7 @@ class TestInitialSeedBaseline(DatabaseTestCase):
     def test_initial_volunteer_permissions(self):
 
         expected_permissions = {
+            "attendees.create",
             "events.view_public",
             "events.view_internal",
             "volunteers.view_own",
@@ -2877,6 +2920,7 @@ class TestInitialSeedBaseline(DatabaseTestCase):
     def test_initial_donor_permissions(self):
 
         expected_permissions = {
+            "attendees.view_own",
             "events.view_public",
             "donors.view_own",
             "statistics.view_public",
@@ -2894,6 +2938,7 @@ class TestInitialSeedBaseline(DatabaseTestCase):
     def test_initial_attendee_permissions(self):
 
         expected_permissions = {
+            "donors.view_own",
             "events.view_public",
             "attendees.view_own",
             "statistics.view_public",

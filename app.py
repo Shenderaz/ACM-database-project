@@ -4,6 +4,8 @@ from Controller.routes.inventory_routes import inventory_bp
 from Controller.routes.attendee_routes import attendee_bp
 from Controller.routes.donor_routes import donor_bp
 from Controller.routes.volunteer_routes import volunteer_bp
+from Controller.routes.statistics_routes import statistics_bp
+from Controller.routes.guest_routes import guest_bp
 from Database.setup_db import setup_database
 
 def create_app():
@@ -33,6 +35,18 @@ def create_app():
     app.register_blueprint(
         attendee_bp,
         url_prefix="/attendees"
+    )
+
+    # Register Statistics routes
+    app.register_blueprint(
+        statistics_bp,
+        url_prefix="/statistics"
+    )
+
+    # Register the public Guest pages (no login needed)
+    app.register_blueprint(
+        guest_bp,
+        url_prefix="/guest"
     )
 
     # Default homepage: Login

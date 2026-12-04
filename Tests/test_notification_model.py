@@ -1169,7 +1169,7 @@ class TestNotificationEligibility(unittest.TestCase):
         query, parameters = cursor.execute.call_args.args
 
         self.assertIn(
-            "COALESCE(ep.notify_enabled, FALSE)",
+            "COALESCE(es.notify_enabled, ep.notify_enabled, FALSE)",
             query
         )
 
@@ -1180,7 +1180,7 @@ class TestNotificationEligibility(unittest.TestCase):
 
         self.assertEqual(
             parameters,
-            (1, 1)
+            (1, 1, 1)
         )
 
     def test_event_notification_requires_event_id(self):

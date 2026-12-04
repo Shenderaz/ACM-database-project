@@ -660,11 +660,14 @@ class Notification:
                 return ()
 
             query = """
-                SELECT COALESCE(ep.notify_enabled, FALSE) AS notify_enabled
+                SELECT COALESCE(es.notify_enabled, ep.notify_enabled, FALSE) AS notify_enabled
                 FROM events e
                 LEFT JOIN user_event_preferences ep
                     ON ep.event_type_id = e.type_id
                     AND ep.user_id = %s
+                LEFT JOIN user_event_subscriptions es
+                    ON es.event_id = e.id
+                    AND es.user_id = %s
                 WHERE e.id = %s
             """
 
@@ -672,6 +675,7 @@ class Notification:
                 query += " FOR SHARE"
 
             cursor.execute(query, (
+                account["id"],
                 account["id"],
                 event_id
             ))

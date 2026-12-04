@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ "Edit Attendee" if mode == "edit" else "Register Attendee" }} · AMC Dashboard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='attendees.css') }}">
+</head>
+<body>
+{% include "_attendee_header.html" %}
+
+<section class="register-attendee">
+  <header>
+    <a class="back-link" href="{{ url_for('attendees.index') }}">← Back to Attendees</a>
+
+    <div>
+      <h1>{{ "Edit Attendee" if mode == "edit" else "Register Attendee" }}</h1>
+      <p>Only neighbors who share their information or complete the survey</p>
+    </div>
+  </header>
+
+  {% if error %}
+    <p class="form-error" role="alert">{{ error }}</p>
+  {% endif %}
+
+  <form method="post"
+        action="{{ url_for('attendees.update', attendee_id=attendeeId) if mode == 'edit' else url_for('attendees.create') }}">
+    <fieldset>
+      <legend>Identity</legend>
+
+      <div>
+        <label for="identifier">Identifier</label>
+        <input id="identifier" name="identifier" type="text" maxlength="150"
+               placeholder="Neighbor #0000" value="{{ form.identifier or '' }}" required>
+      </div>
+
+      <div>
+        <label for="name">Name (optional)</label>
+        <input id="name" name="name" type="text" maxlength="150"
+               placeholder="If neighbor wishes to share" value="{{ form.name or '' }}">
+      </div>
+
+      <div>
+        <label for="age">Age (optional)</label>
+        <input id="age" name="age" type="number" min="1" value="{{ form.age or '' }}">
+      </div>
+
+      <div>
+        <label for="gender">Gender (optional)</label>
+        <select id="gender" name="gender">
+          <option value="">Select…</option>
+          {% for gender in genders %}
+            <option value="{{ gender }}" {% if form.gender == gender %}selected{% endif %}>{{ gender }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Volunteer Interest</legend>
+
+      <label>
+        <input type="radio" name="volunteerInterest" value="yes"
+               {% if form.volunteerInterest == "yes" %}checked{% endif %}>
+        Yes — Interested
+      </label>
+
+      <label>
+        <input type="radio" name="volunteerInterest" value="no"
+               {% if form.volunteerInterest != "yes" %}checked{% endif %}>
+        No
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Contact Information (optional)</legend>
+
+      <div>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" maxlength="255"
+               placeholder="optional" value="{{ form.email or '' }}">
+      </div>
+
+      <div>
+        <label for="phone">Phone</label>
+        <input id="phone" name="phone" type="tel" maxlength="20"
+               placeholder="optional" value="{{ form.phone or '' }}">
+      </div>
+
+      <div>
+        <label for="preferred-contact">Preferred Contact</label>
+        <select id="preferred-contact" name="preferredContact">
+          {% for method in contactMethods %}
+            <option value="{{ method }}" {% if form.preferredContact == method %}selected{% endif %}>{{ method | capitalize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Event Details</legend>
+
+      <div>
+        <label for="event-date">First Shared Information At</label>
+        <input id="event-date" name="eventDate" type="date"
+               value="{{ form.eventDate or '' }}" required>
+      </div>
+
+      <div>
+        <label for="source">Entry Source</label>
+        <select id="source" name="source">
+          {% for type in entryTypes %}
+            <option value="{{ type.id }}" {% if form.source == type.id %}selected{% endif %}>{{ type.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </fieldset>
+
+    <footer>
+      <button type="submit">{{ "Save Changes" if mode == "edit" else "Register Attendee" }}</button>
+      <button type="reset">Reset</button>
+      <a class="cancel-link" href="{{ url_for('attendees.index') }}">Cancel</a>
+    </footer>
+  </form>
+</section>
+</body>
+</html>

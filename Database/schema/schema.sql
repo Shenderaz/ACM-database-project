@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS donors (
   email               VARCHAR(255) NULL,
   phone               VARCHAR(20)  NULL,
   preferred_contact   ENUM('email','phone') NOT NULL,
-  amount_donated      INT NOT NULL DEFAULT 0,
+  amount_donated      DECIMAL(15,2) NOT NULL DEFAULT 0.00,
   last_donation_date  DATE NULL,
   grant_awarded       INT NOT NULL DEFAULT 0,
   resources_donated   TEXT NULL,
@@ -113,12 +113,15 @@ CREATE TABLE IF NOT EXISTS volunteers (
 CREATE TABLE IF NOT EXISTS attendees (
   id                  INT AUTO_INCREMENT PRIMARY KEY,
   personal_identifier  VARCHAR(150) NOT NULL,
+  name                VARCHAR(150) NULL,
   email               VARCHAR(255) NULL,
   phone               VARCHAR(20)  NULL,
   preferred_contact   ENUM('email','phone') NOT NULL,
   age                 INT NULL,
   gender              VARCHAR(20) NULL,
-  entry_type          ENUM('Staff Entry', 'Survey') NOT NULL
+  entry_type          ENUM('Staff Entry', 'Survey') NOT NULL,
+  volunteer_interest  BOOLEAN NOT NULL DEFAULT FALSE,
+  first_shared_at     DATE NULL
 );
 
 
@@ -805,6 +808,34 @@ CREATE TABLE IF NOT EXISTS user_event_preferences (
         ON DELETE CASCADE
 );
 
+-- Individual event subscription overrides --
+-- No row means inherit the event category preference.
+
+CREATE TABLE IF NOT EXISTS user_event_subscriptions (
+    user_id INT NOT NULL,
+    event_id INT NOT NULL,
+    notify_enabled BOOLEAN NOT NULL,
+
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (user_id, event_id),
+
+    CONSTRAINT fk_event_subscription_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_event_subscription_event
+        FOREIGN KEY (event_id)
+        REFERENCES events(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT chk_event_subscription_enabled
+        CHECK (notify_enabled IN (0, 1))
+) ENGINE=InnoDB;
 
 -- Notifications Table --
 -- Stores notification content for registered users.
@@ -1180,3 +1211,33 @@ CREATE TABLE IF NOT EXISTS email_verification_tokens (
 -- ============================================================
 -- END OF ACCOUNT MANAGEMENT SYSTEM TABLES
 -- ============================================================
+
+
+-- ============================================================
+-- STATISTICS
+-- ============================================================
+
+-- Stores private survey responses shown on the Statistics page.
+-- Event totals are calculated from existing tables.
+--
+-- Each response is submitted by an attendee, volunteer or donor.
+-- Links become NULL if the person or event is deleted, so the
+-- response is kept.
+
+CREATE TABLE IF NOT EXISTS contribution_surveys (
+  id                         INT AUTO_INCREMENT PRIMARY KEY,
+  attendee_id                INT NULL,                         -- FK -> attendees.id
+  event_id                   INT NULL,                         -- FK -> events.id
+  volunteer_id               INT NULL,                         -- FK -> volunteers.id
+  donor_id                   INT NULL,                         -- FK -> donors.id
+  contribution_type          VARCHAR(60) NOT NULL,
+  preferred_volunteer_hours  VARCHAR(255) NULL,
+  feedback                   TEXT NULL,
+  public_acknowledgement     BOOLEAN NOT NULL DEFAULT FALSE,
+  submitted_at               DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (attendee_id) REFERENCES attendees(id) ON DELETE SET NULL,
+  FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE SET NULL,
+  FOREIGN KEY (volunteer_id) REFERENCES volunteers(id) ON DELETE SET NULL,
+  FOREIGN KEY (donor_id) REFERENCES donors(id) ON DELETE SET NULL,
+  INDEX idx_survey_submitted_at (submitted_at)
+);
