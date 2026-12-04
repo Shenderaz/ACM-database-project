@@ -1,0 +1,63 @@
+{% extends "_auth_base.html" %}
+{% block title %}Email verification{% endblock %}
+
+{% block content %}
+  {% if mode == "verified" %}
+    <h1 class="login-title">Email verified</h1>
+    <p class="notice" role="status">Thanks, your email address is confirmed.</p>
+    {% if user and user.accountStatus == 'Pending' %}
+      <p>Your volunteer application is still waiting for an administrator to approve it.</p>
+    {% endif %}
+    <a class="button-link" href="{{ nextUrl }}">{{ nextLabel }}</a>
+
+  {% elif mode == "invalid" %}
+    <h1 class="login-title">Link not valid</h1>
+    <p id="error-message" role="alert">
+      This verification link is invalid, has expired or was already used.
+      Links last 24 hours, and only the newest link works.
+    </p>
+    {% if user and not user.emailVerified %}
+      <p>You can ask for a new link from your account status page.</p>
+    {% endif %}
+    <a class="button-link" href="{{ nextUrl }}">{{ nextLabel }}</a>
+
+  {% else %}
+    {# mode == "status": signed in, but not fully active yet #}
+    <h1 class="login-title">{% if created %}Account created{% else %}Almost there{% endif %}</h1>
+
+    {% if message %}
+      <p class="notice" role="status">{{ message }}</p>
+    {% endif %}
+
+    <p>Signed in as <strong>{{ user.username }}</strong>.</p>
+
+    <ul class="status-list">
+      <li class="{{ 'done' if user.emailVerified else 'todo' }}">
+        <strong>Email address</strong>
+        {% if user.emailVerified %}
+          Verified.
+        {% else %}
+          Not verified yet. Open the link we emailed you. It lasts 24 hours.
+        {% endif %}
+      </li>
+      {% if user.accountStatus == 'Pending' %}
+        <li class="todo">
+          <strong>Volunteer application</strong>
+          Waiting for an administrator to approve it.
+        </li>
+      {% endif %}
+    </ul>
+
+    {% if not user.emailVerified %}
+      <form action="{{ url_for('auth.resend_verification') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="submit">Resend verification email</button>
+      </form>
+    {% endif %}
+
+    <form action="{{ url_for('auth.logout') }}" method="post" style="margin-top: 12px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="submit secondary">Log out</button>
+    </form>
+  {% endif %}
+{% endblock %}
