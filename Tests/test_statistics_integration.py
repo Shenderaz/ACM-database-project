@@ -1,11 +1,14 @@
 import unittest
 from datetime import date
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import patch
 
-from flask import Flask
+from flask import Flask, g
 
+from Controller.routes import statistics_routes
 from Controller.routes.statistics_routes import statistics_bp
+from Logic.logic_utils import AuthorizationError
 from Model.event_model import Event
 from Model.statistics_model import Statistics
 from Tests import test_operational_integration as operational
@@ -44,9 +47,16 @@ class StatisticsRouteTests(unittest.TestCase):
     }
 
     def setUp(self):
+        # The page is Admin-only: sign in a fake Admin for each request.
+        self.identity = SimpleNamespace(user_id=1, session_version=1)
         app = Flask(__name__)
+        app.before_request(lambda: setattr(g, "identity", self.identity))
         app.register_blueprint(statistics_bp, url_prefix="/statistics")
         self.client = app.test_client()
+
+        admin_check = patch.object(statistics_routes, "require_admin")
+        self.require_admin = admin_check.start()
+        self.addCleanup(admin_check.stop)
 
     @patch.object(Statistics, "get_attendance_by_event")
     @patch.object(Statistics, "get_overview")
@@ -67,6 +77,20 @@ class StatisticsRouteTests(unittest.TestCase):
         for path in ("/statistics/", "/statistics/data"):
             response = self.client.get(path + "?period=bad")
             self.assertEqual(response.status_code, 400)
+
+    def test_requires_sign_in(self):
+        self.identity = None
+        response = self.client.get("/statistics/")
+        self.assertEqual(response.status_code, 401)
+        self.require_admin.assert_not_called()
+
+    def test_non_admin_is_forbidden(self):
+        self.require_admin.side_effect = AuthorizationError("denied")
+        response = self.client.get("/statistics/")
+        self.assertEqual(response.status_code, 403)
+        self.require_admin.assert_called_once_with(
+            1, 1, "statistics.view_internal"
+        )
 
 
 class StatisticsIntegrationTests(operational.OperationalIntegrationTestBase):
