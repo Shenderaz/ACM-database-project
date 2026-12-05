@@ -59,36 +59,62 @@ def get_period():
     return period
 
 
-def build_cards(overview):
-    """Turn the totals into the cards shown by statistics.html."""
+def build_groups(overview):
+    """Group the totals into the panels shown by statistics.html.
+
+    Each group has a title, a Bootstrap icon, an accent colour class and
+    its metrics (label, value, short explanation). "Current total" metrics
+    are counts of records today and do not change with the period.
+    """
     money = overview["moneyDonated"]
 
     return [
-        {"icon": "EV", "label": "Total Events",
-         "value": f"{overview['totalEvents']:,}",
-         "description": "Community events organized"},
-        {"icon": "AT", "label": "Total Attendance",
-         "value": f"{overview['totalAttendance']:,}",
-         "description": "Attendance recorded at events"},
-        {"icon": "HR", "label": "Volunteer Hours",
-         "value": f"{overview['volunteerHours']:,}",
-         "description": "Hours recorded at events"},
-        {"icon": "DN", "label": "Money Donated",
-         "value": "—" if money is None else f"${money:,.2f}",
-         "description": "Not available yet" if money is None
-                        else "Donations received"},
-        {"icon": "IT", "label": "Items Distributed",
-         "value": f"{overview['itemsDistributed']:,}",
-         "description": "Donated items given out at events"},
-        {"icon": "VO", "label": "Active Volunteers",
-         "value": f"{overview['activeVolunteers']:,}",
-         "description": "Current total, all time"},
-        {"icon": "DO", "label": "Total Donors",
-         "value": f"{overview['totalDonors']:,}",
-         "description": "Current total, all time"},
-        {"icon": "RG", "label": "Attendees Registered",
-         "value": f"{overview['attendeesRegistered']:,}",
-         "description": "Current total, all time"},
+        {
+            "title": "Events & Attendance",
+            "icon": "bi-calendar-event-fill",
+            "accent": "accent-purple",
+            "metrics": [
+                {"label": "Events held",
+                 "value": f"{overview['totalEvents']:,}",
+                 "description": "Community events in this period"},
+                {"label": "Total attendance",
+                 "value": f"{overview['totalAttendance']:,}",
+                 "description": "Attendance recorded at those events"},
+                {"label": "Attendees registered",
+                 "value": f"{overview['attendeesRegistered']:,}",
+                 "description": "Current total"},
+            ],
+        },
+        {
+            "title": "Volunteers",
+            "icon": "bi-people-fill",
+            "accent": "accent-green",
+            "metrics": [
+                {"label": "Volunteer hours",
+                 "value": f"{overview['volunteerHours']:,}",
+                 "description": "Hours recorded at events"},
+                {"label": "Active volunteers",
+                 "value": f"{overview['activeVolunteers']:,}",
+                 "description": "Current total"},
+            ],
+        },
+        {
+            "title": "Giving",
+            "icon": "bi-heart-fill",
+            "accent": "accent-gold",
+            "metrics": [
+                {"label": "Money donated",
+                 "value": "—" if money is None else f"${money:,.2f}",
+                 "description": "Not available yet" if money is None
+                                else "Donations received"},
+                {"label": "Items distributed",
+                 "value": f"{overview['itemsDistributed']:,}",
+                 "description": "Donated items given out at events"},
+                {"label": "Donors",
+                 "value": f"{overview['totalDonors']:,}",
+                 "description": "Current total"},
+            ],
+        },
     ]
 
 
@@ -99,7 +125,7 @@ def index():
 
     return render_template(
         "statistics.html",
-        statistics=build_cards(Statistics.get_overview(period)),
+        groups=build_groups(Statistics.get_overview(period)),
         periods=PERIODS,
         selectedPeriod=period,
         activeTab="statistics"

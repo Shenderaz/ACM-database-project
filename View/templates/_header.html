@@ -19,7 +19,7 @@
                 {% include '_profile_dropdown.html' %}
             {% endwith %}
         {% else %}
-            <a class="guest-sign-in" href="{{ url_for('home') }}">
+            <a class="guest-sign-in" href="{{ url_for('auth.login_form') }}">
                 <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
                 Sign In
             </a>

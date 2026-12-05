@@ -1,175 +1,104 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Statistics · AMC Dashboard</title>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../static/statistics.css">
+{% include "_head.html" %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='statistics.css') }}">
+  <title>Statistics · {{ org.shortName }}</title>
 </head>
-
 <body>
-  <!-- Header / Nav -->
-  <header class="site-header">
-    <div class="container">
-      <div class="header-top">
-        <div class="brand">
-          <div class="brand-logo"><img src="../static/Logos/ACM_logo.png" alt="ACM Logo"></div>
-          <div>
-            <div class="brand-title">AMC Dashboard</div>
-            <div class="brand-sub">Appalachian Community Meal Project</div>
-          </div>
-        </div>
-      </div>
+{% include "_header.html" %}
 
-      <nav class="tabs">
-        <a href="/events/" class="tab">
-          <i class="bi bi-calendar-event"></i>
-          Events
-        </a>
-
-        <a href="/volunteers/" class="tab">
-          <i class="bi bi-people"></i>
-          Volunteers
-        </a>
-
-        <a href="/donors/" class="tab">
-          <i class="bi bi-heart"></i>
-          Donors
-        </a>
-
-        <a href="{{ url_for('attendees.index') }}" class="tab">
-          <i class="bi bi-person-check"></i>
-          Attendees
-        </a>
-
-        <a href="{{ url_for('inventory.index') }}" class="tab">
-          <i class="bi bi-box-seam"></i>
-          Inventory
-        </a>
-
-        <a href="/statistics/" class="tab active">
-          <i class="bi bi-bar-chart"></i>
-          Statistics
-        </a>
-
-        <a href="/users/" class="tab admin">
-          <i class="bi bi-shield-lock"></i>
-          Users
-        </a>
-      </nav>
-    </div>
-  </header>
+  {% set periodName = (periods | selectattr('id', 'equalto', selectedPeriod) | map(attribute='name') | first) or 'All time' %}
 
   <main class="statistics-page">
-    <header class="page-header">
+
+    <!-- ---------- Title and reporting period ---------- -->
+    <div class="stats-intro">
       <div>
-        <p class="eyebrow">Community impact</p>
-        <h1>Statistics</h1>
-        <p>Review attendance, volunteer activity, donations, and community impact.</p>
+        <h2>Statistics</h2>
+        <p>Community impact for <strong>{{ periodName | lower }}</strong>.</p>
       </div>
 
-      <form class="statistics-filters" method="get" action="{{ url_for('statistics.index') }}">
-        <label for="statistics-period">Reporting period</label>
-        <select id="statistics-period" name="period" onchange="this.form.submit()">
+      <div class="stats-intro__actions">
+        <nav class="period-switch" aria-label="Reporting period">
           {% for period in periods %}
-          <option value="{{ period.id }}" {% if period.id == selectedPeriod %}selected{% endif %}>{{ period.name }}</option>
+            <a href="{{ url_for('statistics.index', period=period.id) }}"
+               class="{% if period.id == selectedPeriod %}active{% endif %}"
+               {% if period.id == selectedPeriod %}aria-current="true"{% endif %}>
+              {{ period.name }}
+            </a>
           {% endfor %}
-        </select>
-      </form>
-    </header>
+        </nav>
 
-    <!-- Community overview -->
-    <section class="statistics-section" aria-labelledby="community-overview-title">
-      <header class="section-header">
-        <div>
-          <p class="eyebrow">Public information</p>
-          <h2 id="community-overview-title">Community Overview</h2>
-          <p>A summary of the project’s impact across community events.</p>
-        </div>
-      </header>
-
-      <div class="statistics-grid" id="community-statistics">
-        {% for stat in statistics %}
-        <article class="statistic-card">
-          <div class="statistic-card__icon" aria-hidden="true">
-            <span>{{ stat.icon }}</span>
-          </div>
-
-          <div class="statistic-card__content">
-            <p class="statistic-card__label">{{ stat.label }}</p>
-            <strong class="statistic-card__value">{{ stat.value }}</strong>
-            <p class="statistic-card__description">{{ stat.description }}</p>
-          </div>
-        </article>
-        {% endfor %}
+        <button class="btn btn-outline btn-small" type="button" onclick="window.print()">
+          <i class="bi bi-printer" aria-hidden="true"></i>
+          Print
+        </button>
       </div>
-    </section>
+    </div>
 
-    <!-- Impact charts -->
-    <section class="statistics-section" aria-labelledby="impact-title">
-      <header class="section-header">
-        <div>
-          <p class="eyebrow">Event performance</p>
-          <h2 id="impact-title">Community Impact</h2>
-          <p>Compare participation and support across events.</p>
-        </div>
-      </header>
-
-      <div class="chart-grid">
-        {# Backend: one chart-card per chart. Render the chart into the .chart container. #}
-        <article class="chart-card">
-          <header class="chart-card__header">
-            <div>
-              <h3>Attendance by Event</h3>
-              <p>Number of attendees recorded for each event.</p>
-            </div>
+    <!-- ---------- Totals, grouped by topic ---------- -->
+    <section class="metric-groups" aria-label="Totals" id="community-statistics">
+      {% for group in groups %}
+        <article class="metric-group {{ group.accent }}">
+          <header class="metric-group__header">
+            <span class="metric-group__icon"><i class="bi {{ group.icon }}" aria-hidden="true"></i></span>
+            <h3>{{ group.title }}</h3>
           </header>
 
-          <div
-            id="attendance-chart"
-            class="chart"
-            role="img"
-            aria-label="Attendance by event chart"
-          >
-            <p class="chart-placeholder">Chart data will appear here.</p>
-          </div>
+          <dl class="metric-list">
+            {% for metric in group.metrics %}
+              <div class="metric">
+                <dt>
+                  <span class="metric__label">{{ metric.label }}</span>
+                  <span class="metric__hint">{{ metric.description }}</span>
+                </dt>
+                <dd class="metric__value">{{ metric.value }}</dd>
+              </div>
+            {% endfor %}
+          </dl>
         </article>
-      </div>
+      {% endfor %}
     </section>
 
-    <!-- Contribution surveys (private) -->
-    <section
-      class="statistics-section statistics-section--private"
-      aria-labelledby="contribution-surveys-title"
-    >
-      <header class="section-header">
+    <!-- ---------- Chart ---------- -->
+    <section class="panel" aria-labelledby="attendance-title">
+      <header class="panel__header">
         <div>
-          <p class="eyebrow">Private information</p>
-
-          <div class="private-heading">
-            <span class="private-heading__icon" aria-hidden="true">LOCK</span>
-            <h2 id="contribution-surveys-title">Contribution Surveys</h2>
-          </div>
-
-          <p>Survey responses are private and should only be viewed by authorized team members.</p>
-        </div>
-
-        <div class="section-actions">
-          <label for="survey-search">Search surveys</label>
-          <input
-            id="survey-search"
-            name="surveySearch"
-            type="search"
-            placeholder="Search by attendee or contribution"
-          />
+          <h3 id="attendance-title">Attendance by Event</h3>
+          <p>Number of attendees recorded for each event, {{ periodName | lower }}.</p>
         </div>
       </header>
 
-      <div class="table-container">
-        <table class="survey-table">
-          <caption class="visually-hidden">Community contribution survey responses</caption>
+      {# Backend: render the chart into the .chart container. #}
+      <div id="attendance-chart" class="chart" role="img" aria-label="Attendance by event chart">
+        <p class="chart-placeholder">
+          <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
+          Chart data will appear here.
+        </p>
+      </div>
+    </section>
 
+    <!-- ---------- Contribution Surveys (private) ---------- -->
+    <section class="panel panel--private" aria-labelledby="contribution-surveys-title">
+      <header class="panel__header">
+        <div>
+          <h3 id="contribution-surveys-title">
+            <i class="bi bi-lock-fill" aria-hidden="true"></i>
+            Contribution Surveys
+          </h3>
+          <p>Private. Only authorized team members should view these responses.</p>
+        </div>
+
+        <div class="search-box">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input id="survey-search" name="surveySearch" type="search"
+                 placeholder="Search by name or contribution" aria-label="Search surveys">
+        </div>
+      </header>
+
+      <div class="table-scroll">
+        <table class="data-table survey-table">
           <thead>
             <tr>
               <th scope="col">Attendee</th>
@@ -188,21 +117,13 @@
                 <strong>Carl Webb</strong>
                 <small>Neighbor #1103</small>
               </td>
-
-              <td><span class="contribution-badge">Volunteer Time</span></td>
-
+              <td><span class="badge">Volunteer Time</span></td>
               <td>Phone</td>
-
-              <td><time datetime="2026-09-20">September 20, 2026</time></td>
-
-              <td>
-                <button
-                  type="button"
-                  class="view-survey-button"
-                  data-survey-id="CS001"
-                  aria-controls="survey-detail-panel"
-                >
-                  View survey
+              <td><time datetime="2026-09-20">Sep 20, 2026</time></td>
+              <td class="num">
+                <button type="button" class="btn btn-outline btn-small view-survey-button"
+                        data-survey-id="CS001" aria-controls="survey-detail-panel">
+                  <i class="bi bi-eye" aria-hidden="true"></i> View
                 </button>
               </td>
             </tr>
@@ -210,11 +131,12 @@
         </table>
       </div>
 
-      <div id="empty-survey-state" class="empty-state" hidden>
-        <h3>No surveys found</h3>
-        <p>No contribution surveys match the selected filters.</p>
-      </div>
+      <p id="empty-survey-state" class="empty-note" hidden>
+        <i class="bi bi-search" aria-hidden="true"></i>
+        No surveys match your search.
+      </p>
     </section>
+
   </main>
 
   <!-- Survey details side panel -->
@@ -240,7 +162,7 @@
           data-close-survey-panel
           aria-label="Close survey details"
         >
-          Close
+          <i class="bi bi-x-lg" aria-hidden="true"></i> Close
         </button>
       </header>
 
