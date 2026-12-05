@@ -19,7 +19,7 @@ volunteer_bp = Blueprint("volunteers", __name__)
 EVENT_PREFERENCES = [
     "Free Market",
     "Gardening",
-    "Food Sharing",
+    "Food Pantry",
     "Friends Giving",
     "Winter Solstice",
     "Community Event",
