@@ -1,0 +1,22 @@
+{% extends "_auth_base.html" %}
+{% block title %}Not available{% endblock %}
+
+{% block content %}
+  <h1 class="login-title">Not available</h1>
+
+  <p class="notice" role="status">
+    Your account doesn't have access to this page.
+    {% if current_user() %}You're signed in as <strong>{{ current_user().username }}</strong>.{% endif %}
+  </p>
+
+  <p>These dashboard pages are for administrators for now. Pages for other account types are on the way.</p>
+
+  <a class="button-link" href="{{ url_for('guest.events') }}">See community events</a>
+
+  {% if current_user() %}
+    <form action="{{ url_for('auth.logout') }}" method="post" style="margin-top: 12px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="submit secondary">Log out</button>
+    </form>
+  {% endif %}
+{% endblock %}

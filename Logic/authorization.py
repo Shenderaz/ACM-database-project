@@ -34,21 +34,13 @@ PERSON_MODELS = {
 def require_authenticated(user_id, session_version, connection=None):
     """Allow a valid Active or Pending session, including limited access."""
 
-    return validate_session(
-        user_id,
-        session_version,
-        connection=connection
-    )
+    return validate_session(user_id, session_version, connection=connection)
 
 
 def require_full_access(user_id, session_version, connection=None):
     """Require an active account with a verified email address."""
 
-    identity = require_authenticated(
-        user_id,
-        session_version,
-        connection=connection
-    )
+    identity = require_authenticated(user_id, session_version, connection=connection)
 
     if not identity.has_full_access:
 
@@ -63,17 +55,9 @@ def require_full_access(user_id, session_version, connection=None):
 
 def require_role(user_id, session_version, role_name, connection=None):
 
-    identity = require_full_access(
-        user_id,
-        session_version,
-        connection=connection
-    )
+    identity = require_full_access(user_id, session_version, connection=connection)
 
-    if not Role.has_role(
-        identity.user_id,
-        role_name,
-        connection=connection
-    ):
+    if not Role.has_role(identity.user_id, role_name, connection=connection):
 
         raise AuthorizationError(ACCESS_DENIED)
 
@@ -82,17 +66,17 @@ def require_role(user_id, session_version, role_name, connection=None):
 
 def require_permission(user_id, session_version, permission_name, connection=None):
 
-    identity = require_full_access(
-        user_id,
-        session_version,
-        connection=connection
-    )
+    identity = require_full_access(user_id, session_version, connection=connection)
 
-    if not Permission.has_permission(
-        identity.user_id,
-        permission_name,
-        connection=connection
-    ):
+    try:
+
+        permission_name = Permission.validate_permission_name(permission_name)
+
+    except ValueError as error:
+
+        raise ValidationError(str(error)) from error
+
+    if not Permission.has_permission(identity.user_id, permission_name, connection=connection):
 
         raise AuthorizationError(ACCESS_DENIED)
 
@@ -101,20 +85,19 @@ def require_permission(user_id, session_version, permission_name, connection=Non
 
 def _require_permissions(user_id, session_version, permission_names, require_all, connection):
 
-    identity = require_full_access(
-        user_id,
-        session_version,
-        connection=connection
-    )
+    identity = require_full_access(user_id, session_version, connection=connection)
 
     if not isinstance(permission_names, (list, tuple, set, frozenset)) or not permission_names:
 
         raise ValidationError("At least one permission is required.")
 
-    names = {
-        Permission.validate_permission_name(name)
-        for name in permission_names
-    }
+    try:
+
+        names = {Permission.validate_permission_name(name) for name in permission_names}
+
+    except ValueError as error:
+
+        raise ValidationError(str(error)) from error
 
     effective = Permission.get_effective_permission_names(
         identity.user_id,
@@ -133,33 +116,43 @@ def _require_permissions(user_id, session_version, permission_names, require_all
 def require_all_permissions(user_id, session_version, permission_names, connection=None):
 
     return _require_permissions(
-        user_id, session_version, permission_names, True, connection
+        user_id,
+        session_version,
+        permission_names,
+        True,
+        connection
     )
 
 
 def require_any_permission(user_id, session_version, permission_names, connection=None):
 
     return _require_permissions(
-        user_id, session_version, permission_names, False, connection
+        user_id,
+        session_version,
+        permission_names,
+        False,
+        connection
     )
 
 
 def require_admin(user_id, session_version, permission_name, connection=None):
     """Admin membership alone never bypasses an effective permission denial."""
 
-    identity = require_role(
-        user_id,
-        session_version,
-        "Admin",
-        connection=connection
-    )
+    identity = require_role(user_id, session_version, "Admin", connection=connection)
 
-    return require_permission(
-        identity.user_id,
-        identity.session_version,
-        permission_name,
-        connection=connection
-    )
+    try:
+
+        permission_name = Permission.validate_permission_name(permission_name)
+
+    except ValueError as error:
+
+        raise ValidationError(str(error)) from error
+
+    if not Permission.has_permission(identity.user_id, permission_name, connection=connection):
+
+        raise AuthorizationError(ACCESS_DENIED)
+
+    return identity
 
 
 # ============================================================
@@ -177,11 +170,7 @@ def _validate_id(value):
 
 def require_account_owner(user_id, session_version, target_user_id, connection=None):
 
-    identity = require_full_access(
-        user_id,
-        session_version,
-        connection=connection
-    )
+    identity = require_full_access(user_id, session_version, connection=connection)
 
     if identity.user_id != _validate_id(target_user_id):
 
@@ -211,13 +200,10 @@ def _get_person(person_type, person_id, connection):
 def require_person_owner(user_id, session_version, person_type, person_id, connection=None):
     """Check the stored account link, never a supplied name or email."""
 
-    identity = require_full_access(
-        user_id,
-        session_version,
-        connection=connection
-    )
+    identity = require_full_access(user_id, session_version, connection=connection)
 
     record = _get_person(person_type, person_id, connection)
+
     owner_id = record["userId"] if person_type == "Attendee" else record.user_id
 
     if owner_id != identity.user_id:
@@ -234,21 +220,13 @@ def require_person_owner(user_id, session_version, person_type, person_id, conne
 def require_unrestricted_participation(user_id, session_version, participation_type, connection=None):
     """Check restrictions separately from role and permission authorization."""
 
-    identity = require_full_access(
-        user_id,
-        session_version,
-        connection=connection
-    )
+    identity = require_full_access(user_id, session_version, connection=connection)
 
     if participation_type not in ("Donor", "Volunteer", "Attendee"):
 
         raise ValidationError("Invalid participation type.")
 
-    if PersonRestriction.is_user_restricted(
-        identity.user_id,
-        participation_type,
-        connection=connection
-    ):
+    if PersonRestriction.is_user_restricted(identity.user_id, participation_type, connection=connection):
 
         raise AuthorizationError(PARTICIPATION_RESTRICTED)
 
@@ -260,12 +238,7 @@ def require_unrestricted_person(person_type, person_id, connection=None):
 
     record = _get_person(person_type, person_id, connection)
 
-    if PersonRestriction.is_person_restricted(
-        person_type,
-        person_id,
-        restriction_type=person_type,
-        connection=connection
-    ):
+    if PersonRestriction.is_person_restricted(person_type, person_id, restriction_type=person_type, connection=connection):
 
         raise AuthorizationError(PARTICIPATION_RESTRICTED)
 
@@ -308,11 +281,7 @@ def require_transaction_permission(user_id, session_version, permission_name, co
 
     for account_id in sorted(account_ids):
 
-        record = User.get_by_id(
-            account_id,
-            connection=connection,
-            for_update=True
-        )
+        record = User.get_by_id(account_id, connection=connection, for_update=True)
 
         if record is None:
 
@@ -321,15 +290,20 @@ def require_transaction_permission(user_id, session_version, permission_name, co
                 raise AuthenticationError("Your session is no longer valid.")
 
             raise AuthorizationError(ACCESS_DENIED)
-
     # Locking reads above do not establish a consistent-read snapshot.
     # This helper must be called before any ordinary transaction reads.
     if admin_required:
 
         return require_admin(
-            user_id, session_version, permission_name, connection=connection
+            user_id,
+            session_version,
+            permission_name,
+            connection=connection
         )
 
     return require_permission(
-        user_id, session_version, permission_name, connection=connection
+        user_id,
+        session_version,
+        permission_name,
+        connection=connection
     )

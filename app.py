@@ -1,4 +1,15 @@
-from flask import Flask, render_template, request, redirect, url_for
+import os
+import secrets
+from datetime import timedelta
+
+from dotenv import load_dotenv
+from flask import Flask
+
+from flask import redirect, render_template, url_for
+
+from Controller.auth_context import register_auth_context
+from Controller.auth_session import csrf_token, current_identity, current_user
+from Controller.routes.auth_routes import auth_bp
 from Controller.routes.event_routes import event_bp
 from Controller.routes.inventory_routes import inventory_bp
 from Controller.routes.attendee_routes import attendee_bp
@@ -9,6 +20,8 @@ from Controller.routes.guest_routes import guest_bp
 from Controller.routes.admin_routes import admin_bp
 from Database.setup_db import setup_database
 
+load_dotenv()
+
 def create_app():
     setup_database()
 
@@ -17,6 +30,51 @@ def create_app():
         template_folder="View/templates",
         static_folder="View/static"
     )
+
+    # Signs the session cookie so users cannot edit who they are.
+    # Generate one with:  python3 -c "import secrets; print(secrets.token_hex(32))"
+    # and put it in .env as SECRET_KEY=...  Never commit it.
+    # Without one, a temporary random key is used: the app still runs, but
+    # everyone is signed out whenever the server restarts.
+    secret_key = os.getenv("SECRET_KEY", "")
+    if len(secret_key) < 32:
+        secret_key = secrets.token_hex(32)
+        print("WARNING: SECRET_KEY is not set in .env, so a temporary key is "
+              "being used. Logins will reset when the server restarts.")
+
+    app.config.update(
+        SECRET_KEY=secret_key,
+        SESSION_COOKIE_HTTPONLY=True,      # page scripts cannot read the cookie
+        SESSION_COOKIE_SAMESITE="Lax",     # not sent on most cross-site requests
+        SESSION_COOKIE_SECURE=os.getenv("APP_BASE_URL", "").startswith("https://"),
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
+    )
+
+    # Available in every template: {{ csrf_token() }} and current_user()
+    app.jinja_env.globals.update(
+        csrf_token=csrf_token,
+        current_user=current_user,
+    )
+
+    # Loads the signed-in user before every request and shares it with
+    # every template (header name, role, permissions)
+    register_auth_context(app)
+
+    # Not signed in: go to the login page. Signed in but still verifying
+    # email or waiting for approval: go to the account status page.
+    @app.errorhandler(401)
+    def not_signed_in(error):
+        if current_identity() is not None:
+            return redirect(url_for("auth.account_status"))
+        return redirect(url_for("auth.login_form", message="Please log in to continue."))
+
+    # Signed in, but this page needs a permission the account does not have
+    @app.errorhandler(403)
+    def forbidden(error):
+        return render_template("forbidden.html"), 403
+
+    # Login, logout and account status ("/" is the login page)
+    app.register_blueprint(auth_bp)
     
     # Register Events routes
     app.register_blueprint(
@@ -55,26 +113,6 @@ def create_app():
         admin_bp,
         url_prefix="/admin"
     )
-
-    # Default homepage: Login
-    @app.get("/")
-    def home():
-        return render_template("Login.html")
-
-    @app.post("/login")
-    def login():
-        email = request.form.get("email", "").strip()
-        password = request.form.get("password", "")
-
-        if not email or not password:
-            return render_template(
-                "Login.html",
-                error="Please enter your email and password."
-            ), 400
-
-        # TODO: verify credentials once a users table exists in the schema.
-        # For now, any submitted email/password continues to the events page.
-        return redirect(url_for("events.index"))
 
     return app
 

@@ -5,7 +5,7 @@
         <!-- Organization Branding -->
         <div class="brand">
             <a class="logo" href="{{ url_for('admin.index') }}">
-                <img src="{{ url_for('static', filename='Logos/ACM_Logo.png') }}" alt="{{ org.shortName }} logo">
+                <img src="{{ url_for('static', filename='Logos/ACM_logo.png') }}" alt="{{ org.shortName }} logo">
             </a>
             <div>
                 <h1>{{ org.shortName }} Administration</h1>
@@ -26,16 +26,22 @@
             <i class="bi bi-speedometer2" aria-hidden="true"></i>
             Overview
         </a>
-
+        {% if 'users.manage' in effective_permissions %}
+            <a class="tab {% if activeTab == 'users' %}active{% endif %}"
+               href="{{ url_for('admin.users') }}"
+               {% if activeTab == 'users' %}aria-current="page"{% endif %}>
+                <i class="bi bi-people" aria-hidden="true"></i>
+                Users
+            </a>
+        {% endif %}
         {% set tabs = [
-            ('Users', 'bi-people'),
             ('Applications', 'bi-clipboard-check'),
             ('Permissions', 'bi-shield-lock'),
             ('Restrictions', 'bi-slash-circle'),
             ('Audit Log', 'bi-clock-history')
         ] %}
         {% for label, icon in tabs %}
-            <span class="tab unavailable" aria-disabled="true">
+            <span class="tab unavailable" aria-disabled="true" style="opacity: 0.55; cursor: default;">
                 <i class="bi {{ icon }}" aria-hidden="true"></i>
                 {{ label }}
             </span>

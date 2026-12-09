@@ -1,11 +1,13 @@
 import unittest
 from datetime import date
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import patch
 
-from flask import Flask
+from flask import Flask, g
 
 from Controller.routes.statistics_routes import statistics_bp
+from Logic.logic_utils import AuthenticationError, AuthorizationError
 from Model.event_model import Event
 from Model.statistics_model import Statistics
 from Tests import test_operational_integration as operational
@@ -45,8 +47,22 @@ class StatisticsRouteTests(unittest.TestCase):
 
     def setUp(self):
         app = Flask(__name__)
+        app.config["TESTING"] = True
+        self.identity = SimpleNamespace(user_id=7, session_version=3)
+
+        @app.before_request
+        def load_test_identity():
+            g.identity = self.identity
+
         app.register_blueprint(statistics_bp, url_prefix="/statistics")
         self.client = app.test_client()
+
+        authorization = patch(
+            "Controller.routes.statistics_routes.require_admin"
+        )
+        self.require_admin = authorization.start()
+        self.addCleanup(authorization.stop)
+        self.require_admin.return_value = self.identity
 
     @patch.object(Statistics, "get_attendance_by_event")
     @patch.object(Statistics, "get_overview")
@@ -62,11 +78,70 @@ class StatisticsRouteTests(unittest.TestCase):
             response.json["attendanceByEvent"][0]["date"], "2026-01-02"
         )
         overview.assert_called_once_with("this-year")
+        attendance.assert_called_once_with("this-year")
+        self.require_admin.assert_called_once_with(
+            7, 3, "statistics.view_internal"
+        )
 
-    def test_invalid_period(self):
+    @patch.object(Statistics, "get_attendance_by_event")
+    @patch.object(Statistics, "get_overview")
+    def test_invalid_period(self, overview, attendance):
         for path in ("/statistics/", "/statistics/data"):
-            response = self.client.get(path + "?period=bad")
-            self.assertEqual(response.status_code, 400)
+            with self.subTest(path=path):
+                self.require_admin.reset_mock()
+                response = self.client.get(path + "?period=bad")
+                self.assertEqual(response.status_code, 400)
+                self.require_admin.assert_called_once_with(
+                    7, 3, "statistics.view_internal"
+                )
+        overview.assert_not_called()
+        attendance.assert_not_called()
+
+    @patch("Controller.routes.statistics_routes.render_template")
+    @patch.object(Statistics, "get_overview")
+    def test_index(self, overview, render):
+        overview.return_value = dict(self.OVERVIEW)
+        render.return_value = "Statistics"
+
+        response = self.client.get("/statistics/?period=this-month")
+
+        self.assertEqual(response.status_code, 200)
+        overview.assert_called_once_with("this-month")
+        self.require_admin.assert_called_once_with(
+            7, 3, "statistics.view_internal"
+        )
+        self.assertEqual(render.call_args.args, ("statistics.html",))
+        self.assertEqual(render.call_args.kwargs["selectedPeriod"], "this-month")
+
+    def assert_denied(self, status, check_permission=True):
+        with patch.object(Statistics, "get_overview") as overview, \
+                patch.object(Statistics, "get_attendance_by_event") as attendance:
+            for path in ("/statistics/", "/statistics/data"):
+                for query in ("", "?period=bad"):
+                    with self.subTest(path=path, query=query):
+                        self.require_admin.reset_mock()
+                        response = self.client.get(path + query)
+                        self.assertEqual(response.status_code, status)
+                        if check_permission:
+                            self.require_admin.assert_called_once_with(
+                                7, 3, "statistics.view_internal"
+                            )
+                        else:
+                            self.require_admin.assert_not_called()
+            overview.assert_not_called()
+            attendance.assert_not_called()
+
+    def test_unauthenticated(self):
+        self.identity = None
+        self.assert_denied(401, check_permission=False)
+
+    def test_invalid_session(self):
+        self.require_admin.side_effect = AuthenticationError("Invalid session.")
+        self.assert_denied(401)
+
+    def test_insufficient_permissions(self):
+        self.require_admin.side_effect = AuthorizationError("Access denied.")
+        self.assert_denied(403)
 
 
 class StatisticsIntegrationTests(operational.OperationalIntegrationTestBase):

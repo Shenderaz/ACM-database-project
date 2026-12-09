@@ -1,7 +1,13 @@
-"""Shared authenticated identity for ACM controllers and templates."""
-from flask import g, session
-from Logic.authorization import require_full_access
-from Logic.logic_utils import AuthenticationError, AuthorizationError
+"""Shared authenticated identity for ACM controllers and templates.
+
+g.identity is set only for accounts with full access (active account and
+verified email); staff pages treat None as "not signed in". The session
+itself is checked by Controller.auth_session.current_identity, which also
+keeps accounts that are still verifying their email signed in, so they can
+reach the email verification and account status pages.
+"""
+from flask import g
+from Controller.auth_session import current_identity
 from Model.user_model import User
 from Model.user_profile_model import UserProfile
 from Model.role_model import Role
@@ -14,18 +20,11 @@ def load_identity():
     g.identity = None
     g.header_user = None
     g.permissions = frozenset()
-    if "user_id" not in session and "session_version" not in session:
-        return
-    try:
-        identity = require_full_access(session.get("user_id"), session.get("session_version"))
-    except (AuthenticationError, AuthorizationError):
-        session.pop("user_id", None)
-        session.pop("session_version", None)
+    identity = current_identity()
+    if identity is None or not identity.has_full_access:
         return
     account = User.get_by_id(identity.user_id)
-    if not account or account["session_version"] != identity.session_version:
-        session.pop("user_id", None)
-        session.pop("session_version", None)
+    if not account:
         return
     profile = UserProfile.get_by_user_id(identity.user_id) or {}
     roles = Role.get_user_role_names(identity.user_id)

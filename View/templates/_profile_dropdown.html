@@ -36,10 +36,13 @@
             {% endif %}
 
             <div class="profile-menu-divider"></div>
-            <span class="profile-menu-item sign-out unavailable" aria-disabled="true">
-                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
-                Sign Out
-            </span>
+            <form action="{{ url_for('auth.logout') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="profile-menu-item sign-out">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                    Sign Out
+                </button>
+            </form>
         </nav>
     </details>
 {% endif %}

@@ -247,6 +247,103 @@ class AccountManagementIntegrationTests(unittest.TestCase):
         with self.assertRaises(AuthorizationError):
             self.own(am.allow_account_permission, admin, uid, 'users.assign_roles')
 
+    def test_permission_self_modification(self):
+        admin = self.admin()
+        before, audits = self.version(admin), self.audit(admin)
+        for state in ('Allow', 'Deny', 'Inherit'):
+            with self.subTest(state=state):
+                with self.assertRaises(AuthorizationError):
+                    self.own(am.set_account_permission_override, admin, admin, 'events.view_public', state)
+        self.assertEqual(self.version(admin), before)
+        self.assertEqual(self.audit(admin), audits)
+
+    def test_permission_unauthorized_actor(self):
+        actor, uid = self.member(), self.member()
+        before, audits = self.version(uid), self.audit(uid)
+        with self.assertRaises(AuthorizationError):
+            self.own(am.deny_account_permission, actor, uid, 'events.view_public')
+        self.assertEqual(self.version(uid), before)
+        self.assertEqual(self.audit(uid), audits)
+
+    def test_permission_admin_explicit_denial(self):
+        admin, actor, uid = self.admin(), self.admin(), self.member()
+        self.write('INSERT INTO user_permissions (user_id, permission_id, is_allowed, modified_by) SELECT %s,id,FALSE,%s FROM permissions WHERE name=%s',
+                   (actor, admin, 'users.manage_permissions'))
+        before, audits = self.version(uid), self.audit(uid)
+        with self.assertRaises(AuthorizationError):
+            self.own(am.deny_account_permission, actor, uid, 'events.view_public')
+        self.assertEqual(self.version(uid), before)
+        self.assertEqual(self.audit(uid), audits)
+
+    def test_permission_inactive_target(self):
+        admin, uid = self.admin(), self.member()
+        permission = 'events.view_public'
+        self.own(am.deny_account_permission, admin, uid, permission)
+        self.own(am.suspend_account, admin, uid)
+        before, audits = self.version(uid), self.audit(uid)
+        for state in ('Allow', 'Deny'):
+            with self.subTest(state=state):
+                with self.assertRaises(ConflictError):
+                    self.own(am.set_account_permission_override, admin, uid, permission, state)
+        self.assertEqual(self.version(uid), before)
+        self.assertEqual(self.audit(uid), audits)
+        self.assertTrue(self.own(am.remove_account_permission_override, admin, uid, permission).changed)
+        self.assertIsNone(am.Permission.get_user_override(uid, permission))
+
+    def test_permission_legacy_protected_override(self):
+        admin, uid = self.admin(), self.member()
+        permission = 'users.assign_roles'
+        self.write('INSERT INTO user_permissions (user_id, permission_id, is_allowed, modified_by) SELECT %s,id,TRUE,%s FROM permissions WHERE name=%s',
+                   (uid, admin, permission))
+        self.assertIsNotNone(am.Permission.get_user_override(uid, permission))
+        self.assertFalse(am.Permission.has_permission(uid, permission))
+        for state in ('Allow', 'Deny'):
+            with self.subTest(state=state):
+                with self.assertRaises(AuthorizationError):
+                    self.own(am.set_account_permission_override, admin, uid, permission, state)
+        before = self.version(uid)
+        result = self.own(am.remove_account_permission_override, admin, uid, permission)
+        self.assertTrue(result.changed)
+        self.assertEqual(result.previous_state, 'Allow')
+        self.assertFalse(result.is_allowed)
+        self.assertIsNone(am.Permission.get_user_override(uid, permission))
+        self.assertGreater(self.version(uid), before)
+
+    def test_permission_session_invalidation_and_noop(self):
+        admin, uid = self.admin(), self.member()
+        permission = 'events.view_public'
+        for state in ('Deny', 'Allow', 'Inherit'):
+            with self.subTest(state=state):
+                before, audits = self.version(uid), self.audit(uid)
+                result = self.own(am.set_account_permission_override, admin, uid, permission, state)
+                self.assertTrue(result.changed)
+                self.assertGreater(self.version(uid), before)
+                self.assertEqual(len(self.audit(uid)), len(audits)+1)
+                with self.assertRaises(AuthenticationError):
+                    validate_session(uid, before)
+                current, audits = self.version(uid), self.audit(uid)
+                result = self.own(am.set_account_permission_override, admin, uid, permission, state)
+                self.assertFalse(result.changed)
+                self.assertEqual(self.version(uid), current)
+                self.assertEqual(self.audit(uid), audits)
+
+    def test_permission_audit_rollback(self):
+        admin, uid = self.admin(), self.member()
+        permission = 'events.view_public'
+        before, audits = self.version(uid), self.audit(uid)
+        allowed = am.Permission.has_permission(uid, permission)
+        original = am.AuditLog.record
+        def fail(*args, **kwargs):
+            original(*args, **kwargs)
+            raise RuntimeError('Intentional audit failure')
+        with patch.object(am.AuditLog, 'record', side_effect=fail):
+            with self.assertRaisesRegex(RuntimeError, 'Intentional audit failure'):
+                self.own(am.deny_account_permission, admin, uid, permission)
+        self.assertIsNone(am.Permission.get_user_override(uid, permission))
+        self.assertEqual(am.Permission.has_permission(uid, permission), allowed)
+        self.assertEqual(self.version(uid), before)
+        self.assertEqual(self.audit(uid), audits)
+
     def test_profile(self):
         uid = self.member()
         old = self.own(am.get_my_profile, uid)
