@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Volunteer Applications | {{ org.shortName }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_users_page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_applications.css') }}">
+</head>
+<body>
+    {% include '_admin_header.html' %}
+    <main class="admin-main">
+        <div class="admin-heading">
+            <div>
+                <h2>Volunteer Applications</h2>
+                <p>Review volunteer account applications and previous decisions.</p>
+            </div>
+            <a class="admin-return" href="{{ url_for('admin.index') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Overview</a>
+        </div>
+        <p class="preview-note"><i class="bi bi-info-circle" aria-hidden="true"></i> Interface preview — all applications are fictional. Application decisions are disabled.</p>
+        {% set applications = [
+            ('Casey Brooks', 'casey_demo', '2026-12-03', 'Pending', 'Interested in meal preparation and serving.'),
+            ('Jamie Ellis', 'jamie_demo', '2026-12-02', 'Pending', 'Available for weekend community meals.'),
+            ('Avery Hill', 'avery_demo', '2026-12-01', 'Pending', 'Interested in event setup and cleanup.'),
+            ('Jordan Lee', 'jordan_demo', '2026-11-28', 'Approved', 'Interested in food distribution.'),
+            ('Riley Quinn', 'riley_demo', '2026-11-25', 'Approved', 'Available for inventory support.'),
+            ('Morgan Bell', 'morgan_demo', '2026-11-22', 'Rejected', 'Interested in general volunteering.')
+        ] %}
+        <section class="admin-summary application-summary" aria-label="Application summary">
+            {% for label, icon, tone in [('Pending', 'bi-hourglass-split', 'gold'), ('Approved', 'bi-check-circle', 'green'), ('Rejected', 'bi-x-circle', 'brown')] %}
+                <article class="admin-stat">
+                    <span class="admin-icon {{ tone }}"><i class="bi {{ icon }}" aria-hidden="true"></i></span>
+                    <div><p class="admin-value">{{ applications | selectattr('3', 'equalto', label) | list | length }}</p><h3>{{ label }}</h3></div>
+                </article>
+            {% endfor %}
+        </section>
+        <section class="users-panel" aria-label="Volunteer applications">
+            <div class="users-filters application-filters">
+                <label>Search applications<input id="application-search" type="search" placeholder="Name, username or email"></label>
+                <label>Status<select id="application-status"><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></select></label>
+            </div>
+            <div class="users-table-wrap">
+                <table class="users-table">
+                    <thead><tr><th>Applicant</th><th>Email</th><th>Requested Role</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        {% for name, username, submitted, status, interest in applications %}
+                            <tr data-status="{{ status }}" data-name="{{ name }}" data-username="{{ username }}" data-submitted="{{ submitted }}" data-interest="{{ interest }}">
+                                <td><strong>{{ name }}</strong><small>{{ username }}</small></td>
+                                <td>{{ username }}@example.invalid</td><td>Volunteer</td><td>{{ submitted }}</td>
+                                <td><span class="status {{ status | lower }}">{{ status }}</span></td>
+                                <td><button class="review-button" type="button">View application</button></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p id="application-count" class="users-count" aria-live="polite">{{ applications | length }} demonstration applications</p>
+        </section>
+    </main>
+    <dialog id="application-dialog" class="application-dialog" aria-labelledby="dialog-title">
+        <form method="dialog" class="dialog-heading"><h2 id="dialog-title">Application details</h2><button aria-label="Close" class="dialog-close">&times;</button></form>
+        <dl class="application-details">
+            <dt>Applicant</dt><dd id="detail-name"></dd>
+            <dt>Email</dt><dd id="detail-email"></dd>
+            <dt>Requested role</dt><dd>Volunteer</dd>
+            <dt>Submitted</dt><dd id="detail-submitted"></dd>
+            <dt>Status</dt><dd id="detail-status"></dd>
+            <dt>Volunteer interest (sample)</dt><dd id="detail-interest"></dd>
+        </dl>
+        <p class="preview-note">Preview only. No decisions can be saved.</p>
+        <div class="decision-actions"><button type="button" disabled>Approve</button><button type="button" disabled>Reject</button></div>
+    </dialog>
+    <script>
+        const search = document.getElementById('application-search');
+        const status = document.getElementById('application-status');
+        const rows = Array.from(document.querySelectorAll('.users-table tbody tr'));
+        const dialog = document.getElementById('application-dialog');
+        function filterApplications() {
+            let count = 0;
+            rows.forEach(row => {
+                const matches = row.textContent.toLowerCase().includes(search.value.trim().toLowerCase()) &&
+                    (!status.value || row.dataset.status === status.value);
+                row.hidden = !matches;
+                if (matches) count++;
+            });
+            document.getElementById('application-count').textContent = `${count} of ${rows.length} demonstration applications`;
+        }
+        search.addEventListener('input', filterApplications);
+        status.addEventListener('change', filterApplications);
+        rows.forEach(row => row.querySelector('button').addEventListener('click', () => {
+            const data = row.dataset;
+            document.getElementById('detail-name').textContent = data.name;
+            document.getElementById('detail-email').textContent = data.username + '@example.invalid';
+            document.getElementById('detail-submitted').textContent = data.submitted;
+            document.getElementById('detail-status').textContent = data.status;
+            document.getElementById('detail-interest').textContent = data.interest;
+            dialog.showModal();
+        }));
+    </script>
+</body>
+</html>

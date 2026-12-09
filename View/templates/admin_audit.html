@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Log | {{ org.shortName }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    {% for stylesheet in ['admin_page.css', 'admin_users_page.css', 'admin_audit.css'] %}
+        <link rel="stylesheet" href="{{ url_for('static', filename=stylesheet) }}">
+    {% endfor %}
+</head>
+<body>
+    {% include '_admin_header.html' %}
+    <main class="admin-main">
+        <div class="admin-heading"><div><h2>Audit Log</h2><p>Review administrative activity and account changes.</p></div></div>
+        <p class="preview-note">Interface preview — fictional activity only. No actual audit records are retrieved.</p>
+        {% set records = [
+            (106, '2026-12-09', '14:30', 'Alex Morgan', 'Jordan Lee', 'Permissions', 'Permission allowed', 'inventory.create: Inherit', 'inventory.create: Allow'),
+            (105, '2026-12-09', '13:15', 'Alex Morgan', 'Casey Brooks', 'Applications', 'Application approved', 'Pending', 'Approved'),
+            (104, '2026-12-08', '16:10', 'Jamie Ellis', 'Sam Parker', 'Accounts', 'Account suspended', 'Active', 'Suspended'),
+            (103, '2026-12-08', '11:20', 'Alex Morgan', 'Taylor Reed', 'Restrictions', 'Restriction created', 'None', 'Donor restriction'),
+            (102, '2026-12-07', '15:45', 'Jamie Ellis', 'Riley Quinn', 'Roles', 'Role assigned', 'Attendee', 'Attendee, Volunteer'),
+            (101, '2026-12-06', '10:00', 'Alex Morgan', 'Jordan Lee', 'Permissions', 'Override removed', 'Deny', 'Inherit')
+        ] %}
+        <section class="admin-summary audit-summary" aria-label="Preview summary">
+            {% for value, label, icon, tone in [(records|length,'Recorded actions','bi-clock-history','green'),(2,'Administrators','bi-people','purple'),(2,'Permission changes','bi-shield-lock','gold'),(1,'Restriction changes','bi-shield-exclamation','brown')] %}
+                <article class="admin-stat"><span class="admin-icon {{ tone }}"><i class="bi {{ icon }}" aria-hidden="true"></i></span><div><p class="admin-value">{{ value }}</p><h3>{{ label }}</h3></div></article>
+            {% endfor %}
+        </section>
+        <section class="users-panel" aria-label="Audit records">
+            <div class="users-filters audit-filters">
+                <label>Search activity<input id="audit-search" type="search" placeholder="Administrator, account or action"></label>
+                <label>Action category<select id="audit-category"><option value="">All categories</option>{% for category in ['Accounts','Applications','Roles','Permissions','Restrictions'] %}<option>{{ category }}</option>{% endfor %}</select></label>
+                <label>From (UTC)<input id="audit-from" type="date"></label>
+                <label>To (UTC)<input id="audit-to" type="date"></label>
+            </div>
+            <div class="users-table-wrap"><table class="users-table">
+                <thead><tr><th>Timestamp (UTC)</th><th>Administrator</th><th>Target account</th><th>Action</th><th>Details</th></tr></thead>
+                <tbody>
+                    {% for id, day, time, actor, target, category, action, old, new in records %}
+                        <tr data-date="{{ day }}" data-category="{{ category }}" data-search="{{ id }} {{ actor }} {{ target }} {{ action }}">
+                            <td><strong>{{ day }}</strong><small>{{ time }} UTC</small></td><td>{{ actor }}</td><td>{{ target }}</td><td><strong>{{ action }}</strong><small>{{ category }}</small></td>
+                            <td><button class="audit-view" type="button" data-record='{{ [id,day ~ " " ~ time ~ " UTC",actor,target,category,action,old,new]|tojson }}'>View</button></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table></div>
+            <p class="users-count" id="audit-count" aria-live="polite"></p>
+        </section>
+    </main>
+    <dialog class="audit-dialog" id="audit-detail" aria-labelledby="audit-title">
+        <div class="audit-heading"><h2 id="audit-title">Audit Record Details</h2><button type="button" id="audit-close" aria-label="Close">&times;</button></div>
+        <dl id="audit-fields"></dl>
+        <p class="admin-note">Illustrative record. Audit history is read-only.</p>
+    </dialog>
+    <script>
+        const search = document.getElementById('audit-search');
+        const category = document.getElementById('audit-category');
+        const from = document.getElementById('audit-from');
+        const to = document.getElementById('audit-to');
+        const rows = [...document.querySelectorAll('tr[data-date]')];
+        function filterAudit() {
+            let count = 0;
+            rows.forEach(row => {
+                const visible = row.dataset.search.toLowerCase().includes(search.value.trim().toLowerCase()) && (!category.value || row.dataset.category === category.value) && (!from.value || row.dataset.date >= from.value) && (!to.value || row.dataset.date <= to.value);
+                row.hidden = !visible;
+                if (visible) count++;
+            });
+            document.getElementById('audit-count').textContent = `${count} of ${rows.length} demonstration records`;
+        }
+        [search, category, from, to].forEach(control => control.addEventListener('input', filterAudit));
+        filterAudit();
+        const dialog = document.getElementById('audit-detail');
+        document.querySelectorAll('.audit-view').forEach(button => button.addEventListener('click', () => {
+            const fields = document.getElementById('audit-fields');
+            fields.replaceChildren();
+            JSON.parse(button.dataset.record).forEach((value, index) => {
+                const term = document.createElement('dt');
+                const description = document.createElement('dd');
+                term.textContent = ['Record ID','Timestamp','Administrator','Target account','Category','Action','Previous value','New value'][index];
+                description.textContent = value;
+                fields.append(term, description);
+            });
+            dialog.showModal();
+        }));
+        document.getElementById('audit-close').addEventListener('click', () => dialog.close());
+    </script>
+</body>
+</html>

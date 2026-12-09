@@ -5,7 +5,7 @@
         <!-- Organization Branding -->
         <div class="brand">
             <a class="logo" href="{{ url_for('admin.index') }}">
-                <img src="{{ url_for('static', filename='Logos/ACM_Logo.png') }}" alt="{{ org.shortName }} logo">
+                <img src="{{ url_for('static', filename='Logos/ACM_logo.png') }}" alt="{{ org.shortName }} logo">
             </a>
             <div>
                 <h1>{{ org.shortName }} Administration</h1>
@@ -26,19 +26,45 @@
             <i class="bi bi-speedometer2" aria-hidden="true"></i>
             Overview
         </a>
-
-        {% set tabs = [
-            ('Users', 'bi-people'),
-            ('Applications', 'bi-clipboard-check'),
-            ('Permissions', 'bi-shield-lock'),
-            ('Restrictions', 'bi-slash-circle'),
-            ('Audit Log', 'bi-clock-history')
-        ] %}
-        {% for label, icon in tabs %}
-            <span class="tab unavailable" aria-disabled="true">
-                <i class="bi {{ icon }}" aria-hidden="true"></i>
-                {{ label }}
-            </span>
-        {% endfor %}
+        {% if 'users.manage' in effective_permissions %}
+            <a class="tab {% if activeTab == 'users' %}active{% endif %}"
+               href="{{ url_for('admin.users') }}"
+               {% if activeTab == 'users' %}aria-current="page"{% endif %}>
+                <i class="bi bi-people" aria-hidden="true"></i>
+                Users
+            </a>
+        {% endif %}
+        {% if 'users.manage' in effective_permissions %}
+            <a class="tab {% if activeTab == 'applications' %}active{% endif %}"
+               href="{{ url_for('admin.applications') }}"
+               {% if activeTab == 'applications' %}aria-current="page"{% endif %}>
+                <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+                Applications
+            </a>
+        {% endif %}
+        {% if 'users.manage_permissions' in effective_permissions %}
+            <a class="tab {% if activeTab == 'permissions' %}active{% endif %}"
+               href="{{ url_for('admin.permissions') }}"
+               {% if activeTab == 'permissions' %}aria-current="page"{% endif %}>
+                <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                Permissions
+            </a>
+        {% endif %}
+        {% if 'users.restrict' in effective_permissions %}
+            <a class="tab {% if activeTab == 'restrictions' %}active{% endif %}"
+               href="{{ url_for('admin.restrictions') }}"
+               {% if activeTab == 'restrictions' %}aria-current="page"{% endif %}>
+                <i class="bi bi-slash-circle" aria-hidden="true"></i>
+                Restrictions
+            </a>
+        {% endif %}
+        {% if 'users.manage' in effective_permissions %}
+            <a class="tab {% if activeTab == 'audit' %}active{% endif %}"
+               href="{{ url_for('admin.audit') }}"
+               {% if activeTab == 'audit' %}aria-current="page"{% endif %}>
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
+                Audit Log
+            </a>
+        {% endif %}
     </nav>
 </header>

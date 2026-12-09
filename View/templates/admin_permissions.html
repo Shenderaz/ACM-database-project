@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roles &amp; Permissions | {{ org.shortName }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_users_page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_permissions.css') }}">
+</head>
+<body>
+    {% include '_admin_header.html' %}
+    <main class="admin-main">
+        <div class="admin-heading">
+            <div><h2>Roles &amp; Permissions</h2><p>Review role access, individual overrides and effective permissions.</p></div>
+            <a class="admin-return" href="{{ url_for('admin.index') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Overview</a>
+        </div>
+        <p class="preview-note"><i class="bi bi-info-circle" aria-hidden="true"></i> Interface preview — fictional accounts and illustrative grants. Changes are disabled.</p>
+        {% set roles = ['Admin', 'Volunteer', 'Donor', 'Attendee'] %}
+        {% set permissions = [
+            ('events.view_public', 'Events', 'View public events', roles, false),
+            ('events.view_internal', 'Events', 'View internal events', ['Admin', 'Volunteer'], false),
+            ('inventory.view', 'Inventory', 'View inventory', ['Admin', 'Volunteer'], false),
+            ('inventory.create', 'Inventory', 'Create inventory records', ['Admin'], false),
+            ('profile.view_own', 'Profile', 'View personal profile', roles, false),
+            ('users.manage', 'Users', 'Manage accounts', ['Admin'], true),
+            ('users.manage_permissions', 'Users', 'Manage permissions', ['Admin'], true),
+            ('users.assign_roles', 'Users', 'Assign account roles', ['Admin'], true),
+            ('users.restrict', 'Users', 'Manage participation restrictions', ['Admin'], true)
+        ] %}
+        <section class="admin-summary permission-summary" aria-label="Preview summary">
+            {% for value, label, icon, tone in [(4, 'Core Roles', 'bi-people', 'purple'), (permissions | length, 'Sample Permissions', 'bi-shield-check', 'green'), (4, 'Protected Permissions', 'bi-lock', 'gold')] %}
+                <article class="admin-stat"><span class="admin-icon {{ tone }}"><i class="bi {{ icon }}" aria-hidden="true"></i></span><div><p class="admin-value">{{ value }}</p><h3>{{ label }}</h3></div></article>
+            {% endfor %}
+        </section>
+        <section class="users-panel permission-panel" aria-labelledby="role-title">
+            <h2 id="role-title">Core Role Permissions</h2>
+            <p class="permission-description">Illustrative role grants. Actual grants will be loaded during integration.</p>
+            <div class="users-table-wrap"><table class="users-table role-matrix">
+                <thead><tr><th>Permission</th>{% for role in roles %}<th>{{ role }}</th>{% endfor %}</tr></thead>
+                <tbody>{% for name, module, description, grants, protected in permissions %}
+                    <tr><td><strong>{{ description }}</strong><small>{{ name }}{% if protected %} · Protected{% endif %}</small></td>
+                    {% for role in roles %}<td><span class="permission-state {{ 'granted' if role in grants else 'denied' }}">{{ 'Granted' if role in grants else 'Not granted' }}</span></td>{% endfor %}</tr>
+                {% endfor %}</tbody>
+            </table></div>
+        </section>
+        <section class="users-panel permission-panel" aria-labelledby="override-title">
+            <h2 id="override-title">Individual Permission Overrides</h2>
+            <p class="permission-description">Inspect a sample account's effective access. Protected permissions cannot be overridden.</p>
+            <div class="users-filters permission-filters">
+                <label>Account<select id="permission-account"><option value="Volunteer">Jordan Lee — Volunteer</option><option value="Attendee">Casey Brooks — Attendee</option><option value="Admin">Alex Morgan — Admin</option><option value="Donor">Taylor Reed — Donor</option></select></label>
+                <label>Search permissions<input id="permission-search" type="search" placeholder="Name or description"></label>
+                <label>Module<select id="permission-module"><option value="">All modules</option>{% for module in ['Events', 'Inventory', 'Profile', 'Users'] %}<option>{{ module }}</option>{% endfor %}</select></label>
+            </div>
+            <div class="users-table-wrap"><table class="users-table">
+                <thead><tr><th>Permission</th><th>Role grant</th><th>Override</th><th>Effective access</th><th>Source</th></tr></thead>
+                <tbody id="permission-rows">{% for name, module, description, grants, protected in permissions %}
+                    <tr data-name="{{ name }}" data-module="{{ module }}" data-grants="{{ grants | join(',') }}" data-protected="{{ 'true' if protected else 'false' }}">
+                        <td><strong>{{ description }}</strong><small>{{ name }}{% if protected %} · Protected{% endif %}</small></td><td class="role-grant"></td><td><select class="override-state" disabled aria-label="Override for {{ name }}"><option>Inherit</option><option>Allow</option><option>Deny</option></select></td><td class="effective-state"></td><td class="permission-source"></td>
+                    </tr>
+                {% endfor %}</tbody>
+            </table></div>
+            <p class="users-count" id="permission-count" aria-live="polite"></p>
+            <div class="permission-actions"><button type="button" disabled>Save changes</button><span>Preview only — changes cannot be saved.</span></div>
+        </section>
+    </main>
+    <script>
+        const account = document.getElementById('permission-account');
+        const search = document.getElementById('permission-search');
+        const moduleFilter = document.getElementById('permission-module');
+        const rows = [...document.querySelectorAll('#permission-rows tr')];
+        function updatePermissions() {
+            let count = 0;
+            rows.forEach(row => {
+                const role = account.value;
+                const grant = row.dataset.grants.split(',').includes(role);
+                const protectedPermission = row.dataset.protected === 'true';
+                let override = 'Inherit';
+                if (role === 'Volunteer' && row.dataset.name === 'inventory.create') override = 'Allow';
+                if (role === 'Volunteer' && row.dataset.name === 'events.view_internal') override = 'Deny';
+                const blocked = protectedPermission && role !== 'Admin';
+                const allowed = !blocked && (override === 'Allow' || (override === 'Inherit' && grant));
+                row.querySelector('.role-grant').textContent = grant ? 'Granted' : 'Not granted';
+                row.querySelector('.override-state').value = override;
+                const effective = row.querySelector('.effective-state');
+                effective.textContent = allowed ? 'Allowed' : 'Denied';
+                effective.className = 'effective-state ' + (allowed ? 'granted' : 'denied');
+                row.querySelector('.permission-source').textContent = blocked ? 'Protected permission' : override !== 'Inherit' ? 'Individual ' + override.toLowerCase() : grant ? 'Authorization role' : 'Default deny';
+                row.hidden = !row.cells[0].textContent.toLowerCase().includes(search.value.trim().toLowerCase()) || (moduleFilter.value !== '' && moduleFilter.value !== row.dataset.module);
+                if (!row.hidden) count++;
+            });
+            document.getElementById('permission-count').textContent = `${count} of ${rows.length} sample permissions`;
+        }
+        account.addEventListener('change', updatePermissions);
+        search.addEventListener('input', updatePermissions);
+        moduleFilter.addEventListener('change', updatePermissions);
+        updatePermissions();
+    </script>
+</body>
+</html>

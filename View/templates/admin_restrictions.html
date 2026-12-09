@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Participation Restrictions | {{ org.shortName }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    {% for stylesheet in ['admin_page.css', 'admin_users_page.css', 'admin_restrictions.css'] %}
+        <link rel="stylesheet" href="{{ url_for('static', filename=stylesheet) }}">
+    {% endfor %}
+</head>
+<body>
+    {% include '_admin_header.html' %}
+    <main class="admin-main">
+        <div class="admin-heading">
+            <div><h2>Participation Restrictions</h2><p>Review participation restrictions, effective dates and restriction history.</p></div>
+            <button class="restriction-primary" type="button" id="create-open"><i class="bi bi-plus-lg" aria-hidden="true"></i> Create Restriction</button>
+        </div>
+        <p class="preview-note"><i class="bi bi-info-circle" aria-hidden="true"></i> Interface preview — fictional records, with statuses illustrated as of December 9, 2026. Changes cannot be saved.</p>
+        {% set records = [
+            (101, 'Jordan Lee', 'Account', 'Volunteer', 'Active', 'Dec 1, 2026', 'Jan 15, 2027', 'Illustrative participation review.'),
+            (102, 'Taylor Reed', 'Donor record', 'Donor', 'Active', 'Nov 20, 2026', 'No expiration', 'Illustrative donor record review.'),
+            (103, 'Casey Brooks', 'Account', 'All', 'Scheduled', 'Dec 20, 2026', 'Jan 20, 2027', 'Illustrative scheduled restriction.'),
+            (104, 'Sam Parker', 'Attendee record', 'Attendee', 'Expired', 'Nov 1, 2026', 'Dec 1, 2026', 'Illustrative temporary restriction.'),
+            (105, 'Riley Quinn', 'Volunteer record', 'Volunteer', 'Revoked', 'Nov 15, 2026', 'No expiration', 'Illustrative restriction lifted after review.'),
+            (106, 'Jamie Ellis', 'Account', 'Attendee', 'Inactive', 'Nov 10, 2026', 'No expiration', 'Illustrative inactive historical record.')
+        ] %}
+        <section class="admin-summary restriction-summary" aria-label="Preview summary">
+            {% for status, icon, tone in [('Active','bi-shield-exclamation','green'), ('Scheduled','bi-calendar-clock','purple'), ('Expired','bi-hourglass-bottom','gold'), ('Revoked','bi-shield-check','brown')] %}
+                <article class="admin-stat"><span class="admin-icon {{ tone }}"><i class="bi {{ icon }}" aria-hidden="true"></i></span><div><p class="admin-value">{{ records | selectattr('4', 'equalto', status) | list | length }}</p><h3>{{ status }}</h3></div></article>
+            {% endfor %}
+        </section>
+        <section class="users-panel" aria-label="Restriction records">
+            <div class="users-filters restriction-filters">
+                <label>Search restrictions<input id="restriction-search" type="search" placeholder="Name, ID or reason"></label>
+                <label>Participation type<select id="restriction-type"><option value="">All types</option>{% for type in ['Donor','Volunteer','Attendee','All'] %}<option>{{ type }}</option>{% endfor %}</select></label>
+                <label>Status<select id="restriction-status"><option value="">All statuses</option>{% for status in ['Active','Scheduled','Expired','Revoked','Inactive'] %}<option>{{ status }}</option>{% endfor %}</select></label>
+            </div>
+            <div class="users-table-wrap"><table class="users-table">
+                <thead><tr><th>Restricted person</th><th>Participation</th><th>Status</th><th>Effective date</th><th>Expiration</th><th>Actions</th></tr></thead>
+                <tbody id="restriction-rows">
+                    {% for id, name, target, type, status, start, end, reason in records %}
+                        <tr data-type="{{ type }}" data-status="{{ status }}" data-search="{{ id }} {{ name }} {{ reason }}">
+                            <td><strong>{{ name }}</strong><small>#{{ id }} · {{ target }}</small></td><td>{{ type }}</td><td><span class="status {{ status | lower }}">{{ status }}</span></td><td>{{ start }}</td><td>{{ end }}</td>
+                            <td><button type="button" class="restriction-view" data-record='{{ [id,name,target,type,status,start,end,reason] | tojson }}'>View</button></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table></div>
+            <p class="users-count" id="restriction-count" aria-live="polite"></p>
+        </section>
+    </main>
+    <dialog class="restriction-dialog" id="details" aria-labelledby="details-title">
+        <div class="dialog-heading"><h2 id="details-title">Restriction Details</h2><button class="dialog-close" type="button" aria-label="Close" data-close>&times;</button></div>
+        <dl class="restriction-details" id="detail-fields"></dl>
+        <p class="restriction-help">Preview only. Revocation is not connected.</p>
+        <div class="restriction-actions"><button type="button" disabled>Revoke Restriction</button></div>
+    </dialog>
+    <dialog class="restriction-dialog" id="create" aria-labelledby="create-title">
+        <div class="dialog-heading"><h2 id="create-title">Create Restriction</h2><button class="dialog-close" type="button" aria-label="Close" data-close>&times;</button></div>
+        <div class="restriction-form">
+            <label>Target type<select><option>Account</option><option>Donor record</option><option>Volunteer record</option><option>Attendee record</option></select></label>
+            <label>Target ID<input type="number" min="1" placeholder="Sample record ID"></label>
+            <label>Participation type<select>{% for type in ['Donor','Volunteer','Attendee','All'] %}<option>{{ type }}</option>{% endfor %}</select></label>
+            <label>Effective date<input type="datetime-local"></label>
+            <label>Expiration (optional)<input type="datetime-local"></label>
+            <label>Reason<textarea rows="3" placeholder="Reason for restriction"></textarea></label>
+        </div>
+        <p class="restriction-help">Demonstration only. No information is submitted or stored.</p>
+        <div class="restriction-actions"><button type="button" disabled>Create Restriction</button></div>
+    </dialog>
+    <script>
+        const search = document.getElementById('restriction-search');
+        const type = document.getElementById('restriction-type');
+        const status = document.getElementById('restriction-status');
+        const rows = [...document.querySelectorAll('#restriction-rows tr')];
+        function filterRestrictions() {
+            let count = 0;
+            rows.forEach(row => {
+                row.hidden = !(row.dataset.search.toLowerCase().includes(search.value.trim().toLowerCase()) && (!type.value || row.dataset.type === type.value) && (!status.value || row.dataset.status === status.value));
+                if (!row.hidden) count++;
+            });
+            document.getElementById('restriction-count').textContent = `${count} of ${rows.length} demonstration restrictions`;
+        }
+        search.addEventListener('input', filterRestrictions);
+        [type, status].forEach(control => control.addEventListener('change', filterRestrictions));
+        filterRestrictions();
+        document.querySelectorAll('.restriction-view').forEach(button => button.addEventListener('click', () => {
+            const fields = document.getElementById('detail-fields');
+            fields.replaceChildren();
+            JSON.parse(button.dataset.record).forEach((value, index) => {
+                const dt = document.createElement('dt');
+                const dd = document.createElement('dd');
+                dt.textContent = ['Restriction ID','Name','Target','Participation','Status','Effective date','Expiration','Reason'][index];
+                dd.textContent = value;
+                fields.append(dt, dd);
+            });
+            document.getElementById('details').showModal();
+        }));
+        document.getElementById('create-open').addEventListener('click', () => document.getElementById('create').showModal());
+        document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
+    </script>
+</body>
+</html>

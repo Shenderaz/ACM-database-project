@@ -155,6 +155,131 @@ class AuthorizationIntegrationTests(unittest.TestCase):
             self.check(auth.require_permission, self.volunteer, "inventory.create")
 
     # ============================================================
+    # ROLE AND EFFECTIVE PERMISSION MODEL CHECKS
+    # ============================================================
+
+    def test_batch_role_retrieval(self):
+
+        unassigned = self.make_user("Attendee")
+        self.cursor.execute("DELETE FROM user_roles WHERE user_id = %s", (unassigned,))
+        Role.assign_role(self.volunteer, "Attendee", self.admin, self.connection)
+        ids = [self.volunteer, unassigned, self.admin, self.volunteer, self.attendee]
+        expected = {
+            uid: Role.get_user_role_names(uid, self.connection)
+            for uid in set(ids)
+        }
+        self.assertEqual(expected[unassigned], [])
+        self.assertEqual(Role.get_role_names_for_users(ids, self.connection), expected)
+        self.assertEqual(Role.get_role_names_for_users([], self.connection), {})
+
+    def test_batch_role_validation(self):
+
+        for ids in ("7", None, [True], [0], [2147483648], list(range(1, 502))):
+
+            with self.subTest(ids=ids):
+                with self.assertRaises(ValueError):
+                    Role.get_role_names_for_users(ids, self.connection)
+
+    def test_role_membership_and_active_status(self):
+
+        user = self.make_user("Admin", "Suspended")
+        self.assertTrue(Role.has_role(user, "Admin", self.connection))
+        self.assertFalse(Role.has_active_role(user, "Admin", self.connection))
+        self.assertFalse(Role.is_admin(user, self.connection))
+        self.assertTrue(Role.is_admin(self.admin, self.connection))
+
+    def test_role_collection_checks(self):
+
+        Role.assign_role(self.volunteer, "Attendee", self.admin, self.connection)
+        self.assertTrue(Role.has_all_roles(self.volunteer, ["Volunteer", "Attendee"], self.connection))
+        self.assertTrue(Role.has_any_role(self.volunteer, ["Admin", "Volunteer"], self.connection))
+        self.assertFalse(Role.has_all_roles(self.volunteer, ["Admin", "Volunteer"], self.connection))
+        self.assertFalse(Role.has_any_role(self.volunteer, ["Admin"], self.connection))
+        for check in (Role.has_all_roles, Role.has_any_role):
+            self.assertFalse(check(self.volunteer, [], self.connection))
+            with self.assertRaises(ValueError):
+                check(self.volunteer, "Volunteer", self.connection)
+
+    def permission_details(self, user_id, name):
+
+        return next(
+            p for p in Permission.get_permission_details(user_id, self.connection)
+            if p["name"] == name
+        )
+
+    def test_effective_permission_sources(self):
+
+        name = "inventory.create"
+        details = self.permission_details(self.volunteer, name)
+        self.assertFalse(details["is_allowed"])
+        self.assertEqual(details["source"], "default_deny")
+        role = ContributorRole(self.prefix + "_combined")
+        role.save(self.admin, self.connection)
+        ContributorRole.assign_role(self.volunteer, role.id, self.admin, self.connection)
+        ContributorRole.set_permission(role.id, name, True, self.admin, self.connection)
+        details = self.permission_details(self.volunteer, name)
+        self.assertEqual(details["source"], "contributor_role")
+        self.assertTrue(details["is_allowed"])
+        self.cursor.execute("""
+            INSERT INTO role_permissions (role_id, permission_id)
+            SELECT r.id, p.id FROM roles r CROSS JOIN permissions p
+            WHERE r.name = 'Volunteer' AND p.name = %s
+        """, (name,))
+        self.assertEqual(self.cursor.rowcount, 1)
+        details = self.permission_details(self.volunteer, name)
+        self.assertTrue(details["role_granted"])
+        self.assertTrue(details["contributor_granted"])
+        self.assertTrue(details["is_allowed"])
+        self.assertEqual(details["source"], "authorization_and_contributor")
+        self.deny_permission(self.volunteer, name)
+        details = self.permission_details(self.volunteer, name)
+        self.assertFalse(details["is_allowed"])
+        self.assertEqual(details["source"], "individual_deny")
+
+    def test_inactive_account_overrides_individual_allow(self):
+
+        name = "inventory.create"
+        Permission.allow_user_permission(self.volunteer, name, self.admin, self.connection)
+        details = self.permission_details(self.volunteer, name)
+        self.assertTrue(details["is_allowed"])
+        self.assertEqual(details["source"], "individual_allow")
+        self.cursor.execute("UPDATE users SET account_status = 'Suspended' WHERE id = %s", (self.volunteer,))
+        details = self.permission_details(self.volunteer, name)
+        self.assertTrue(details["individual_override"])
+        self.assertFalse(details["is_allowed"])
+        self.assertEqual(details["source"], "inactive_account")
+        self.assertEqual(Permission.get_effective_permission_names(self.volunteer, self.connection), set())
+
+    def test_protected_permission_rejects_legacy_grants(self):
+
+        name = "users.assign_roles"
+        self.cursor.execute("""
+            INSERT INTO user_permissions (user_id, permission_id, is_allowed, modified_by)
+            SELECT %s, id, TRUE, %s FROM permissions WHERE name = %s
+        """, (self.volunteer, self.admin, name))
+        self.assertEqual(self.cursor.rowcount, 1)
+        details = self.permission_details(self.volunteer, name)
+        self.assertTrue(details["individual_override"])
+        self.assertTrue(details["protected"])
+        self.assertFalse(details["is_allowed"])
+        self.assertEqual(details["source"], "protected_permission")
+        self.assertFalse(Permission.has_permission(self.volunteer, name, self.connection))
+
+    def test_permission_collection_consistency(self):
+
+        names = Permission.get_effective_permission_names(self.volunteer, self.connection)
+        self.assertIn("inventory.view", names)
+        self.assertNotIn("inventory.create", names)
+        self.assertTrue(Permission.has_permission(self.volunteer, "inventory.view", self.connection))
+        self.assertTrue(Permission.has_any_permission(self.volunteer, ["inventory.view", "inventory.create"], self.connection))
+        self.assertFalse(Permission.has_all_permissions(self.volunteer, ["inventory.view", "inventory.create"], self.connection))
+        self.assertTrue(Permission.has_all_permissions(self.volunteer, names, self.connection))
+        for check in (Permission.has_all_permissions, Permission.has_any_permission):
+            self.assertFalse(check(self.volunteer, [], self.connection))
+            with self.assertRaises(ValueError):
+                check(self.volunteer, "inventory.view", self.connection)
+
+    # ============================================================
     # OWNERSHIP AND PARTICIPATION
     # ============================================================
 
