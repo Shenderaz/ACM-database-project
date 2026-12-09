@@ -1,0 +1,12 @@
+/* ---------- Individual Account Details ---------- */
+.detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.detail-card { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(38, 68, 58, 0.05); }
+.detail-card h3 { color: var(--green-dark); font-size: 19px; margin-bottom: 18px; }
+.detail-card h3 i { margin-right: 8px; }
+.detail-card dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; font-size: 14px; margin-bottom: 16px; }
+.detail-card dt, .detail-card p { color: #58645d; font-size: 14px; line-height: 1.55; }
+.detail-card dd { overflow-wrap: anywhere; color: var(--green-dark); font-weight: 500; }
+.detail-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.detail-actions button { padding: 9px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--cream); color: #58645d; font: inherit; font-size: 14px; cursor: not-allowed; }
+.detail-wide { grid-column: 1 / -1; }
+@media (max-width: 800px) { .detail-grid { grid-template-columns: 1fr; } }

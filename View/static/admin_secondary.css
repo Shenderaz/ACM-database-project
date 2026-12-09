@@ -1,0 +1,15 @@
+/* ---------- Secondary administration pages ---------- */
+.secondary-tool { text-decoration: none; }
+.secondary-tool:hover { border-color: var(--green); }
+.admin-tool-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.secondary-panel { margin-top: 24px; padding: 24px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; }
+.secondary-panel h3 { color: var(--green-dark); margin-bottom: 16px; }
+.secondary-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.secondary-actions button, .secondary-panel button { padding: 9px 14px; border: 1px solid var(--green); border-radius: 7px; background: var(--white); color: var(--green); font: inherit; }
+.secondary-panel button:disabled { opacity: .5; cursor: not-allowed; }
+.secondary-panel label { display: grid; gap: 6px; font-size: 14px; }
+.secondary-panel input, .secondary-panel select { padding: 10px; border: 1px solid var(--line); border-radius: 7px; font: inherit; width: 100%; }
+.secondary-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin-bottom: 16px; }
+.secondary-panel tr[hidden] { display: none; }
+@media(max-width: 900px) { .admin-tool-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width: 600px) { .admin-tool-grid,.secondary-fields { grid-template-columns: 1fr; } .secondary-panel { padding: 16px; } }

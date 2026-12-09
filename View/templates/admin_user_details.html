@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Details | {{ org.shortName }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_users_page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_user_details.css') }}">
+</head>
+<body>
+    {% include '_admin_header.html' %}
+    {% set name, username, role, status, verified = account %}
+    <main class="admin-main">
+        <div class="admin-heading">
+            <div><h2>{{ name }}</h2><p>Individual Account Details · {{ username }}</p></div>
+            <a class="admin-return" href="{{ url_for('admin.users') }}"><i class="bi bi-arrow-left"></i> User Management</a>
+        </div>
+        <p class="preview-note">Interface preview — fictional account. All changes are disabled.</p>
+        <section class="detail-grid" aria-label="Account details">
+            <article class="detail-card">
+                <h3><i class="bi bi-person-circle"></i> Account Information</h3>
+                <dl>
+                    {% for label, value in [('Full name',name),('Username',username),('Email',username ~ '@example.invalid'),('Email verification',verified),('Account status',status)] %}
+                        <dt>{{ label }}</dt><dd>{{ value }}</dd>
+                    {% endfor %}
+                </dl>
+                <span class="status {{ status | lower }}">{{ status }}</span>
+            </article>
+            <article class="detail-card">
+                <h3><i class="bi bi-person-vcard"></i> Personal Profile</h3>
+                <dl><dt>First name</dt><dd>{{ name.split()[0] }}</dd><dt>Last name</dt><dd>{{ name.split()[-1] }}</dd><dt>Phone</dt><dd>Not supplied</dd><dt>Date of birth</dt><dd>Not supplied</dd><dt>Volunteer interest</dt><dd>Not supplied</dd></dl>
+            </article>
+            <article class="detail-card">
+                <h3><i class="bi bi-shield-lock"></i> Roles &amp; Permissions</h3>
+                <dl><dt>Assigned role</dt><dd>{{ role }}</dd><dt>Effective permissions</dt><dd>Not connected</dd><dt>Individual overrides</dt><dd>Not connected</dd></dl>
+                <div class="detail-actions"><button disabled>Assign role</button><button disabled>Remove role</button></div>
+            </article>
+            <article class="detail-card">
+                <h3><i class="bi bi-link-45deg"></i> Linked Person Records</h3>
+                <dl>{% for kind in ['Donor','Volunteer','Attendee'] %}<dt>{{ kind }}</dt><dd>Not connected</dd>{% endfor %}</dl>
+                <div class="detail-actions"><button disabled>Link record</button><button disabled>Unlink record</button></div>
+            </article>
+            <article class="detail-card">
+                <h3><i class="bi bi-shield-exclamation"></i> Participation Restrictions</h3>
+                <p>Restriction history is not connected. No restriction status is inferred from this preview.</p>
+                <div class="detail-actions"><button disabled>Create restriction</button><button disabled>Revoke restriction</button></div>
+            </article>
+            <article class="detail-card">
+                <h3><i class="bi bi-gear"></i> Account Actions</h3>
+                <p>Account lifecycle controls will be enabled after authorization and integration testing.</p>
+                <div class="detail-actions"><button disabled>Suspend account</button><button disabled>Disable account</button><button disabled>Restore account</button></div>
+            </article>
+            <article class="detail-card detail-wide">
+                <h3><i class="bi bi-clock-history"></i> Recent Account Activity</h3>
+                <p>Account-specific audit history is not connected yet.</p>
+            </article>
+        </section>
+    </main>
+</body>
+</html>

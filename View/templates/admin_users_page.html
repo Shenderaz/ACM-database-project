@@ -28,10 +28,10 @@
                 <table class="users-table">
                     <thead><tr><th>Name / Username</th><th>Email</th><th>Roles</th><th>Status</th><th>Verification</th><th>Actions</th></tr></thead>
                     <tbody>
-                        {% set accounts = [('Alex Morgan','alex_demo','Admin','Active','Verified'),('Jordan Lee','jordan_demo','Volunteer','Active','Verified'),('Taylor Reed','taylor_demo','Donor','Active','Verified'),('Casey Brooks','casey_demo','Attendee','Pending','Unverified'),('Riley Quinn','riley_demo','Volunteer','Suspended','Verified'),('Sam Parker','sam_demo','Attendee','Disabled','Verified')] %}
+                        
                         {% for name, username, role, status, verified in accounts %}
                             <tr data-role="{{ role }}" data-status="{{ status }}" data-verified="{{ verified }}">
-                                <td><strong>{{ name }}</strong><small>{{ username }}</small></td><td>{{ username }}@example.invalid</td><td>{{ role }}</td><td><span class="status {{ status | lower }}">{{ status }}</span></td><td>{{ verified }}</td><td><button type="button" disabled title="Account detail preview not yet connected">View details</button></td>
+                                <td><strong>{{ name }}</strong><small>{{ username }}</small></td><td>{{ username }}@example.invalid</td><td>{{ role }}</td><td><span class="status {{ status | lower }}">{{ status }}</span></td><td>{{ verified }}</td><td><a class="admin-return" href="{{ url_for('admin.user_details', username=username) }}">View details</a></td>
                             </tr>
                         {% endfor %}
                     </tbody>
