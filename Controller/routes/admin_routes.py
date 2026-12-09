@@ -101,3 +101,63 @@ def users():
         "admin_users_page.html",
         active_tab="users"
     )
+
+
+# ============================================================
+# VOLUNTEER APPLICATIONS PREVIEW
+# ============================================================
+
+@admin_bp.get("/applications/")
+def applications():
+
+    authorize_admin("users.manage")
+
+    return page(
+        "admin_applications.html",
+        active_tab="applications"
+    )
+
+
+# ============================================================
+# ROLES AND PERMISSIONS PREVIEW
+# ============================================================
+
+@admin_bp.get("/permissions/")
+def permissions():
+
+    authorize_admin("users.manage_permissions")
+
+    return page(
+        "admin_permissions.html",
+        active_tab="permissions"
+    )
+
+
+# ============================================================
+# PARTICIPATION RESTRICTIONS PREVIEW
+# ============================================================
+
+@admin_bp.get("/restrictions/")
+def restrictions():
+
+    authorize_admin("users.restrict")
+
+    return page(
+        "admin_restrictions.html",
+        active_tab="restrictions"
+    )
+
+
+# ============================================================
+# AUDIT LOG PREVIEW
+# ============================================================
+
+@admin_bp.get("/audit/")
+def audit():
+
+    authorize_admin("users.manage")
+
+    return page(
+        "admin_audit.html",
+        active_tab="audit"
+    )
