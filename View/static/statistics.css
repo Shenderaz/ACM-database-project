@@ -2,8 +2,9 @@
    Statistics page
    The header, fonts, colours, buttons, badges and table come from
    event_page.css and _head.html, shared with the other pages.
-   This file adds the Statistics layout: a title bar with period
-   buttons, totals grouped by topic, and two panels.
+   This file adds the Statistics layout: a title bar with a year
+   switcher, year totals grouped by topic, monthly charts, a
+   month-by-month table and the private surveys panel.
    ============================================================ */
 
 .visually-hidden {
@@ -53,10 +54,10 @@
   gap: 12px;
 }
 
-/* One-click period buttons */
-.period-switch {
+/* Year switcher: previous / year list / next */
+.year-switch {
   display: inline-flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
   padding: 4px;
   background: var(--white);
@@ -64,22 +65,63 @@
   border-radius: 999px;
 }
 
-.period-switch a {
-  padding: 8px 16px;
+.year-switch a,
+.year-switch .disabled {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
   color: var(--green);
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 999px;
-  white-space: nowrap;
+  border-radius: 50%;
 }
 
-.period-switch a:hover {
+.year-switch a:hover {
   background: rgba(48, 84, 72, 0.08);
 }
 
-.period-switch a.active {
+.year-switch .disabled {
+  color: #cfc6b4;
+}
+
+.year-switch select {
+  height: 36px;
+  padding: 0 12px;
   background: var(--green);
   color: var(--white);
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.year-switch select:focus-visible {
+  outline: 3px solid rgba(48, 84, 72, 0.35);
+  outline-offset: 2px;
+}
+
+/* Live refresh indicator */
+.stats-intro .live-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--brown);
+  font-size: 14px;
+}
+
+.live-status__dot {
+  width: 9px;
+  height: 9px;
+  background: #0aac23;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(10, 172, 35, 0.18);
+}
+
+.live-status.is-stale .live-status__dot {
+  background: #dc3c3d;
+  box-shadow: 0 0 0 3px rgba(220, 60, 61, 0.18);
 }
 
 .btn-small {
@@ -217,30 +259,98 @@
   font-size: 18px;
 }
 
-/* Chart area */
-.chart {
-  display: grid;
-  min-height: 280px;
-  padding: 24px;
-  place-items: center;
+/* Section tabs above the charts */
+.view-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
 }
 
-.chart-placeholder {
-  display: flex;
-  flex-direction: column;
+.view-switch a {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  width: 100%;
-  padding: 60px 20px;
-  color: var(--brown);
-  text-align: center;
-  border: 1.5px dashed #d9d2c4;
-  border-radius: 8px;
+  padding: 9px 16px;
+  background: var(--white);
+  color: var(--green);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.chart-placeholder i {
-  color: #c9bfa9;
-  font-size: 32px;
+.view-switch a:hover {
+  border-color: var(--green);
+}
+
+.view-switch a.active {
+  background: var(--green);
+  color: var(--white);
+  border-color: var(--green);
+}
+
+.chart-section[hidden],
+.panel[hidden] {
+  display: none;
+}
+
+/* Monthly charts */
+.chart-section {
+  display: grid;
+  gap: 14px;
+}
+
+.chart-section__title {
+  font-family: var(--serif);
+  font-size: 24px;
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 20px;
+}
+
+.chart-panel .panel__header h4 {
+  font-family: var(--serif);
+  font-size: 19px;
+}
+
+.chart {
+  position: relative;
+  height: 280px;
+  padding: 16px 20px 20px;
+}
+
+/* Month-by-month table */
+.monthly-table {
+  min-width: 860px;
+  border: 0;
+  border-radius: 0;
+}
+
+.monthly-table tbody th {
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.monthly-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.monthly-table tfoot th,
+.monthly-table tfoot td {
+  color: var(--green);
+  font-weight: 700;
+  background: var(--cream);
+  border-bottom: 0;
 }
 
 /* Survey search */
@@ -436,9 +546,12 @@
     flex-direction: column;
   }
 
-  .period-switch {
+  .year-switch {
     justify-content: space-between;
-    border-radius: 12px;
+  }
+
+  .chart-grid {
+    grid-template-columns: 1fr;
   }
 
   .metric__value {
@@ -452,6 +565,14 @@
 
 /* ---------- Print ---------- */
 @media print {
+  .view-switch {
+    display: none !important;
+  }
+
+  .chart-panel {
+    break-inside: avoid;
+  }
+
   .stats-intro__actions,
   .search-box,
   .survey-panel,
