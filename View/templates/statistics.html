@@ -8,27 +8,53 @@
 <body>
 {% include "_header.html" %}
 
-  {% set periodName = (periods | selectattr('id', 'equalto', selectedPeriod) | map(attribute='name') | first) or 'All time' %}
+  {% set yearIndex = years.index(selectedYear) %}
+  {% set newerYear = years[yearIndex - 1] if yearIndex > 0 else none %}
+  {% set olderYear = years[yearIndex + 1] if yearIndex + 1 < years | length else none %}
 
   <main class="statistics-page">
 
-    <!-- ---------- Title and reporting period ---------- -->
+    <!-- ---------- Title and year ---------- -->
     <div class="stats-intro">
       <div>
         <h2>Statistics</h2>
-        <p>Community impact for <strong>{{ periodName | lower }}</strong>.</p>
+        <p>Community impact in <strong>{{ selectedYear }}</strong>, month by month.</p>
       </div>
 
       <div class="stats-intro__actions">
-        <nav class="period-switch" aria-label="Reporting period">
-          {% for period in periods %}
-            <a href="{{ url_for('statistics.index', period=period.id) }}"
-               class="{% if period.id == selectedPeriod %}active{% endif %}"
-               {% if period.id == selectedPeriod %}aria-current="true"{% endif %}>
-              {{ period.name }}
+        <nav class="year-switch" aria-label="Year">
+          {% if olderYear %}
+            <a href="{{ url_for('statistics.index', year=olderYear, view=selectedView) }}" aria-label="Previous year, {{ olderYear }}">
+              <i class="bi bi-chevron-left" aria-hidden="true"></i>
             </a>
-          {% endfor %}
+          {% else %}
+            <span class="disabled" aria-hidden="true"><i class="bi bi-chevron-left"></i></span>
+          {% endif %}
+
+          <form method="get" action="{{ url_for('statistics.index') }}">
+            <input type="hidden" name="view" value="{{ selectedView }}">
+            <label for="year-select" class="visually-hidden">Year</label>
+            <select id="year-select" name="year" onchange="this.form.submit()">
+              {% for year in years %}
+                <option value="{{ year }}" {% if year == selectedYear %}selected{% endif %}>{{ year }}</option>
+              {% endfor %}
+            </select>
+            <noscript><button class="btn btn-outline btn-small" type="submit">Go</button></noscript>
+          </form>
+
+          {% if newerYear %}
+            <a href="{{ url_for('statistics.index', year=newerYear, view=selectedView) }}" aria-label="Next year, {{ newerYear }}">
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+          {% else %}
+            <span class="disabled" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
+          {% endif %}
         </nav>
+
+        <p class="live-status" id="live-status" role="status" aria-live="polite">
+          <span class="live-status__dot" aria-hidden="true"></span>
+          <span id="live-status-text">Live, updates every {{ refreshSeconds }} seconds</span>
+        </p>
 
         <button class="btn btn-outline btn-small" type="button" onclick="window.print()">
           <i class="bi bi-printer" aria-hidden="true"></i>
@@ -37,8 +63,8 @@
       </div>
     </div>
 
-    <!-- ---------- Totals, grouped by topic ---------- -->
-    <section class="metric-groups" aria-label="Totals" id="community-statistics">
+    <!-- ---------- Year totals, grouped by topic ---------- -->
+    <section class="metric-groups" aria-label="Totals for {{ selectedYear }}" id="community-statistics">
       {% for group in groups %}
         <article class="metric-group {{ group.accent }}">
           <header class="metric-group__header">
@@ -53,7 +79,8 @@
                   <span class="metric__label">{{ metric.label }}</span>
                   <span class="metric__hint">{{ metric.description }}</span>
                 </dt>
-                <dd class="metric__value">{{ metric.value }}</dd>
+                <dd class="metric__value" data-key="{{ metric.key }}"
+                    {% if metric.money %}data-money{% endif %}>{{ metric.value }}</dd>
               </div>
             {% endfor %}
           </dl>
@@ -61,21 +88,90 @@
       {% endfor %}
     </section>
 
-    <!-- ---------- Chart ---------- -->
-    <section class="panel" aria-labelledby="attendance-title">
+    <!-- ---------- Monthly charts ---------- -->
+    <!-- ---------- Section tabs ---------- -->
+    <nav class="view-switch" aria-label="Choose what to show">
+      {% for view in views %}
+        <a href="{{ url_for('statistics.index', year=selectedYear, view=view.id) }}"
+           data-view="{{ view.id }}"
+           class="{% if view.id == selectedView %}active{% endif %}"
+           {% if view.id == selectedView %}aria-current="true"{% endif %}>
+          <i class="bi {{ view.icon }}" aria-hidden="true"></i>
+          {{ view.name }}
+        </a>
+      {% endfor %}
+    </nav>
+
+    {% set chartGroups = [
+      ("events", "Events & Attendance", [
+        ("events-chart", "Events held", "Events each month, by event type."),
+        ("attendance-chart", "Attendance", "People recorded at each month's events."),
+      ]),
+      ("giving", "Giving", [
+        ("money-chart", "Donations received", "Value of all gifts each month, in dollars."),
+        ("gifts-chart", "Gifts by type", "Number of gifts each month: money, food, supplies and other."),
+        ("donors-chart", "Donors who gave", "Different donors who gave at least once that month."),
+      ]),
+      ("volunteers", "Volunteers", [
+        ("volunteers-chart", "Volunteers at events", "Volunteer spots filled at each month's events."),
+        ("hours-chart", "Volunteer hours", "Hours recorded at each month's events."),
+      ]),
+      ("items", "Items", [
+        ("items-chart", "Items distributed", "Donated items given out at each month's events."),
+      ]),
+    ] %}
+
+    {% for groupId, groupTitle, charts in chartGroups %}
+      <section class="chart-section" data-section="{{ groupId }}" aria-label="{{ groupTitle }} charts"
+               {% if selectedView not in (groupId, 'all') %}hidden{% endif %}>
+        <h3 class="chart-section__title">{{ groupTitle }}</h3>
+        <div class="chart-grid">
+          {% for chartId, title, description in charts %}
+            <article class="panel chart-panel">
+              <header class="panel__header">
+                <div>
+                  <h4>{{ title }}</h4>
+                  <p>{{ description }}</p>
+                </div>
+              </header>
+              <div class="chart">
+                <canvas id="{{ chartId }}" role="img"
+                        aria-label="{{ title }} per month in {{ selectedYear }}. The same numbers are in the Month by Month tab."></canvas>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+
+    <!-- ---------- Month-by-month table ---------- -->
+    <section class="panel" data-section="table" aria-labelledby="monthly-title"
+             {% if selectedView not in ('table', 'all') %}hidden{% endif %}>
       <header class="panel__header">
         <div>
-          <h3 id="attendance-title">Attendance by Event</h3>
-          <p>Number of attendees recorded for each event, {{ periodName | lower }}.</p>
+          <h3 id="monthly-title">Month by Month</h3>
+          <p>Every number behind the charts for {{ selectedYear }}.</p>
         </div>
       </header>
 
-      {# Backend: render the chart into the .chart container. #}
-      <div id="attendance-chart" class="chart" role="img" aria-label="Attendance by event chart">
-        <p class="chart-placeholder">
-          <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
-          Chart data will appear here.
-        </p>
+      <div class="table-scroll">
+        <table class="data-table monthly-table">
+          <thead>
+            <tr>
+              <th scope="col">Month</th>
+              <th scope="col" class="num">Events</th>
+              <th scope="col" class="num">Attendance</th>
+              <th scope="col" class="num">Volunteers</th>
+              <th scope="col" class="num">Volunteer hours</th>
+              <th scope="col" class="num">Donations</th>
+              <th scope="col" class="num">Gifts</th>
+              <th scope="col" class="num">Donors</th>
+              <th scope="col" class="num">Items distributed</th>
+            </tr>
+          </thead>
+          <tbody id="monthly-rows"></tbody>
+          <tfoot id="monthly-total"></tfoot>
+        </table>
       </div>
     </section>
 
@@ -229,6 +325,263 @@
       });
       emptyState.hidden = visible > 0;
     });
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    (() => {
+      const YEAR = {{ selectedYear }};
+      const REFRESH_MS = {{ refreshSeconds }} * 1000;
+      const DATA_URL = {{ url_for('statistics.data', year=selectedYear) | tojson }};
+      const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      // Categorical slots, always handed out in this order (checked for
+      // colour-blind separation). Single-series charts use their group colour.
+      const SLOTS = ['#257de0', '#f47230', '#00b894', '#f2a600',
+                     '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+      const OTHER = '#9a9a9a';
+      const ACCENT = { purple: '#7b6fc9', green: '#305448', gold: '#c9921f' };
+      const GIFT_LABELS = { money: 'Money', food: 'Food', supplies: 'Supplies', other: 'Other' };
+
+      const number = new Intl.NumberFormat();
+      const money = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' });
+      const fmt = (value, isMoney) => isMoney ? money.format(Number(value)) : number.format(value);
+
+      Chart.defaults.font.family = getComputedStyle(document.body).getPropertyValue('--sans') || 'system-ui';
+      Chart.defaults.color = '#8a6a2f';
+
+      // An event type keeps its colour across refreshes, even if new types appear.
+      const typeColours = new Map();
+      function colourFor(name) {
+        if (!typeColours.has(name)) {
+          typeColours.set(name, typeColours.size < SLOTS.length ? SLOTS[typeColours.size] : OTHER);
+        }
+        return typeColours.get(name);
+      }
+
+      function baseOptions({ stacked = false, isMoney = false } = {}) {
+        return {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 300 },
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            x: { stacked, grid: { display: false }, border: { color: '#e6dfd2' }, ticks: { maxRotation: 0, autoSkip: false, font: { size: 11 } } },
+            y: {
+              stacked,
+              beginAtZero: true,
+              border: { display: false },
+              grid: { color: '#efe9de' },
+              ticks: {
+                precision: isMoney ? undefined : 0,
+                callback: (v) => isMoney ? '$' + number.format(v) : number.format(v),
+              },
+            },
+          },
+          plugins: {
+            legend: {
+              display: stacked,
+              position: 'top',
+              align: 'start',
+              labels: { boxWidth: 12, boxHeight: 12, usePointStyle: true, pointStyle: 'rectRounded', color: '#1c1c1c' },
+            },
+            tooltip: {
+              backgroundColor: '#1c1c1c',
+              padding: 10,
+              filter: (item) => !stacked || item.raw > 0,
+              callbacks: {
+                title: (items) => `${MONTHS[items[0].dataIndex]} ${YEAR}`,
+                label: (item) => `${stacked ? item.dataset.label + ': ' : ''}${fmt(item.raw, isMoney)}`,
+                footer: stacked
+                  ? (items) => 'Total: ' + number.format(items.reduce((sum, i) => sum + i.raw, 0))
+                  : undefined,
+              },
+            },
+          },
+        };
+      }
+
+      function barDataset(label, data, colour, stacked) {
+        return {
+          label,
+          data,
+          backgroundColor: colour,
+          hoverBackgroundColor: colour,
+          // 2px surface-coloured gap between segments; rounded top on single bars
+          borderColor: '#fff',
+          borderWidth: stacked ? { top: 2 } : 0,
+          borderRadius: stacked ? 0 : { topLeft: 4, topRight: 4 },
+          borderSkipped: stacked ? 'bottom' : 'start',
+          maxBarThickness: 36,
+        };
+      }
+
+      const single = [
+        ['attendance-chart', 'attendance', ACCENT.purple, false],
+        ['money-chart', 'moneyDonated', ACCENT.gold, true],
+        ['donors-chart', 'donors', ACCENT.gold, false],
+        ['volunteers-chart', 'volunteers', ACCENT.green, false],
+        ['hours-chart', 'volunteerHours', ACCENT.green, false],
+        ['items-chart', 'itemsDistributed', ACCENT.gold, false],
+      ];
+
+      const charts = {};
+
+      function seriesFor(stats, field) {
+        return stats.months.map((m) => Number(m[field]));
+      }
+
+      function eventDatasets(stats) {
+        if (stats.eventsByType.length === 0) {
+          return [barDataset('Events', seriesFor(stats, 'events'), ACCENT.purple, true)];
+        }
+        return stats.eventsByType.map(({ name, data }) => barDataset(name, data, colourFor(name), true));
+      }
+
+      function giftDatasets(stats) {
+        return stats.giftsByType.map(({ name, data }, i) =>
+          barDataset(GIFT_LABELS[name] || name, data, SLOTS[i] || OTHER, true));
+      }
+
+      function drawCharts(stats) {
+        charts.events = new Chart(document.getElementById('events-chart'), {
+          type: 'bar',
+          data: { labels: MONTHS, datasets: eventDatasets(stats) },
+          options: baseOptions({ stacked: true }),
+        });
+        charts.gifts = new Chart(document.getElementById('gifts-chart'), {
+          type: 'bar',
+          data: { labels: MONTHS, datasets: giftDatasets(stats) },
+          options: baseOptions({ stacked: true }),
+        });
+        single.forEach(([id, field, colour, isMoney]) => {
+          charts[field] = new Chart(document.getElementById(id), {
+            type: 'bar',
+            data: { labels: MONTHS, datasets: [barDataset('', seriesFor(stats, field), colour, false)] },
+            options: baseOptions({ isMoney }),
+          });
+        });
+      }
+
+      function updateCharts(stats) {
+        charts.events.data.datasets = eventDatasets(stats);
+        charts.gifts.data.datasets = giftDatasets(stats);
+        charts.events.update();
+        charts.gifts.update();
+        single.forEach(([, field]) => {
+          charts[field].data.datasets[0].data = seriesFor(stats, field);
+          charts[field].update();
+        });
+      }
+
+      function updateTotals(stats) {
+        document.querySelectorAll('.metric__value[data-key]').forEach((el) => {
+          const [section, field] = el.dataset.key.split('.');
+          el.textContent = fmt(stats[section][field], el.hasAttribute('data-money'));
+        });
+      }
+
+      function row(cells, header) {
+        const tr = document.createElement('tr');
+        cells.forEach((value, i) => {
+          const cell = document.createElement(i === 0 ? 'th' : 'td');
+          if (i === 0) cell.scope = 'row';
+          else cell.className = 'num';
+          cell.textContent = value;
+          tr.appendChild(cell);
+        });
+        return tr;
+      }
+
+      function cellsFor(label, m) {
+        return [label, fmt(m.events), fmt(m.attendance), fmt(m.volunteers),
+                fmt(m.volunteerHours), fmt(m.moneyDonated, true), fmt(m.gifts),
+                fmt(m.donors), fmt(m.itemsDistributed)];
+      }
+
+      function updateTable(stats) {
+        document.getElementById('monthly-rows').replaceChildren(
+          ...stats.months.map((m) => row(cellsFor(`${MONTHS[m.month - 1]} ${YEAR}`, m))));
+        document.getElementById('monthly-total').replaceChildren(
+          row(cellsFor(`${YEAR} total`, stats.totals)));
+      }
+
+      // ---------- Section tabs ----------
+      // Switch sections in place; keep the choice in the address and the year links.
+      const tabs = document.querySelectorAll('.view-switch a[data-view]');
+      tabs.forEach((tab) => tab.addEventListener('click', (event) => {
+        event.preventDefault();
+        const view = tab.dataset.view;
+
+        tabs.forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle('active', active);
+          if (active) t.setAttribute('aria-current', 'true');
+          else t.removeAttribute('aria-current');
+        });
+        document.querySelectorAll('[data-section]').forEach((section) => {
+          section.hidden = !(view === 'all' || section.dataset.section === view);
+        });
+
+        // Charts built while hidden have no size yet: size and draw them now.
+        Object.values(charts).forEach((chart) => {
+          if (chart.canvas.offsetParent !== null) {
+            chart.resize();
+            chart.update('none');
+          }
+        });
+
+        history.replaceState(null, '', tab.href);
+        document.querySelector('.year-switch input[name="view"]').value = view;
+        document.querySelectorAll('.year-switch a').forEach((link) => {
+          const url = new URL(link.href);
+          url.searchParams.set('view', view);
+          link.href = url;
+        });
+      }));
+
+      // ---------- Live refresh ----------
+      const statusEl = document.getElementById('live-status');
+      const statusText = document.getElementById('live-status-text');
+      const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+
+      function setStatus(ok) {
+        statusEl.classList.toggle('is-stale', !ok);
+        statusText.textContent = ok
+          ? `Live · updated ${time.format(new Date())}`
+          : 'Could not refresh · trying again';
+      }
+
+      async function refresh() {
+        try {
+          const response = await fetch(DATA_URL, { cache: 'no-store', credentials: 'same-origin' });
+          if (!response.ok) throw new Error(response.status);
+          const stats = await response.json();
+          updateTotals(stats);
+          updateCharts(stats);
+          updateTable(stats);
+          setStatus(true);
+        } catch (error) {
+          setStatus(false);
+        }
+      }
+
+      const initial = {{ stats | tojson }};
+      drawCharts(initial);
+      updateTable(initial);
+      setStatus(true);
+
+      // Only poll while the tab is visible; catch up as soon as it returns.
+      let timer = setInterval(refresh, REFRESH_MS);
+      document.addEventListener('visibilitychange', () => {
+        clearInterval(timer);
+        if (!document.hidden) {
+          refresh();
+          timer = setInterval(refresh, REFRESH_MS);
+        }
+      });
+    })();
   </script>
 </body>
 </html>
