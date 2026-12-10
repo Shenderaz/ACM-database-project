@@ -10,7 +10,6 @@ from Logic.logic_utils import (
     ValidationError
 )
 
-
 # ============================================================
 # AUTHORIZATION UNIT TESTS
 # ============================================================
@@ -112,6 +111,22 @@ class TestAuthorization(unittest.TestCase):
 
             auth.require_permission(7, 3, "events.view")
 
+    def test_invalid_permission_name(self):
+
+        self.permission.validate_permission_name.side_effect = ValueError("Invalid permission name format.")
+
+        with self.assertRaises(ValidationError):
+
+            auth.require_permission(7, 3, "invalid")
+
+        self.permission.has_permission.assert_not_called()
+
+    def test_permission_name_normalized(self):
+
+        self.permission.validate_permission_name.side_effect = lambda name: name.strip()
+        self.assertIs(auth.require_permission(7, 3, " events.view ", self.connection), self.identity)
+        self.permission.has_permission.assert_called_once_with(7, "events.view", connection=self.connection)
+
     def test_limited_account_never_checks_permission(self):
 
         self.session.return_value = AuthenticationResult(7, 3, "Active", False)
@@ -154,11 +169,56 @@ class TestAuthorization(unittest.TestCase):
 
             auth.require_any_permission(7, 3, "events.view")
 
+    def test_invalid_permission_collections(self):
+
+        for function in (auth.require_all_permissions, auth.require_any_permission):
+
+            for invalid in ([], None, "events.view"):
+
+                with self.subTest(function=function.__name__, invalid=invalid):
+
+                    with self.assertRaises(ValidationError):
+
+                        function(7, 3, invalid)
+
+        self.permission.get_effective_permission_names.assert_not_called()
+
+    def test_invalid_permission_name_in_collection(self):
+
+        self.permission.validate_permission_name.side_effect = ValueError("Invalid permission name format.")
+
+        for function in (auth.require_all_permissions, auth.require_any_permission):
+
+            with self.subTest(function=function.__name__):
+
+                with self.assertRaises(ValidationError):
+
+                    function(7, 3, ["invalid"])
+
+        self.permission.get_effective_permission_names.assert_not_called()
+
     def test_admin_allowed(self):
 
         self.assertIs(auth.require_admin(7, 3, "users.edit"), self.identity)
         self.role.has_role.assert_called_once_with(7, "Admin", connection=None)
         self.permission.has_permission.assert_called_once_with(7, "users.edit", connection=None)
+
+    def test_admin_validates_session_once(self):
+
+        self.assertIs(auth.require_admin(7, 3, "users.edit", self.connection), self.identity)
+        self.session.assert_called_once_with(7, 3, connection=self.connection)
+        self.role.has_role.assert_called_once_with(7, "Admin", connection=self.connection)
+        self.permission.has_permission.assert_called_once_with(7, "users.edit", connection=self.connection)
+
+    def test_admin_invalid_permission_name(self):
+
+        self.permission.validate_permission_name.side_effect = ValueError("Invalid permission name format.")
+
+        with self.assertRaises(ValidationError):
+
+            auth.require_admin(7, 3, "invalid")
+
+        self.permission.has_permission.assert_not_called()
 
     def test_admin_explicit_denial(self):
 

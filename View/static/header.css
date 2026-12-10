@@ -6,6 +6,7 @@
   --orange-dark: #a27d38;
   --purple: #907ab8;
   --cream: #f5f0e8;
+  --gold: #ffc359;
   --white: #fff;
   --brown: #8a6a2f;
   --ink: #1c1c1c;
@@ -113,7 +114,7 @@ a {
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
-  background: var(--orange-dark);
+  background: var(--gold);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
   cursor: pointer;

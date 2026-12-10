@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Links | {{ org.shortName }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    {% for stylesheet in ['admin_page.css','admin_users_page.css','admin_secondary.css'] %}<link rel="stylesheet" href="{{ url_for('static', filename=stylesheet) }}">{% endfor %}
+</head>
+<body>
+    {% include '_admin_header.html' %}
+    <main class="admin-main">
+        <div class="admin-heading"><div><h2>Account Links</h2><p>Review associations between accounts and person records.</p></div><a class="admin-return" href="{{ url_for('admin.index') }}">Back to Overview</a></div>
+        <p class="preview-note">Interface preview — fictional records only. Changes are disabled.</p>
+        <section class="secondary-panel">
+            <h3>Person record associations</h3>
+            <div class="secondary-fields"><label>Search records<input id="preview-search" type="search" placeholder="Name or record ID"></label><label>Link status<select id="preview-filter"><option value="">All statuses</option><option>Linked</option><option>Unlinked</option></select></label></div>
+            <div class="users-table-wrap"><table class="users-table"><thead><tr><th>Person record</th><th>Type</th><th>Account</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                {% for id,name,kind,account,status in [(101,'Taylor Reed','Donor','taylor_demo','Linked'),(102,'Jordan Lee','Volunteer','jordan_demo','Linked'),(103,'Casey Brooks','Attendee','casey_demo','Linked'),(104,'Avery Hill','Volunteer','—','Unlinked'),(105,'Morgan Bell','Donor','—','Unlinked')] %}
+                <tr data-filter="{{ status }}"><td><strong>{{ name }}</strong><small>#{{ id }}</small></td><td>{{ kind }}</td><td>{{ account }}</td><td>{{ status }}</td><td><button disabled type="button">{{ 'Unlink' if status == 'Linked' else 'Link' }}</button></td></tr>
+                {% endfor %}
+            </tbody></table></div><p class="users-count" id="preview-count" aria-live="polite"></p>
+        </section>
+        <section class="secondary-panel"><h3>Link a person record</h3><div class="secondary-fields"><label>Account username<input placeholder="Account username"></label><label>Person type<select><option>Donor</option><option>Volunteer</option><option>Attendee</option></select></label><label>Person record ID<input type="number" min="1"></label></div><button type="button" disabled>Link record</button></section>
+    </main>
+    <script>
+        const search = document.getElementById('preview-search');
+        const filter = document.getElementById('preview-filter');
+        const rows = [...document.querySelectorAll('tr[data-filter]')];
+        function updateRows() {
+            let count = 0;
+            rows.forEach(row => {
+                row.hidden = !row.textContent.toLowerCase().includes(search.value.trim().toLowerCase()) || (filter.value !== '' && row.dataset.filter !== filter.value);
+                if (!row.hidden) count++;
+            });
+            document.getElementById('preview-count').textContent = `${count} of ${rows.length} demonstration records`;
+        }
+        search.addEventListener('input', updateRows);
+        filter.addEventListener('change', updateRows);
+        updateRows();
+    </script>
+</body>
+</html>

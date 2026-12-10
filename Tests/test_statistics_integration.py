@@ -42,8 +42,8 @@ def fake_year(year):
 class StatisticsRouteTests(unittest.TestCase):
 
     def setUp(self):
+        # The page is Admin-only: sign in a fake Admin for each request.
         app = Flask(__name__)
-
         @app.before_request
         def sign_in():
             g.identity = SimpleNamespace(user_id=1, session_version=1)
