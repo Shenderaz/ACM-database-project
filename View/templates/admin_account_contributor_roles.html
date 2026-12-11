@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Contributor Roles | {{ org.shortName }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_persissions.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_secondary.css') }}">
+</head>
+<body>
+    {% include '_admin_header.html' %}
+    <main class="admin-main">
+        <div class="admin-heading">
+            <div><h2>{{ account.full_name }} — Contributor Roles</h2><p>Manage contributor assignments for this account.</p></div>
+            <div class="secondary-actions">
+                {% if 'users.manage_permissions' in effective_permissions %}<a class="admin-return" href="{{ url_for('admin.account_permission_details', target_user_id=account.id) }}">Account Permissions</a>{% endif %}
+                <a class="admin-return" href="{{ url_for('admin.contributors') }}">Contributor Management</a>
+                <a class="admin-return" href="{{ url_for('admin.contributor_accounts') }}">Back to Accounts</a>
+            </div>
+        </div>
+        {% for category, message in contributor_messages %}<p class="permission-feedback {{ category }}" role="status">{{ message }}</p>{% endfor %}
+        <section class="secondary-panel">
+            <h3>Account Information</h3>
+            <p>{{ account.username }} · {{ account.email }}</p>
+            <p>Status: {{ account.account_status }} · Core roles: {{ account.roles | join(', ') or 'Unassigned' }}</p>
+            {% if assignment_warning %}<p class="permission-description">{{ assignment_warning }}</p>{% endif %}
+        </section>
+        <section class="secondary-panel">
+            <h3>Assigned Contributor Roles</h3>
+            <p>Only one role can be primary. Changing the primary designation does not change permission grants.</p>
+            {% for role in assigned_roles %}
+                <div class="permission-reference-row">
+                    <div><strong>{{ role.name }}</strong><small>{{ role.staffing_type }} · {{ 'Active' if role.is_active else 'Inactive' }}{% if role.is_primary %} · Primary{% endif %}</small><p>{{ role.description or '' }}</p></div>
+                    {% if not account.is_current_user %}
+                        <form class="permission-override-form" method="post" action="{{ url_for('admin.change_account_contributor_role', target_user_id=account.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ contributor_csrf_token }}">
+                            <input type="hidden" name="role_id" value="{{ role.id }}">
+                            {% if role.is_primary %}<button name="action" value="clear_primary">Clear Primary</button>{% elif not assignment_warning and role.is_active %}<button name="action" value="primary">Make Primary</button>{% endif %}
+                            <button name="action" value="remove">Remove Role</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% else %}<p>No contributor roles assigned.</p>{% endfor %}
+        </section>
+        <section class="secondary-panel">
+            <h3>Available Contributor Roles</h3>
+            {% if not assignment_warning %}
+                <label>Search roles<input type="search" id="role-search" placeholder="Role name or description"></label>
+                {% for role in available_roles %}
+                    <div class="permission-reference-row available-role">
+                        <div><strong>{{ role.name }}</strong><small>{{ role.staffing_type }}</small><p>{{ role.description or '' }}</p></div>
+                        <form class="permission-override-form" method="post" action="{{ url_for('admin.change_account_contributor_role', target_user_id=account.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ contributor_csrf_token }}">
+                            <input type="hidden" name="role_id" value="{{ role.id }}">
+                            <button name="action" value="assign">Assign Role</button>
+                        </form>
+                    </div>
+                {% else %}<p>No unassigned active contributor roles available.</p>{% endfor %}
+                <p id="role-empty" hidden>No matching roles.</p>
+            {% else %}<p>New assignments are unavailable for this account.</p>{% endif %}
+        </section>
+    </main>
+    <script>
+        const search = document.getElementById('role-search');
+        if (search) {
+            search.addEventListener('input', () => {
+                const query = search.value.trim().toLowerCase();
+                let matches = 0;
+                document.querySelectorAll('.available-role').forEach(row => {
+                    const visible = row.textContent.toLowerCase().includes(query);
+                    row.style.display = visible ? '' : 'none';
+                    if (visible) matches++;
+                });
+                document.getElementById('role-empty').hidden = matches !== 0;
+            });
+        }
+    </script>
+</body>
+</html>

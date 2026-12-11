@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protected Permissions | {{ org.shortName }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_users_page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_persissions.css') }}">
+</head>
+<body>
+    {% include '_admin_header.html' %}
+    <main class="admin-main">
+        <div class="admin-heading">
+            <div><h2>Protected Permissions</h2><p>Review permissions reserved for administrative authorization.</p></div>
+            <a class="admin-return" href="{{ url_for('admin.permissions') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Roles &amp; Permissions</a>
+        </div>
+        <section class="users-panel permission-panel">
+            <h2>How protected permissions work</h2>
+            <p class="permission-description">Protected permissions cannot be granted through contributor roles or individual account overrides. Access requires administrative authorization and the applicable permission. This page is read-only; core role grants shown here do not represent an individual account's effective access.</p>
+        </section>
+        <section class="permission-reference" aria-label="Protected permissions">
+            {% for module, module_permissions in permissions | groupby('module') %}
+            <details class="users-panel permission-panel" open>
+                <summary class="permission-role-heading"><strong>{{ module | replace('_', ' ') | title }}</strong><span>{{ module_permissions | length }} protected</span></summary>
+                <div class="permission-reference-list">
+                    {% for permission in module_permissions %}
+                    <div class="permission-reference-row">
+                        <div>
+                            <strong>{{ permission.description or permission.name }}</strong>
+                            <small>{{ permission.name }} · Protected</small>
+                            <small>Core role grants: {% for role in roles if permission.name in grants[role.name] %}{{ role.name }}{% if not loop.last %}, {% endif %}{% else %}None{% endfor %}</small>
+                        </div>
+                        <span class="permission-state denied">Not individually grantable</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </details>
+            {% else %}<p>No protected permissions configured.</p>{% endfor %}
+        </section>
+    </main>
+</body>
+</html>

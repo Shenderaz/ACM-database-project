@@ -2,11 +2,14 @@
 from contextlib import contextmanager
 from mysql.connector import IntegrityError
 from mysql.connector.errorcode import ER_DUP_ENTRY
-from Logic.authorization import require_transaction_permission
+from Logic.authorization import require_transaction_permission, require_admin
 from Logic.logic_utils import (logic_transaction, ValidationError, AuthorizationError,
                                NotFoundError, ConflictError)
 from Model.contributor_role_model import ContributorRole, ContributorCategory
 from Model.user_model import User
+from Model.user_profile_model import UserProfile
+from Model.role_model import Role
+from Model.permission_model import Permission
 from Model.restriction_model import PersonRestriction
 from Model.audit_model import AuditLog, AuditAction, AuditEntity
 
@@ -64,6 +67,25 @@ def _eligible(target, connection):
     if PersonRestriction.is_user_restricted(target, 'Volunteer', connection=connection):
         raise AuthorizationError('User is restricted from volunteer participation.')
     # Model additionally enforces Volunteer/Admin authorization role.
+
+
+def get_contributor_management_page(user_id, session_version):
+    with logic_transaction() as connection:
+        allowed = set()
+        for permission in (MANAGE, ASSIGN, PERMISSIONS):
+            try:
+                require_admin(user_id, session_version, permission, connection=connection)
+            except AuthorizationError:
+                continue
+            allowed.add(permission)
+
+        if not allowed:
+            raise AuthorizationError('You do not have permission to perform this action.')
+
+        return {
+            'contributor_access': allowed,
+            'contributor_roles': ContributorRole.get_all(active_only=False, connection=connection)
+        }
 
 
 def get_contributor_categories(user_id, session_version):
@@ -210,3 +232,46 @@ def set_contributor_role_permission(user_id, session_version, role_id, permissio
             _audit(c, user_id, 'CONTRIBUTOR_PERMISSION_GRANTED' if granted else 'CONTRIBUTOR_PERMISSION_REVOKED',
                    'CONTRIBUTOR_ROLE_PERMISSION', role_id, new={'permission_name': permission_name})
         return changed
+
+
+def get_contributor_permission_page(user_id, session_version, role_id):
+    with _authorized(user_id, session_version, PERMISSIONS) as c:
+        role = _existing(ContributorRole, role_id, c)
+        grants = {p['name'] for p in ContributorRole.get_permissions(role_id, connection=c)}
+        own_role = any(r['id'] == role_id for r in ContributorRole.get_user_roles(user_id, connection=c))
+        permissions = []
+        for permission in Permission.get_all(connection=c):
+            name = permission['name']
+            eligible = bool(permission['contributor_assignable']) and not Permission.is_protected_permission(name)
+            granted = name in grants
+            if eligible or granted:
+                permissions.append(dict(permission, granted=granted,
+                    title=name.split('.', 1)[-1].replace('_', ' ').title(),
+                    can_grant=eligible and bool(role['is_active']) and not own_role))
+        return {'role': role, 'permissions': permissions, 'own_role': own_role}
+
+
+def get_account_contributor_page(user_id, session_version, target_user_id):
+    with _authorized(user_id, session_version, ASSIGN, target_user_id) as c:
+        target = _existing(User, target_user_id, c)
+        profile = UserProfile.get_by_user_id(target_user_id, connection=c) or {}
+        roles = Role.get_user_role_names(target_user_id, connection=c)
+        assigned = ContributorRole.get_user_roles(target_user_id, connection=c)
+        assigned_ids = {role['id'] for role in assigned}
+        reason = None
+        if user_id == target_user_id:
+            reason = 'You cannot modify your own contributor assignments.'
+        elif target['account_status'] != 'Active' or not target['email_verified_at']:
+            reason = 'New assignments require an active, verified account.'
+        elif not any(role in roles for role in ('Volunteer', 'Admin')):
+            reason = 'New assignments require a Volunteer or Admin core role.'
+        elif PersonRestriction.is_user_restricted(target_user_id, 'Volunteer', connection=c):
+            reason = 'This account is restricted from volunteer participation.'
+        return {
+            'account': dict(id=target_user_id, username=target['username'], email=target['email'],
+                full_name=' '.join(filter(None, (profile.get('first_name'), profile.get('last_name')))) or target['username'],
+                account_status=target['account_status'], roles=roles, is_current_user=user_id == target_user_id),
+            'assigned_roles': assigned,
+            'available_roles': [role for role in ContributorRole.get_all(connection=c) if role['id'] not in assigned_ids],
+            'assignment_warning': reason
+        }

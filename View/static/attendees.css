@@ -604,3 +604,66 @@ form footer button[type="submit"]:hover {
     margin-left: 0;
   }
 }
+
+
+/* Registration page layout corrections */
+
+.register-attendee {
+  color: var(--text);
+  font-family: "Outfit", sans-serif;
+}
+
+.register-attendee > header {
+  flex-wrap: wrap;
+  color: var(--cream);
+}
+
+.register-attendee > header > div {
+  min-width: 0;
+}
+
+.register-attendee > header p {
+  color: var(--cream);
+  margin-bottom: 0;
+}
+
+.register-attendee > header > .back-link {
+  border-color: var(--cream);
+  color: var(--cream);
+}
+
+.register-attendee > header > .back-link:hover {
+  background: var(--cream);
+  color: var(--green-dark);
+}
+
+.register-attendee fieldset,
+.register-attendee fieldset > div {
+  min-width: 0;
+}
+
+.register-attendee form footer {
+  flex-wrap: wrap;
+}
+
+.register-attendee form footer button,
+.register-attendee form footer .cancel-link {
+  min-height: 44px;
+  margin-bottom: 0;
+}
+
+.register-attendee input[type="radio"] {
+  flex-shrink: 0;
+  padding: 0;
+}
+
+@media (max-width: 640px) {
+  .register-attendee > header > .back-link {
+    align-self: flex-start;
+    white-space: normal;
+  }
+
+  .register-attendee form {
+    padding: 16px;
+  }
+}

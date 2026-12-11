@@ -1,4 +1,4 @@
-/* ---------- Roles and Permissions Preview ---------- */
+/* ---------- Roles and Permissions ---------- */
 .permission-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 24px; }
 .permission-panel { margin-bottom: 24px; }
 .permission-panel h2 { font-family: var(--serif); color: var(--green-dark); font-size: 24px; padding: 20px 20px 0; }
@@ -14,3 +14,69 @@
 .permission-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 16px 20px; color: #58645d; font-size: 13px; flex-wrap: wrap; }
 .permission-actions button { font: inherit; padding: 10px 18px; border: 1px solid var(--line); border-radius: 7px; background: var(--cream); color: #58645d; cursor: not-allowed; }
 @media (max-width: 700px) { .permission-summary, .permission-filters { grid-template-columns: 1fr; } }
+
+.permission-tools { margin-top: 0; }
+.permission-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 600px) { .permission-grid { grid-template-columns: 1fr; } }
+
+.permission-link { text-decoration: none; }
+.permission-link:hover { border-color: var(--green); }
+.permission-role-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px; min-height: 44px; cursor: pointer; color: var(--green-dark); }
+.permission-role-heading::after { content: "+"; font-size: 22px; }
+.permission-panel[open] .permission-role-heading::after { content: "−"; }
+.permission-role-heading span { margin-left: auto; font-size: 14px; }
+.permission-reference-list { padding: 0 20px 20px; }
+.permission-reference-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.permission-reference-row div { min-width: 0; overflow-wrap: anywhere; }
+.permission-reference-row small { display: block; margin-top: 5px; color: #58645d; }
+@media (max-width: 600px) { .permission-reference-row { align-items: flex-start; flex-direction: column; gap: 8px; } .permission-role-heading { padding: 16px; } .permission-reference-list { padding: 0 16px 16px; } }
+
+
+.permission-override-actions {
+    display: grid;
+    gap: 12px;
+    justify-items: end;
+}
+
+.permission-override-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px;
+}
+
+.permission-override-form label {
+    display: grid;
+    gap: 6px;
+    font-size: 14px;
+}
+
+.permission-override-form select,
+.permission-override-form button {
+    min-height: 44px;
+    padding: 9px 12px;
+    border: 1px solid #777;
+    border-radius: 7px;
+    background: white;
+    font: inherit;
+}
+
+.permission-override-form button {
+    cursor: pointer;
+}
+
+.permission-feedback {
+    padding: 12px 16px;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+}
+
+.permission_success { color: #24633c; }
+.permission_error { color: #a12d25; }
+
+@media (max-width: 600px) {
+    .permission-override-actions {
+        justify-items: start;
+        width: 100%;
+    }
+}

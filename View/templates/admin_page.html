@@ -23,13 +23,13 @@
         <section class="admin-tools"><h2>Administration Tools</h2><div class="admin-tool-grid">
             {% for name,description,icon,endpoint,permission in [
                 ('User Management','Review accounts and individual account details.','bi-people','admin.users','users.manage'),
-                ('Volunteer Applications','Review volunteer applications and decisions.','bi-clipboard-check','admin.applications','users.manage'),
+                ('Volunteer Applications','Review volunteer applications and decisions.','bi-clipboard-check','admin.applications','users.approve'),
                 ('Roles & Permissions','Review roles and individual permissions.','bi-shield-lock','admin.permissions','users.manage_permissions'),
                 ('Participation Restrictions','Review participation restrictions and history.','bi-slash-circle','admin.restrictions','users.restrict'),
                 ('Audit Log','Review administrative activity.','bi-clock-history','admin.audit','users.manage'),
                 ('Account Links','Review account associations with person records.','bi-link-45deg','admin.account_links','users.manage'),
-                ('Contributor Management','Review contributor roles and assignments.','bi-person-gear','admin.contributors','users.manage_permissions')] %}
-                {% if permission in effective_permissions %}<a class="admin-tool secondary-tool" href="{{ url_for(endpoint) }}"><span class="admin-icon green"><i class="bi {{ icon }}" aria-hidden="true"></i></span><h3>{{ name }}</h3><p>{{ description }}</p><span class="admin-tool-status">Open page <i class="bi bi-arrow-right" aria-hidden="true"></i></span></a>{% endif %}
+                ('Contributor Management','Review contributor roles and assignments.','bi-person-gear','admin.contributors','contributors.manage_roles')] %}
+                {% if permission in effective_permissions or (endpoint == 'admin.applications' and 'users.reject' in effective_permissions) or (endpoint == 'admin.contributors' and ('contributors.manage_roles' in effective_permissions or 'contributors.assign_roles' in effective_permissions or 'contributors.manage_permissions' in effective_permissions)) %}<a class="admin-tool secondary-tool" href="{{ url_for(endpoint) }}"><span class="admin-icon green"><i class="bi {{ icon }}" aria-hidden="true"></i></span><h3>{{ name }}</h3><p>{{ description }}</p><span class="admin-tool-status">Open page <i class="bi bi-arrow-right" aria-hidden="true"></i></span></a>{% endif %}
             {% endfor %}
         </div></section>
     </main>

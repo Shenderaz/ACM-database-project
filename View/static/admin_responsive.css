@@ -1,0 +1,120 @@
+/* Administration layout and responsive controls */
+.admin-header .admin-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.admin-header .admin-tabs .tab,
+.admin-main .admin-return {
+    box-sizing: border-box;
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.admin-main .admin-heading > div,
+.admin-main .admin-tool,
+.admin-main .secondary-panel,
+.admin-main .permission-panel,
+.admin-main .users-filters label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.admin-main .permission-reference-row > *,
+.admin-main .permission-override-actions,
+.admin-main .permission-override-form,
+.admin-main .secondary-actions {
+    min-width: 0;
+    max-width: 100%;
+}
+.admin-main .secondary-panel input:not([type="checkbox"]):not([type="radio"]),
+.admin-main .secondary-panel select,
+.admin-main .secondary-panel textarea,
+.admin-main .users-filters input,
+.admin-main .users-filters select {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+}
+.admin-main .secondary-panel textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    font: inherit;
+    resize: vertical;
+}
+.admin-main .secondary-panel input[type="checkbox"],
+.admin-main .secondary-panel input[type="radio"] {
+    width: auto;
+}
+.admin-main .secondary-panel button,
+.admin-main .users-filter-actions button,
+.admin-main .permission-override-form button {
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.admin-main .secondary-panel > p + form,
+.admin-main .secondary-panel > p + .permission-reference-row,
+.admin-main .secondary-panel > label + .permission-reference-row {
+    margin-top: 16px;
+}
+.admin-main .permission-role-heading {
+    flex-wrap: wrap;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+.admin-main .account-directory-table {
+    max-width: 100%;
+    overflow-x: auto;
+}
+.admin-main :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+.admin-header a:focus-visible {
+    outline: 2px solid var(--green-dark, #24583d);
+    outline-offset: 2px;
+}
+@media (max-width: 700px) {
+    .admin-main .permission-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .admin-main .admin-heading > div {
+        max-width: 100%;
+    }
+    .admin-main .permission-reference-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .admin-main .permission-override-actions {
+        width: 100%;
+        justify-items: start;
+    }
+    .admin-main .permission-override-form,
+    .admin-main .secondary-actions {
+        flex-wrap: wrap;
+        align-items: stretch;
+    }
+    .admin-main .permission-override-form label,
+    .admin-main .permission-override-form select {
+        max-width: 100%;
+    }
+    .admin-main .users-filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .admin-main .users-pagination {
+        align-items: flex-start;
+    }
+}
+@media (max-width: 420px) {
+    .admin-main .admin-heading .secondary-actions,
+    .admin-main .permission-override-form {
+        flex-direction: column;
+        width: 100%;
+    }
+    .admin-main .admin-heading .secondary-actions .admin-return,
+    .admin-main .permission-override-form button {
+        width: 100%;
+    }
+}
