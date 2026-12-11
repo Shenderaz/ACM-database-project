@@ -12,31 +12,67 @@
 </head>
 <body>
     {% include '_admin_header.html' %}
-    {% set name, username, role, status, verified = account %}
+    {% set profile = account.profile %}
+    {% set permissions = effective_permissions | default([]) %}
     <main class="admin-main">
         <div class="admin-heading">
-            <div><h2>{{ name }}</h2><p>Individual Account Details · {{ username }}</p></div>
+            <div><h2>{{ account.full_name }}</h2><p>Individual Account Details · {{ account.username }}{% if account.is_current_user %} (You){% endif %}</p></div>
             <a class="admin-return" href="{{ url_for('admin.users') }}"><i class="bi bi-arrow-left"></i> User Management</a>
         </div>
-        <p class="preview-note">Interface preview — fictional account. All changes are disabled.</p>
+        {% if role_warning %}
+            <div class="detail-warning" role="alert">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <div>
+                    <strong>Volunteer application approval required.</strong>
+                    <p>{{ role_warning }} <a href="{{ url_for('admin.applications') }}">Review Volunteer Applications</a>.</p>
+                </div>
+            </div>
+        {% endif %}
+        <p class="preview-note">Live account information. Some administrative features are not enabled yet.</p>
         <section class="detail-grid" aria-label="Account details">
             <article class="detail-card">
                 <h3><i class="bi bi-person-circle"></i> Account Information</h3>
                 <dl>
-                    {% for label, value in [('Full name',name),('Username',username),('Email',username ~ '@example.invalid'),('Email verification',verified),('Account status',status)] %}
+                    {% for label, value in [('Account ID', account.id), ('Full name', account.full_name), ('Username', account.username), ('Email', account.email), ('Email verification', 'Verified' if account.email_verified else 'Unverified'), ('Email verified at', account.email_verified_at or 'Not verified'), ('Account status', account.account_status), ('Created at', account.created_at), ('Last login', account.last_login or 'Never')] %}
                         <dt>{{ label }}</dt><dd>{{ value }}</dd>
                     {% endfor %}
                 </dl>
-                <span class="status {{ status | lower }}">{{ status }}</span>
+                <span class="status {{ account.account_status | lower }}">{{ account.account_status }}</span>
             </article>
             <article class="detail-card">
                 <h3><i class="bi bi-person-vcard"></i> Personal Profile</h3>
-                <dl><dt>First name</dt><dd>{{ name.split()[0] }}</dd><dt>Last name</dt><dd>{{ name.split()[-1] }}</dd><dt>Phone</dt><dd>Not supplied</dd><dt>Date of birth</dt><dd>Not supplied</dd><dt>Volunteer interest</dt><dd>Not supplied</dd></dl>
+                {% if profile %}
+                    <dl>
+                        {% for label, value in [('First name', profile.first_name), ('Last name', profile.last_name), ('Phone', profile.phone), ('Phone verification', ('Verified' if profile.phone_verified else 'Unverified') if profile.phone else 'Not supplied'), ('Date of birth', profile.date_of_birth), ('Gender', profile.gender), ('Volunteer interest', 'Yes' if profile.volunteer_interest else 'No')] %}
+                            <dt>{{ label }}</dt><dd>{{ value or 'Not supplied' }}</dd>
+                        {% endfor %}
+                    </dl>
+                {% else %}
+                    <p>No personal profile is available for this account.</p>
+                {% endif %}
             </article>
             <article class="detail-card">
                 <h3><i class="bi bi-shield-lock"></i> Roles &amp; Permissions</h3>
-                <dl><dt>Assigned role</dt><dd>{{ role }}</dd><dt>Effective permissions</dt><dd>Not connected</dd><dt>Individual overrides</dt><dd>Not connected</dd></dl>
-                <div class="detail-actions"><button disabled>Assign role</button><button disabled>Remove role</button></div>
+                <dl><dt>Assigned roles</dt><dd>{{ account.roles | join(', ') or 'Unassigned' }}</dd><dt>Effective permissions</dt><dd>Not connected</dd><dt>Individual overrides</dt><dd>Not connected</dd></dl>
+                {% set can_manage_roles = not account.is_current_user and 'users.assign_roles' in permissions %}
+                {% if account.is_current_user %}
+                    <p>You cannot modify your own roles.</p>
+                {% endif %}
+                <p>Volunteer assignment requires application approval. At least one assigned role must remain.</p>
+                <form class="detail-actions" method="post" action="{{ url_for('admin.change_user_role', target_user_id=account.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ account_csrf_token }}">
+                    <input type="hidden" name="action" value="assign">
+                    {% for role in ['Attendee', 'Volunteer', 'Admin'] %}
+                        <button type="submit" name="role_name" value="{{ role }}" {% if not can_manage_roles or account.account_status != 'Active' or role in account.roles %}disabled{% endif %}>Assign {{ role }}</button>
+                    {% endfor %}
+                </form>
+                <form class="detail-actions" method="post" action="{{ url_for('admin.change_user_role', target_user_id=account.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ account_csrf_token }}">
+                    <input type="hidden" name="action" value="remove">
+                    {% for role in account.roles %}
+                        <button type="submit" name="role_name" value="{{ role }}" {% if not can_manage_roles or account.roles | length <= 1 %}disabled{% endif %}>Remove {{ role }}</button>
+                    {% endfor %}
+                </form>
             </article>
             <article class="detail-card">
                 <h3><i class="bi bi-link-45deg"></i> Linked Person Records</h3>
@@ -45,13 +81,22 @@
             </article>
             <article class="detail-card">
                 <h3><i class="bi bi-shield-exclamation"></i> Participation Restrictions</h3>
-                <p>Restriction history is not connected. No restriction status is inferred from this preview.</p>
+                <p>Restriction history is not connected. Restriction status is not available yet.</p>
                 <div class="detail-actions"><button disabled>Create restriction</button><button disabled>Revoke restriction</button></div>
             </article>
             <article class="detail-card">
                 <h3><i class="bi bi-gear"></i> Account Actions</h3>
-                <p>Account lifecycle controls will be enabled after authorization and integration testing.</p>
-                <div class="detail-actions"><button disabled>Suspend account</button><button disabled>Disable account</button><button disabled>Restore account</button></div>
+                {% if account.is_current_user %}
+                    <p>You cannot suspend or disable your own account.</p>
+                {% else %}
+                    <p>Account status changes preserve existing roles and historical information.</p>
+                {% endif %}
+                <form class="detail-actions" method="post" action="{{ url_for('admin.change_user_status', target_user_id=account.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ account_csrf_token }}">
+                    <button type="submit" name="action" value="suspend" {% if account.is_current_user or account.account_status != 'Active' or 'users.suspend' not in permissions %}disabled{% endif %}>Suspend account</button>
+                    <button type="submit" name="action" value="disable" {% if account.is_current_user or account.account_status not in ['Active', 'Suspended'] or 'users.disable' not in permissions %}disabled{% endif %}>Disable account</button>
+                    <button type="submit" name="action" value="restore" {% if account.is_current_user or account.account_status not in ['Suspended', 'Disabled'] or 'users.restore' not in permissions %}disabled{% endif %}>Restore account</button>
+                </form>
             </article>
             <article class="detail-card detail-wide">
                 <h3><i class="bi bi-clock-history"></i> Recent Account Activity</h3>

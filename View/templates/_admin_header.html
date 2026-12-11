@@ -1,12 +1,14 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='header.css') }}">
 
+<link rel="stylesheet" href="{{ url_for('static', filename='admin_responsive.css') }}">
+
 <header class="header admin-header">
     <div class="header-top">
         <!-- Organization Branding -->
         <div class="brand">
-            <a class="logo" href="{{ url_for('admin.index') }}">
+            {% if 'users.manage' in effective_permissions %}<a class="logo" href="{{ url_for('admin.index') }}">{% else %}<span class="logo">{% endif %}
                 <img src="{{ url_for('static', filename='Logos/ACM_logo.png') }}" alt="{{ org.shortName }} logo">
-            </a>
+            {% if 'users.manage' in effective_permissions %}</a>{% else %}</span>{% endif %}
             <div>
                 <h1>{{ org.shortName }} Administration</h1>
                 <p>Appalachian Community Meal Project</p>
@@ -20,12 +22,14 @@
 
     <!-- Administration Navigation -->
     <nav class="tabs admin-tabs" aria-label="Administration">
+        {% if 'users.manage' in effective_permissions %}
         <a class="tab {% if activeTab == 'overview' %}active{% endif %}"
            href="{{ url_for('admin.index') }}"
            {% if activeTab == 'overview' %}aria-current="page"{% endif %}>
             <i class="bi bi-speedometer2" aria-hidden="true"></i>
             Overview
         </a>
+        {% endif %}
         {% if 'users.manage' in effective_permissions %}
             <a class="tab {% if activeTab == 'users' %}active{% endif %}"
                href="{{ url_for('admin.users') }}"
@@ -34,7 +38,7 @@
                 Users
             </a>
         {% endif %}
-        {% if 'users.manage' in effective_permissions %}
+        {% if 'users.approve' in effective_permissions or 'users.reject' in effective_permissions %}
             <a class="tab {% if activeTab == 'applications' %}active{% endif %}"
                href="{{ url_for('admin.applications') }}"
                {% if activeTab == 'applications' %}aria-current="page"{% endif %}>
@@ -48,6 +52,14 @@
                {% if activeTab == 'permissions' %}aria-current="page"{% endif %}>
                 <i class="bi bi-shield-lock" aria-hidden="true"></i>
                 Permissions
+            </a>
+        {% endif %}
+        {% if 'contributors.manage_roles' in effective_permissions or 'contributors.assign_roles' in effective_permissions or 'contributors.manage_permissions' in effective_permissions %}
+            <a class="tab {% if activeTab == 'contributors' %}active{% endif %}"
+               href="{{ url_for('admin.contributors') }}"
+               {% if activeTab == 'contributors' %}aria-current="page"{% endif %}>
+                <i class="bi bi-person-gear" aria-hidden="true"></i>
+                Contributors
             </a>
         {% endif %}
         {% if 'users.restrict' in effective_permissions %}

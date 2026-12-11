@@ -140,6 +140,142 @@ class AccountManagementIntegrationTests(unittest.TestCase):
     def audit(self, uid):
         return self.read('SELECT * FROM audit_logs WHERE target_user_id=%s ORDER BY id', (uid,))
 
+    def test_admin_summary_counts(self):
+        admin = self.admin()
+        before = self.own(am.get_admin_summary, admin)
+        self.assertEqual(set(before), {'total_users', 'active_accounts',
+                                      'pending_applications', 'active_restrictions'})
+        for value in before.values():
+            self.assertIs(type(value), int)
+            self.assertGreaterEqual(value, 0)
+        uid = self.member()
+        r = self.register('Volunteer')
+        self.conn.start_transaction()
+        try:
+            PersonRestriction.create('User', uid, 'Volunteer', 'Synthetic restriction', admin, self.conn)
+            self.conn.commit()
+        except BaseException:
+            self.conn.rollback()
+            raise
+        expected = dict(before)
+        expected['total_users'] += 2
+        expected['active_accounts'] += 1
+        expected['pending_applications'] += 1
+        expected['active_restrictions'] += 1
+        self.assertEqual(self.own(am.get_admin_summary, admin), expected)
+        self.verified(r)
+        self.own(am.approve_volunteer_application, admin, r.application_id)
+        expected['active_accounts'] += 1
+        expected['pending_applications'] -= 1
+        self.assertEqual(self.own(am.get_admin_summary, admin), expected)
+        self.own(am.suspend_account, admin, r.user_id)
+        expected['active_accounts'] -= 1
+        self.assertEqual(self.own(am.get_admin_summary, admin), expected)
+
+    def test_admin_summary_non_admin(self):
+        uid = self.member()
+        with self.assertRaises(AuthorizationError):
+            self.own(am.get_admin_summary, uid)
+
+    def test_admin_summary_permission_denied(self):
+        admin, actor = self.admin(), self.admin()
+        self.write('INSERT INTO user_permissions (user_id, permission_id, is_allowed, modified_by) SELECT %s,id,FALSE,%s FROM permissions WHERE name=%s',
+                   (actor, admin, 'users.manage'))
+        self.assertEqual(self.cur.rowcount, 1)
+        with self.assertRaises(AuthorizationError):
+            self.own(am.get_admin_summary, actor)
+
+    def test_admin_summary_invalid_session(self):
+        admin = self.admin()
+        with self.assertRaises(AuthenticationError):
+            am.get_admin_summary(admin, self.version(admin)+1)
+
+    def test_admin_users_search_and_fields(self):
+        admin = self.admin()
+        name = self.name()
+        r = self.register(name=name)
+        uid = self.verified(r)
+        for search in (name, name+'@example.invalid'):
+            with self.subTest(search=search):
+                result = self.own(am.get_admin_users, admin, search=search)
+                self.assertEqual(result['pagination']['total_records'], 1)
+                row = result['users'][0]
+                self.assertEqual(row['id'], uid)
+                self.assertEqual(row['email'], name+'@example.invalid')
+                self.assertEqual(row['full_name'], 'Synthetic Account')
+                self.assertEqual(set(row), {'id', 'username', 'email', 'first_name',
+                                            'last_name', 'full_name', 'account_status',
+                                            'email_verified', 'email_verified_at', 'roles',
+                                            'created_at', 'last_login', 'is_current_user'})
+                self.assertNotIn(r.verification_token.raw_token, repr(row))
+        result = self.own(am.get_admin_users, admin, search='Synthetic', page_size=100)
+        self.assertGreaterEqual(result['pagination']['total_records'], 2)
+
+    def test_admin_users_combined_filters(self):
+        admin, uid = self.admin(), self.member()
+        self.own(am.assign_account_role, admin, uid, 'Donor')
+        name = self.user(uid)['username']
+        result = self.own(am.get_admin_users, admin, search=name, account_status='Active',
+                          role_name='Donor', email_verified=True)
+        self.assertEqual(result['pagination']['total_records'], 1)
+        self.assertCountEqual(result['users'][0]['roles'], ['Attendee', 'Donor'])
+        for filters in ({'email_verified': False}, {'role_name': 'Volunteer'},
+                        {'account_status': 'Suspended'}):
+            with self.subTest(filters=filters):
+                result = self.own(am.get_admin_users, admin, search=name, **filters)
+                self.assertEqual(result['users'], [])
+                self.assertEqual(result['pagination']['total_records'], 0)
+        r = self.register('Volunteer')
+        result = self.own(am.get_admin_users, admin, search=self.user(r.user_id)['username'],
+                          account_status='Pending', role_name='Unassigned', email_verified=False)
+        self.assertEqual(result['pagination']['total_records'], 1)
+        self.assertEqual(result['users'][0]['roles'], [])
+
+    def test_admin_users_pagination(self):
+        admin = self.admin()
+        prefix = self.name()
+        names = [prefix[:-2]+suffix for suffix in ('aa', 'bb', 'cc')]
+        self.names.update(names)
+        for name in reversed(names):
+            self.register(name=name)
+        options = dict(search=prefix[:-2], sort='username', page_size=2)
+        first = self.own(am.get_admin_users, admin, **options)
+        last = self.own(am.get_admin_users, admin, page=99, **options)
+        self.assertEqual([row['username'] for row in first['users']], names[:2])
+        self.assertEqual([row['username'] for row in last['users']], names[2:])
+        self.assertEqual(first['pagination']['total_records'], 3)
+        self.assertEqual(first['pagination']['total_pages'], 2)
+        self.assertTrue(first['pagination']['has_next'])
+        self.assertEqual(last['pagination']['page'], 2)
+        self.assertTrue(last['pagination']['has_previous'])
+        self.assertFalse(last['pagination']['has_next'])
+        for sort in ('newest', 'oldest', 'name', 'status', 'last_login'):
+            with self.subTest(sort=sort):
+                result = self.own(am.get_admin_users, admin, search=prefix[:-2], sort=sort)
+                self.assertCountEqual([row['username'] for row in result['users']], names)
+
+    def test_admin_users_access(self):
+        admin, actor = self.admin(), self.member()
+        with self.assertRaises(AuthorizationError):
+            self.own(am.get_admin_users, actor)
+        with self.assertRaises(AuthenticationError):
+            am.get_admin_users(admin, self.version(admin)+1)
+        denied = self.admin()
+        self.write('INSERT INTO user_permissions (user_id, permission_id, is_allowed, modified_by) SELECT %s,id,FALSE,%s FROM permissions WHERE name=%s',
+                   (denied, admin, 'users.manage'))
+        self.assertEqual(self.cur.rowcount, 1)
+        with self.assertRaises(AuthorizationError):
+            self.own(am.get_admin_users, denied)
+
+    def test_admin_users_invalid_parameters(self):
+        admin = self.admin()
+        for filters in ({'page': 0}, {'page_size': 0}, {'page_size': 101},
+                        {'sort': 'invalid'}, {'account_status': 'invalid'},
+                        {'role_name': 'invalid'}, {'email_verified': 'invalid'}):
+            with self.subTest(filters=filters):
+                with self.assertRaises(ValidationError):
+                    self.own(am.get_admin_users, admin, **filters)
+
     def test_registration(self):
         for role in ('Attendee', 'Donor', 'Volunteer'):
             with self.subTest(role=role):

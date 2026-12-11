@@ -15,6 +15,22 @@
   --blue-bg: #cfe1f5;
   --blue-ink: #2f5b8f;
 
+  --border: var(--line);
+  --border-2: #a89d8b;
+  --brown-lt: #765b30;
+  --muted: #6d675d;
+  --green-100: #ddeece;
+  --green-900: var(--green-dark);
+  --blue-100: var(--blue-bg);
+  --blue-900: var(--blue-ink);
+  --amber-100: #fbecc8;
+  --amber-900: #76530e;
+  --rust: #a33d3d;
+  --rust-100: #fce5df;
+  --rust-900: #842d2d;
+  --font-body: var(--sans, "Outfit", system-ui, sans-serif);
+  --font-display: var(--serif, "Playfair Display", Georgia, serif);
+
 }
 * {
   box-sizing: border-box;
@@ -75,7 +91,7 @@ main {
   padding: 40px 38px 80px; 
 }
 .tab.active {
-  background: var(--green);
+  background: var(--cream);
   color: var(--green);
 }
 
@@ -143,7 +159,7 @@ main {
 .chip { padding: 0.15rem 0.4rem; border-radius: 3px; font-size: 0.68rem; font-weight: 700; white-space: nowrap; }
 .chip-free-market     { background: #2d501622; color: #2d5016; }
 .chip-gardening       { background: #3d6b2022; color: #3d6b20; }
-.chip-food-sharing    { background: #8fad6e33; color: #5a7a3a; }
+.chip-food-pantry    { background: #8fad6e33; color: #5a7a3a; }
 .chip-friends-giving  { background: #c4522a22; color: #c4522a; }
 .chip-winter-solstice { background: #6b4e2a22; color: #6b4e2a; }
 .chip-community-event { background: #d4a85333; color: #8a6a1c; }
@@ -203,10 +219,10 @@ main {
   font-size: 0.78rem; font-weight: 700; letter-spacing: normal; text-transform: none;
 }
 .toggle-group input:checked + .toggle { background: var(--green-900); border-color: var(--green-900); color: var(--cream); }
-.toggle-group input:focus-visible + .toggle { outline: 2px solid var(--gold); outline-offset: 2px; }
+.toggle-group input:focus-visible + .toggle { outline: 2px solid var(--gold, #ffc359); outline-offset: 2px; }
 .toggle-group.wrap input:checked + .toggle-free-market     { background: #2d501622; border-color: #2d5016; color: #2d5016; }
 .toggle-group.wrap input:checked + .toggle-gardening       { background: #3d6b2022; border-color: #3d6b20; color: #3d6b20; }
-.toggle-group.wrap input:checked + .toggle-food-sharing    { background: #8fad6e33; border-color: #8fad6e; color: #5a7a3a; }
+.toggle-group.wrap input:checked + .toggle-food-pantry    { background: #8fad6e33; border-color: #8fad6e; color: #5a7a3a; }
 .toggle-group.wrap input:checked + .toggle-friends-giving  { background: #c4522a22; border-color: #c4522a; color: #c4522a; }
 .toggle-group.wrap input:checked + .toggle-winter-solstice { background: #6b4e2a22; border-color: #6b4e2a; color: #6b4e2a; }
 .toggle-group.wrap input:checked + .toggle-community-event { background: #d4a85333; border-color: #d4a853; color: #8a6a1c; }

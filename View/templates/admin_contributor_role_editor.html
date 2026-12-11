@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contributor Management | {{ org.shortName }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_persissions.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_secondary.css') }}">
+</head>
+<body>
+    {% include '_admin_header.html' %}
+    <main class="admin-main">
+        <div class="admin-heading"><div><h2>{{ 'Edit Contributor Role' if role else 'Create Contributor Role' }}</h2><p>Configure role information and staffing.</p></div><a class="admin-return" href="{{ url_for('admin.contributors') }}">Contributor Management</a></div>
+        {% for category, message in contributor_messages %}<p class="permission-feedback {{ category }}" role="status">{{ message }}</p>{% endfor %}
+        <section class="secondary-panel">
+            <form method="post" action="{{ url_for('admin.save_contributor_role', role_id=role.id if role else none) }}">
+                <input type="hidden" name="csrf_token" value="{{ contributor_csrf_token }}">
+                <input type="hidden" name="action" value="save">
+                <div class="secondary-fields">
+                    <label>Role name<input name="name" required value="{{ role.name if role else '' }}"></label>
+                    <label>Staffing type<select name="staffing_type">{% for kind in ['Multiple', 'Single'] %}<option {% if role and role.staffing_type == kind %}selected{% endif %}>{{ kind }}</option>{% endfor %}</select></label>
+                    <label>Description<textarea name="description" rows="4">{{ role.description or '' if role else '' }}</textarea></label>
+                    <label>Staffing notes<textarea name="staffing_notes" rows="4">{{ role.staffing_notes or '' if role else '' }}</textarea></label>
+                </div>
+                <div class="secondary-actions"><button type="submit">Save Role</button></div>
+            </form>
+        </section>
+        {% if role %}
+        <section class="secondary-panel">
+            <h3>Activation Status: {{ 'Active' if role.is_active else 'Inactive' }}</h3>
+            <p>Deactivating a role removes its effective contributor permissions while retaining its assignments.</p>
+            <form method="post" action="{{ url_for('admin.save_contributor_role', role_id=role.id) }}" class="secondary-actions">
+                <input type="hidden" name="csrf_token" value="{{ contributor_csrf_token }}">
+                <button name="action" value="{{ 'deactivate' if role.is_active else 'activate' }}">{{ 'Deactivate' if role.is_active else 'Activate' }} Role</button>
+            </form>
+        </section>
+        <section class="secondary-panel">
+            <h3>Categories</h3>
+            {% set assigned = role.categories | map(attribute='id') | list %}
+            {% for category in categories %}
+            <form class="permission-reference-row secondary-actions" method="post" action="{{ url_for('admin.save_contributor_role', role_id=role.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ contributor_csrf_token }}">
+                <input type="hidden" name="category_id" value="{{ category.id }}">
+                <div>{{ category.name }} ({{ category.category_type }})</div>
+                <button name="action" value="{{ 'remove_category' if category.id in assigned else 'assign_category' }}">{{ 'Remove' if category.id in assigned else 'Assign' }}</button>
+            </form>
+            {% else %}<p>No categories have been created.</p>{% endfor %}
+            <a class="admin-return" href="{{ url_for('admin.contributor_categories') }}">Manage Categories</a>
+        </section>
+        {% endif %}
+    </main>
+</body>
+</html>

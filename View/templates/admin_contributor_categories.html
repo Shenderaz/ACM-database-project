@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contributor Management | {{ org.shortName }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_persissions.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_secondary.css') }}">
+</head>
+<body>
+    {% include '_admin_header.html' %}
+    <main class="admin-main">
+        <div class="admin-heading"><div><h2>Contributor Categories</h2><p>Create and edit organizational categories.</p></div><a class="admin-return" href="{{ url_for('admin.contributors') }}">Contributor Management</a></div>
+        {% for category, message in contributor_messages %}<p class="permission-feedback {{ category }}" role="status">{{ message }}</p>{% endfor %}
+        {% for category in [none] + categories %}
+        <section class="secondary-panel">
+            <h3>{{ category.name if category else 'Create Category' }}</h3>
+            <form method="post" action="{{ url_for('admin.save_contributor_category') }}">
+                <input type="hidden" name="csrf_token" value="{{ contributor_csrf_token }}">
+                {% if category %}<input type="hidden" name="category_id" value="{{ category.id }}">{% endif %}
+                <div class="secondary-fields">
+                    <label>Name<input name="name" required value="{{ category.name if category else '' }}"></label>
+                    <label>Category type<select name="category_type">{% for kind in ['Program', 'Administration'] %}<option {% if category and category.category_type == kind %}selected{% endif %}>{{ kind }}</option>{% endfor %}</select></label>
+                    <label>Description<textarea name="description" rows="3">{{ category.description or '' if category else '' }}</textarea></label>
+                </div>
+                <div class="secondary-actions"><button type="submit">Save Category</button></div>
+            </form>
+        </section>
+        {% endfor %}
+    </main>
+</body>
+</html>

@@ -28,6 +28,7 @@ from Model.user_preferences_model import UserPreferences
 from Model.account_application_model import AccountApplication
 from Model.role_model import Role
 from Model.permission_model import Permission
+from Model.contributor_role_model import ContributorRole
 from Model.restriction_model import PersonRestriction
 from Model.token_model import Token, IssuedToken
 from Model.audit_model import AuditAction, AuditEntity, AuditLog
@@ -754,6 +755,68 @@ def get_admin_users(
     page=1,
     page_size=25
 ):
+    return _get_admin_account_directory(
+        user_id, session_version, search=search,
+        account_status=account_status, role_name=role_name,
+        email_verified=email_verified, sort=sort, page=page,
+        page_size=page_size,
+        permission_name="users.manage"
+    )
+
+
+def get_permission_accounts(
+    user_id,
+    session_version,
+    search="",
+    account_status=None,
+    role_name=None,
+    email_verified=None,
+    sort="newest",
+    page=1,
+    page_size=25
+):
+    return _get_admin_account_directory(
+        user_id, session_version, search=search,
+        account_status=account_status, role_name=role_name,
+        email_verified=email_verified, sort=sort, page=page,
+        page_size=page_size,
+        permission_name="users.manage_permissions"
+    )
+
+
+def get_contributor_accounts(
+    user_id,
+    session_version,
+    search="",
+    account_status=None,
+    role_name=None,
+    email_verified=None,
+    sort="newest",
+    page=1,
+    page_size=25
+):
+    return _get_admin_account_directory(
+        user_id, session_version, search=search,
+        account_status=account_status, role_name=role_name,
+        email_verified=email_verified, sort=sort, page=page,
+        page_size=page_size,
+        permission_name="contributors.assign_roles"
+    )
+
+
+def _get_admin_account_directory(
+    user_id,
+    session_version,
+    search="",
+    account_status=None,
+    role_name=None,
+    email_verified=None,
+    sort="newest",
+    page=1,
+    page_size=25,
+    *,
+    permission_name
+):
     """
     Retrieve a paginated list of user accounts for
     authorized administrative account management.
@@ -774,7 +837,7 @@ def get_admin_users(
         require_admin(
             user_id=user_id,
             session_version=session_version,
-            permission_name="users.manage",
+            permission_name=permission_name,
             connection=connection
         )
 
@@ -1207,6 +1270,95 @@ def get_volunteer_applications(
             offset=offset,
             connection=connection
         )
+
+
+# ADMINISTRATIVE APPLICATION LISTING
+
+def get_admin_volunteer_applications(
+    user_id,
+    session_version,
+    search="",
+    application_status=None,
+    account_status=None,
+    sort="pending_first",
+    page=1,
+    page_size=25
+):
+    """Retrieve application records, counts and pagination for review."""
+
+    with logic_transaction() as connection:
+
+        _require_application_review_access(
+            user_id=user_id,
+            session_version=session_version,
+            connection=connection
+        )
+
+        if type(page) is not int or page < 1:
+
+            raise ValidationError("Page must be a positive integer.")
+
+        if type(page_size) is not int or not 1 <= page_size <= 100:
+
+            raise ValidationError("Page size must be between 1 and 100.")
+
+        if not isinstance(search, str):
+
+            raise ValidationError("Search must be a string.")
+
+        search = search.strip()
+
+        try:
+
+            total_records = AccountApplication.count(
+                search=search,
+                application_status=application_status,
+                account_status=account_status,
+                connection=connection
+            )
+
+            total_pages = max(1, (total_records + page_size - 1) // page_size)
+            page = min(page, total_pages)
+            offset = (page - 1) * page_size
+
+            applications = AccountApplication.get_all(
+                search=search,
+                application_status=application_status,
+                account_status=account_status,
+                sort=sort,
+                limit=page_size,
+                offset=offset,
+                connection=connection
+            )
+
+            summary = AccountApplication.get_status_counts(
+                connection=connection
+            )
+
+        except ValueError as error:
+
+            raise ValidationError(str(error)) from error
+
+        return {
+            "applications": applications,
+            "summary": summary,
+            "pagination": {
+                "page": page,
+                "page_size": page_size,
+                "total_records": total_records,
+                "total_pages": total_pages,
+                "has_previous": page > 1,
+                "has_next": page < total_pages,
+                "first_record": offset + 1 if applications else 0,
+                "last_record": offset + len(applications) if applications else 0
+            },
+            "filters": {
+                "search": search,
+                "application_status": application_status,
+                "account_status": account_status,
+                "sort": sort
+            }
+        }
 
 
 def get_volunteer_application(
@@ -2398,6 +2550,74 @@ def get_account_permission_details(
             target_user_id,
             connection=connection
         )
+
+# ACCOUNT PERMISSION PAGE
+
+def get_account_permission_page(
+    user_id,
+    session_version,
+    target_user_id
+):
+
+    with logic_transaction() as connection:
+
+        require_admin(
+            user_id=user_id,
+            session_version=session_version,
+            permission_name="users.manage_permissions",
+            connection=connection
+        )
+
+        try:
+            User.validate_user_id(target_user_id)
+        except ValueError as error:
+            raise ValidationError(str(error)) from error
+
+        target = User.get_by_id(
+            target_user_id,
+            connection=connection
+        )
+
+        if target is None:
+            raise NotFoundError("Account not found.")
+
+        profile = UserProfile.get_by_user_id(
+            target_user_id,
+            connection=connection
+        ) or {}
+
+        full_name = " ".join(
+            name for name in (
+                profile.get("first_name"),
+                profile.get("last_name")
+            ) if name
+        ).strip() or target["username"]
+
+        return {
+            "account": {
+                "id": target_user_id,
+                "username": target["username"],
+                "email": target["email"],
+                "full_name": full_name,
+                "account_status": target["account_status"],
+                "email_verified": target["email_verified_at"] is not None,
+                "is_current_user": user_id == target_user_id,
+                "roles": Role.get_user_role_names(
+                    target_user_id,
+                    connection=connection
+                )
+            },
+            "contributor_roles": ContributorRole.get_user_roles(
+                target_user_id,
+                active_only=False,
+                connection=connection
+            ),
+            "permissions": Permission.get_permission_details(
+                target_user_id,
+                connection=connection
+            )
+        }
+
 
 # ============================================================
 # INDIVIDUAL PERMISSION OVERRIDE MANAGEMENT
@@ -4596,3 +4816,54 @@ def update_my_admin_view(
         )
 
     return result
+
+
+# CORE ROLE PERMISSION REFERENCE
+
+def get_core_role_permission_reference(user_id, session_version):
+
+    with logic_transaction() as connection:
+
+        require_admin(
+            user_id=user_id,
+            session_version=session_version,
+            permission_name="users.manage_permissions",
+            connection=connection
+        )
+
+        roles = Role.get_all(connection=connection)
+        permissions = Permission.get_all(connection=connection)
+        grants = {
+            role["name"]: {
+                permission["name"]
+                for permission in Permission.get_role_permissions(
+                    role["name"], connection=connection
+                )
+            }
+            for role in roles
+        }
+
+        return {
+            "roles": roles,
+            "permissions": [
+                dict(permission, protected=Permission.is_protected_permission(permission["name"]))
+                for permission in permissions
+            ],
+            "grants": grants
+        }
+
+
+# PROTECTED PERMISSION REFERENCE
+
+def get_protected_permission_reference(user_id, session_version):
+
+    reference = get_core_role_permission_reference(user_id, session_version)
+
+    return {
+        "roles": reference["roles"],
+        "permissions": [
+            permission for permission in reference["permissions"]
+            if permission["protected"]
+        ],
+        "grants": reference["grants"]
+    }

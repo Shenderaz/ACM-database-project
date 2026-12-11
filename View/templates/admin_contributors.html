@@ -6,37 +6,47 @@
     <title>Contributor Management | {{ org.shortName }}</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    {% for stylesheet in ['admin_page.css','admin_users_page.css','admin_secondary.css'] %}<link rel="stylesheet" href="{{ url_for('static', filename=stylesheet) }}">{% endfor %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_persissions.css') }}">
 </head>
 <body>
     {% include '_admin_header.html' %}
     <main class="admin-main">
-        <div class="admin-heading"><div><h2>Contributor Management</h2><p>Review contributor roles, permissions and assignments.</p></div><a class="admin-return" href="{{ url_for('admin.index') }}">Back to Overview</a></div>
-        <p class="preview-note">Interface preview — fictional records only. Changes are disabled.</p>
-        <section class="secondary-panel"><h3>Contributor roles</h3>
-            <div class="secondary-fields"><label>Search roles<input id="preview-search" type="search" placeholder="Role or description"></label><label>Status<select id="preview-filter"><option value="">All statuses</option><option>Active</option><option>Inactive</option></select></label></div>
-            <div class="users-table-wrap"><table class="users-table"><thead><tr><th>Role</th><th>Description</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-            {% for name,description,status in [('Meal Coordinator','Coordinate community meals','Active'),('Inventory Assistant','Support inventory operations','Active'),('Event Assistant','Support event operations','Inactive')] %}<tr data-filter="{{ status }}"><td><strong>{{ name }}</strong></td><td>{{ description }}</td><td>{{ status }}</td><td><div class="secondary-actions"><button type="button" disabled>Edit</button><button type="button" disabled>{{ 'Deactivate' if status == 'Active' else 'Activate' }}</button></div></td></tr>{% endfor %}
-            </tbody></table></div><p class="users-count" id="preview-count" aria-live="polite"></p>
+        <div class="admin-heading">
+            <div><h2>Contributor Management</h2><p>Review contributor roles, permissions and account assignments.</p></div>
+            {% if 'users.manage_permissions' in effective_permissions %}<a class="admin-return" href="{{ url_for('admin.permissions') }}">Roles &amp; Permissions</a>{% endif %}
+        </div>
+        <section class="admin-tools permission-tools" aria-label="Contributor tools">
+            <div class="admin-tool-grid permission-grid">
+                {% if 'contributors.manage_roles' in contributor_access %}
+                    <article class="admin-tool"><h3>Role Management</h3><p>Create and edit roles, staffing details and categories.</p><a class="admin-return" href="{{ url_for('admin.contributor_role_editor') }}">Create Role</a><a class="admin-return" href="{{ url_for('admin.contributor_categories') }}">Manage Categories</a></article>
+                {% endif %}
+                {% if 'contributors.manage_permissions' in contributor_access %}
+                    <article class="admin-tool"><h3>Contributor Permissions</h3><p>Configure permissions granted by contributor roles.</p><span class="admin-tool-status">Select Manage Permissions on a role below.</span></article>
+                {% endif %}
+                {% if 'contributors.assign_roles' in contributor_access %}
+                    <a class="admin-tool permission-link" href="{{ url_for('admin.contributor_accounts') }}"><h3>Account Assignments</h3><p>Find accounts using the searchable account directory.</p><span class="admin-tool-status">Find accounts <i class="bi bi-arrow-right" aria-hidden="true"></i></span></a>
+                {% endif %}
+            </div>
         </section>
-        <section class="secondary-panel"><h3>Create or edit contributor role</h3><div class="secondary-fields"><label>Role name<input placeholder="Role name"></label><label>Description<input placeholder="Role description"></label></div><h3>Illustrative permission selection</h3><div class="secondary-actions">{% for permission in ['events.view_internal','inventory.view','inventory.create'] %}<label><input type="checkbox">{{ permission }}</label>{% endfor %}</div><button type="button" disabled>Save role</button></section>
-        <section class="secondary-panel"><h3>Contributor assignments</h3><div class="secondary-fields"><label>Account username<input placeholder="Account username"></label><label>Contributor role<select><option>Meal Coordinator</option><option>Inventory Assistant</option></select></label></div><label><input type="checkbox">Primary contributor designation</label><div class="secondary-actions"><button type="button" disabled>Assign role</button><button type="button" disabled>Remove assignment</button></div></section>
+        <section class="admin-tools" aria-label="Contributor roles">
+            <h2>Contributor Roles ({{ contributor_roles|length }})</h2>
+            <div class="admin-tool-grid permission-grid">
+                {% for role in contributor_roles %}
+                    <article class="admin-tool">
+                        <h3>{{ role.name }}</h3>
+                        <p>{{ role.description or 'No description provided.' }}</p>
+                        <div>Staffing type: {{ role.staffing_type }}</div>
+                        {% if role.staffing_notes %}<div>{{ role.staffing_notes }}</div>{% endif %}
+                        <span class="admin-tool-status">{{ 'Active' if role.is_active else 'Inactive' }}</span>
+                        {% if 'contributors.manage_roles' in contributor_access %}<a class="admin-return" href="{{ url_for('admin.contributor_role_editor', role_id=role.id) }}">Edit Role</a>{% endif %}
+                        {% if 'contributors.manage_permissions' in contributor_access %}<a class="admin-return" href="{{ url_for('admin.contributor_role_permissions', role_id=role.id) }}">Manage Permissions</a>{% endif %}
+                    </article>
+                {% else %}
+                    <p>No contributor roles have been created.</p>
+                {% endfor %}
+            </div>
+        </section>
     </main>
-    <script>
-        const search = document.getElementById('preview-search');
-        const filter = document.getElementById('preview-filter');
-        const rows = [...document.querySelectorAll('tr[data-filter]')];
-        function updateRows() {
-            let count = 0;
-            rows.forEach(row => {
-                row.hidden = !row.textContent.toLowerCase().includes(search.value.trim().toLowerCase()) || (filter.value !== '' && row.dataset.filter !== filter.value);
-                if (!row.hidden) count++;
-            });
-            document.getElementById('preview-count').textContent = `${count} of ${rows.length} demonstration records`;
-        }
-        search.addEventListener('input', updateRows);
-        filter.addEventListener('change', updateRows);
-        updateRows();
-    </script>
 </body>
 </html>

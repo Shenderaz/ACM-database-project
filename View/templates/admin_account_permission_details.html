@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Permissions | {{ org.shortName }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_users_page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_persissions.css') }}">
+</head>
+<body>
+    {% include '_admin_header.html' %}
+    <main class="admin-main">
+        <div class="admin-heading">
+            <div>
+                <h2>Account Permissions</h2>
+                <p>Review inherited, individual and effective permissions.</p>
+            </div>
+            <a class="admin-return" href="{{ url_for('admin.permission_accounts') }}">Back to Accounts</a>
+        </div>
+        {% for category, message in permission_messages %}
+            <p class="permission-feedback {{ category }}" role="status">{{ message }}</p>
+        {% endfor %}
+        <section class="users-panel permission-panel">
+            <h2>{{ account.full_name }}{% if account.is_current_user %} (You){% endif %}</h2>
+            <div class="permission-reference-list">
+                <div class="permission-reference-row"><div><strong>Username</strong><small>{{ account.username }}</small></div></div>
+                <div class="permission-reference-row"><div><strong>Email</strong><small>{{ account.email }}</small></div><span>{{ 'Verified' if account.email_verified else 'Unverified' }}</span></div>
+                <div class="permission-reference-row"><strong>Account status</strong><span class="status {{ account.account_status | lower }}">{{ account.account_status }}</span></div>
+                <div class="permission-reference-row"><strong>Core roles</strong><span>{{ account.roles | join(', ') or 'Unassigned' }}</span></div>
+            </div>
+        </section>
+        <section class="users-panel permission-panel">
+            <h2>Contributor Roles</h2>
+            <div class="permission-reference-list">
+                {% for role in contributor_roles %}
+                    <div class="permission-reference-row">
+                        <div><strong>{{ role.name }}</strong><small>{{ role.staffing_type }}{% if role.is_primary %} · Primary{% endif %}</small></div>
+                        <span>{{ 'Active' if role.is_active else 'Inactive' }}</span>
+                    </div>
+                {% else %}
+                    <p>No contributor roles assigned.</p>
+                {% endfor %}
+                {% if 'contributors.assign_roles' in effective_permissions %}
+                    <a class="admin-return" href="{{ url_for('admin.account_contributor_roles', target_user_id=account.id) }}">Manage Contributor Roles</a>
+                {% endif %}
+            </div>
+        </section>
+        <section class="users-panel permission-panel">
+            <h2>Effective Permissions</h2>
+            <p class="permission-description">Effective grants shown here are permission-model results; account verification and other access restrictions still apply.</p>
+            {% if account.is_current_user %}
+                <p class="permission-description">You cannot modify your own permission overrides.</p>
+            {% else %}
+                <p class="permission-description">Inherit removes the individual override. Protected permissions and inactive accounts only permit removal of existing overrides.</p>
+            {% endif %}
+            <div class="permission-reference-list">
+                {% for permission in permissions %}
+                    <div class="permission-reference-row">
+                        <div>
+                            <strong>{{ permission.description or permission.name }}</strong>
+                            <small>{{ permission.name }} · {{ permission.module }}{% if permission.protected %} · Protected{% endif %}</small>
+                            <small>Core role: {{ 'Granted' if permission.role_granted else 'Not granted' }} · Contributor: {{ 'Granted' if permission.contributor_granted else 'Not granted' }}</small>
+                            <small>Individual override: {{ 'Inherit' if permission.individual_override is none else ('Allow' if permission.individual_override else 'Deny') }}</small>
+                            <small>Source: {{ permission.source }}</small>
+                        </div>
+                        <div class="permission-override-actions">
+                            <span class="permission-state {{ 'granted' if permission.is_allowed else 'denied' }}">{{ 'Allowed' if permission.is_allowed else 'Denied' }}</span>
+                            {% set can_set = not permission.protected and account.account_status == 'Active' %}
+                            {% if not account.is_current_user and (can_set or permission.individual_override is not none) %}
+                                <form class="permission-override-form" method="post" action="{{ url_for('admin.change_account_permission_override', target_user_id=account.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ permission_csrf_token }}">
+                                    <input type="hidden" name="permission_name" value="{{ permission.name }}">
+                                    <label>Individual override
+                                        <select name="override_state" aria-label="Override for {{ permission.name }}">
+                                            <option value="Inherit" {% if permission.individual_override is none %}selected{% endif %}>Inherit</option>
+                                            {% if can_set %}
+                                                <option value="Allow" {% if permission.individual_override is not none and permission.individual_override %}selected{% endif %}>Allow</option>
+                                                <option value="Deny" {% if permission.individual_override is not none and not permission.individual_override %}selected{% endif %}>Deny</option>
+                                            {% endif %}
+                                        </select>
+                                    </label>
+                                    <button type="submit">{{ 'Save' if can_set else 'Remove Override' }}</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% else %}
+                    <p>No permissions configured.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+</body>
+</html>

@@ -16,46 +16,40 @@
             <div><h2>User Management</h2><p>Review accounts, assigned roles and account status.</p></div>
             <a class="admin-return" href="{{ url_for('admin.index') }}"><i class="bi bi-arrow-left"></i> Overview</a>
         </div>
-        <p class="preview-note"><i class="bi bi-info-circle"></i> Interface preview — all accounts below are fictional. Account changes are disabled.</p>
         <section class="users-panel" aria-label="User accounts">
-            <div class="users-filters">
-                <label>Search accounts<input id="search" type="search" placeholder="Name, username or email"></label>
-                <label>Status<select id="status"><option value="">All statuses</option><option>Active</option><option>Pending</option><option>Suspended</option><option>Disabled</option></select></label>
-                <label>Role<select id="role"><option value="">All roles</option><option>Admin</option><option>Volunteer</option><option>Donor</option><option>Attendee</option></select></label>
-                <label>Email verification<select id="verified"><option value="">All accounts</option><option>Verified</option><option>Unverified</option></select></label>
-            </div>
+            <form class="users-filters" method="get" action="{{ url_for('admin.users') }}">
+                <label>Search accounts<input id="search" name="search" type="search" placeholder="Name, username or email" value="{{ filters.search }}"></label>
+                <label>Status<select id="status" name="account_status"><option value="">All statuses</option>{% for status in ['Active', 'Pending', 'Suspended', 'Disabled'] %}<option value="{{ status }}" {% if filters.account_status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></label>
+                <label>Role<select id="role" name="role_name"><option value="">All roles</option>{% for role in ['Admin', 'Volunteer', 'Donor', 'Attendee', 'Unassigned'] %}<option value="{{ role }}" {% if filters.role_name == role %}selected{% endif %}>{{ role }}</option>{% endfor %}</select></label>
+                <label>Email verification<select id="verified" name="email_verified"><option value="">All accounts</option><option value="true" {% if filters.email_verified is sameas true %}selected{% endif %}>Verified</option><option value="false" {% if filters.email_verified is sameas false %}selected{% endif %}>Unverified</option></select></label>
+                <label>Sort by<select name="sort">{% for value, label in [('newest', 'Newest first'), ('oldest', 'Oldest first'), ('username', 'Username'), ('name', 'Name'), ('status', 'Status'), ('last_login', 'Last login')] %}<option value="{{ value }}" {% if filters.sort == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+                <div class="users-filter-actions"><button type="submit">Apply filters</button><a class="admin-return" href="{{ url_for('admin.users') }}">Reset</a></div>
+            </form>
             <div class="users-table-wrap">
                 <table class="users-table">
                     <thead><tr><th>Name / Username</th><th>Email</th><th>Roles</th><th>Status</th><th>Verification</th><th>Actions</th></tr></thead>
                     <tbody>
-                        
-                        {% for name, username, role, status, verified in accounts %}
-                            <tr data-role="{{ role }}" data-status="{{ status }}" data-verified="{{ verified }}">
-                                <td><strong>{{ name }}</strong><small>{{ username }}</small></td><td>{{ username }}@example.invalid</td><td>{{ role }}</td><td><span class="status {{ status | lower }}">{{ status }}</span></td><td>{{ verified }}</td><td><a class="admin-return" href="{{ url_for('admin.user_details', username=username) }}">View details</a></td>
+                        {% for account in users %}
+                            <tr>
+                                <td><strong>{{ account.full_name }}</strong><small>{{ account.username }}{% if account.is_current_user %} (You){% endif %}</small></td><td>{{ account.email }}</td><td>{{ account.roles | join(', ') or 'Unassigned' }}</td><td><span class="status {{ account.account_status | lower }}">{{ account.account_status }}</span></td><td>{{ 'Verified' if account.email_verified else 'Unverified' }}</td><td><a class="admin-return" href="{{ url_for('admin.user_details', target_user_id=account.id) }}">View details</a></td>
                             </tr>
+                        {% else %}
+                            <tr><td colspan="6" class="users-empty">No matching accounts found.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
-            <p id="result-count" class="users-count" aria-live="polite">6 demonstration accounts</p>
+            {% set verified = '' if filters.email_verified is none else ('true' if filters.email_verified else 'false') %}
+            {% macro page_url(number) %}{{ url_for('admin.users', page=number, search=filters.search, account_status=filters.account_status or '', role_name=filters.role_name or '', email_verified=verified, sort=filters.sort) }}{% endmacro %}
+            <div class="users-pagination">
+                <p id="result-count" class="users-count">Showing {{ pagination.first_record }}–{{ pagination.last_record }} of {{ pagination.total_records }} accounts</p>
+                <nav aria-label="Account pages">
+                    {% if pagination.has_previous %}<a class="admin-return" href="{{ page_url(pagination.page - 1) }}">Previous</a>{% endif %}
+                    <span>Page {{ pagination.page }} of {{ pagination.total_pages }}</span>
+                    {% if pagination.has_next %}<a class="admin-return" href="{{ page_url(pagination.page + 1) }}">Next</a>{% endif %}
+                </nav>
+            </div>
         </section>
     </main>
-    <script>
-        const filters = ['search', 'status', 'role', 'verified'].map(id => document.getElementById(id));
-        const rows = Array.from(document.querySelectorAll('.users-table tbody tr'));
-        function filterAccounts() {
-            const [search, status, role, verified] = filters.map(field => field.value);
-            let count = 0;
-            rows.forEach(row => {
-                const matches = row.textContent.toLowerCase().includes(search.trim().toLowerCase()) &&
-                    (!status || row.dataset.status === status) && (!role || row.dataset.role === role) &&
-                    (!verified || row.dataset.verified === verified);
-                row.hidden = !matches;
-                if (matches) count++;
-            });
-            document.getElementById('result-count').textContent = `${count} of ${rows.length} demonstration accounts`;
-        }
-        filters.forEach(field => field.addEventListener('input', filterAccounts));
-    </script>
 </body>
 </html>

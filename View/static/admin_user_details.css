@@ -8,5 +8,39 @@
 .detail-card dd { overflow-wrap: anywhere; color: var(--green-dark); font-weight: 500; }
 .detail-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .detail-actions button { padding: 9px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--cream); color: #58645d; font: inherit; font-size: 14px; cursor: not-allowed; }
+.detail-actions button:not(:disabled) { background: var(--green); color: var(--white); border-color: var(--green); cursor: pointer; }
+.detail-actions button:not(:disabled):hover { background: var(--green-dark); }
 .detail-wide { grid-column: 1 / -1; }
 @media (max-width: 800px) { .detail-grid { grid-template-columns: 1fr; } }
+
+/* ACCOUNT ROLE WARNING */
+
+.detail-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px 20px;
+    margin: 0 0 18px;
+    background: #fff3cd;
+    border: 1px solid #e6a23c;
+    border-left: 5px solid #d97706;
+    border-radius: 8px;
+    color: #713f12;
+}
+
+.detail-warning > i {
+    font-size: 1.4rem;
+    flex-shrink: 0;
+    color: #92400e;
+}
+
+.detail-warning p {
+    margin: 5px 0 0;
+    color: inherit;
+}
+
+.detail-warning a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+}
