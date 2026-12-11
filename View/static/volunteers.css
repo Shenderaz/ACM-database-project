@@ -15,6 +15,25 @@
   --blue-bg: #cfe1f5;
   --blue-ink: #2f5b8f;
 
+  /* Used by the forms, modals, chips and badges below */
+  --green-900: var(--green);
+  --green-100: #d4edbc;
+  --green-50:  #f0f7e8;
+  --border:    #e8e2d6;
+  --border-2:  #ccc8be;
+  --brown-lt:  #8b6840;
+  --muted:     #b0a898;
+  --rust:      #c4522a;
+  --rust-100:  #fad5c8;
+  --rust-900:  #8a2a0e;
+  --gold:      #d4a853;
+  --amber-100: #fbecc8;
+  --amber-900: #7a5c10;
+  --blue-100:  #c8ddf7;
+  --blue-900:  #1a3a6e;
+
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-body: "Outfit", system-ui, sans-serif;
 }
 * {
   box-sizing: border-box;
@@ -22,9 +41,10 @@
 /* ───── Base ───── */
 
 body {
- min-height: 100vh;
+  min-height: 100vh;
   background: var(--cream);
   color: var(--ink);
+  font-family: var(--font-body);
 }
 h1, h2, h3, p { margin: 0; }
 a { color: inherit; text-decoration: none; }
@@ -73,10 +93,6 @@ main {
   max-width: 1500px;
   margin: 0 auto;
   padding: 40px 38px 80px; 
-}
-.tab.active {
-  background: var(--green);
-  color: var(--green);
 }
 
 /* ───── Flash messages ───── */

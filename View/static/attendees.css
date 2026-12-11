@@ -20,6 +20,8 @@
   --soft-gray: #f0ece4;
   --text: #1a1a14;
   --muted: #8b8478;
+  --ink: #1c1c1c;
+  --sans: "Outfit", system-ui, sans-serif;
 }
 
 * {

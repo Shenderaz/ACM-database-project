@@ -5,10 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ "Edit Attendee" if mode == "edit" else "Register Attendee" }} · AMC Dashboard</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='attendees.css') }}">
 </head>
 <body>
-{% include "_attendee_header.html" %}
+{% include "_header.html" %}
 
 <section class="register-attendee">
   <header>
