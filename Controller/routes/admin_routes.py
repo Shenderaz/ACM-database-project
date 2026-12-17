@@ -13,6 +13,10 @@ from Logic.contributor_management import (get_contributor_management_page, get_c
     set_contributor_role_category, get_contributor_permission_page,
     set_contributor_role_permission, get_account_contributor_page,
     assign_contributor_role, remove_contributor_role, set_primary_contributor_role)
+from Logic.organization_settings import (
+    get_organization_settings,
+    update_organization_settings
+)
 from Logic.logic_utils import AuthenticationError, AuthorizationError, ValidationError, NotFoundError, ConflictError
 
 
@@ -831,3 +835,87 @@ def change_account_contributor_role(target_user_id):
         flash("Contributor assignment updated." if changed else "No changes were needed.", "permission_success")
 
     return redirect(url_for("admin.account_contributor_roles", target_user_id=target_user_id), code=303)
+
+
+# ORGANIZATION SETTINGS
+
+@admin_bp.get("/settings/")
+def organization_settings():
+
+    authorize_admin("organization.manage_settings")
+
+    identity = g.identity
+
+    try:
+
+        settings = get_organization_settings(
+            user_id=identity.user_id,
+            session_version=identity.session_version
+        )
+
+    except AuthenticationError:
+
+        abort(401)
+
+    except AuthorizationError:
+
+        abort(403)
+
+    return page(
+        "admin_organization_settings.html",
+        active_tab="settings",
+        settings=settings,
+        organization_csrf_token=csrf_token(),
+        organization_messages=get_flashed_messages(
+            with_categories=True,
+            category_filter=["organization_success", "organization_error"]
+        )
+    )
+
+
+@admin_bp.post("/settings/")
+def save_organization_settings():
+
+    authorize_admin("organization.manage_settings")
+
+    check_csrf()
+
+    identity = g.identity
+
+    if any(field not in request.form for field in (
+        "support_email", "support_phone", "support_contact_visible", "support_status"
+    )) or request.form["support_contact_visible"] not in ("true", "false"):
+
+        abort(400)
+
+    try:
+
+        changed = update_organization_settings(
+            user_id=identity.user_id,
+            session_version=identity.session_version,
+            support_email=request.form["support_email"],
+            support_phone=request.form["support_phone"],
+            support_contact_visible=request.form["support_contact_visible"] == "true",
+            support_status=request.form["support_status"]
+        )
+
+    except AuthenticationError:
+
+        abort(401)
+
+    except AuthorizationError:
+
+        abort(403)
+
+    except ValidationError as error:
+
+        flash(str(error), "organization_error")
+
+    else:
+
+        flash(
+            "Organization settings saved." if changed else "No changes were needed.",
+            "organization_success"
+        )
+
+    return redirect(url_for("admin.organization_settings"), code=303)

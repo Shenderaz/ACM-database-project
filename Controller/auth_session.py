@@ -13,7 +13,7 @@ from functools import wraps
 from flask import abort, g, redirect, request, session, url_for
 
 from Logic.authentication import validate_session
-from Logic.logic_utils import AuthenticationError
+from Logic.logic_utils import AccountAccessDenied, AuthenticationError
 from Model.role_model import Role
 from Model.user_model import User
 from Model.user_profile_model import UserProfile
@@ -37,7 +37,8 @@ def start_session(result):
 
 def end_session():
     session.clear()
-    for name in ("auth_identity", "auth_user", "identity", "header_user"):
+    for name in ("auth_identity", "auth_user", "identity", "header_user",
+                 "permissions", "account_access_denied"):
         g.pop(name, None)
 
 
@@ -66,6 +67,9 @@ def current_identity():
     if user_id is not None:
         try:
             g.auth_identity = validate_session(user_id, session_version)
+        except AccountAccessDenied as error:
+            session.clear()
+            g.account_access_denied = error.account_status
         except AuthenticationError:
             session.clear()
 
@@ -141,6 +145,8 @@ def login_required(view):
     def wrapped(*args, **kwargs):
         identity = current_identity()
         if identity is None:
+            if g.get("account_access_denied"):
+                abort(401)
             return redirect(url_for("auth.login_form"))
         if not identity.has_full_access:
             return redirect(url_for("auth.account_status"))

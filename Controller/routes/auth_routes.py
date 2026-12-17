@@ -1,4 +1,4 @@
-from flask import Blueprint, g, redirect, render_template, request, url_for
+from flask import Blueprint, g, make_response, redirect, render_template, request, url_for
 
 from Controller.auth_session import (
     check_csrf,
@@ -24,7 +24,8 @@ from Logic.authentication import (
     MIN_PASSWORD_LENGTH,
     authenticate_user,
 )
-from Logic.logic_utils import AuthenticationError, LogicError, ValidationError
+from Logic.logic_utils import AccountAccessDenied, AuthenticationError, LogicError, ValidationError
+from Logic.organization_settings import get_public_support_contact
 from Model.user_profile_model import GENDER_OPTIONS
 
 auth_bp = Blueprint("auth", __name__)
@@ -66,12 +67,25 @@ def login_page(error=None, identifier="", status=200):
     ), status
 
 
+def account_access_denied_page(account_status):
+    support = get_public_support_contact()
+    response = make_response(render_template(
+        "account_access_denied.html",
+        account_status=account_status,
+        support=support,
+    ), 403)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 # Login page. Users who are already signed in skip straight to their page.
 @auth_bp.get("/")
 def login_form():
     identity = current_identity()
     if identity is not None:
         return redirect(landing_url(identity))
+    if g.get("account_access_denied"):
+        return account_access_denied_page(g.account_access_denied)
     return login_page()
 
 
@@ -91,9 +105,11 @@ def login():
 
     try:
         result = authenticate_user(identifier, password)
+    except AccountAccessDenied as err:
+        end_session()
+        return account_access_denied_page(err.account_status)
     except AuthenticationError as err:
-        # Always the same generic message, whatever went wrong: unknown
-        # account, wrong password, or a suspended/disabled/rejected account.
+        # Unknown accounts, wrong passwords and rejected accounts stay generic.
         return login_page(str(err), identifier, 401)
 
     start_session(result)
@@ -182,6 +198,8 @@ def register():
 def account_status():
     identity = current_identity()
     if identity is None:
+        if g.get("account_access_denied"):
+            return account_access_denied_page(g.account_access_denied)
         return redirect(url_for("auth.login_form"))
     if identity.has_full_access:
         return redirect(landing_url(identity))

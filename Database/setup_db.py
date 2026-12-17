@@ -41,7 +41,13 @@ from Database.run_sql_file import (
     validate_attendee_profile_structure,
     EVENT_SUBSCRIPTION_MIGRATION,
     update_event_subscriptions,
-    validate_event_subscription_structure
+    validate_event_subscription_structure,
+    ORGANIZATION_SETTINGS_MIGRATION,
+    update_organization_settings,
+    validate_organization_settings_structure,
+    SUPPORT_AVAILABILITY_MIGRATION,
+    update_support_availability,
+    validate_support_availability_structure
 )
 
 
@@ -483,6 +489,7 @@ def validate_database_structure(cursor):
         "person_restrictions",
         "audit_logs",
         "user_event_preferences",
+        "organization_settings",
         "notifications",
         "notification_deliveries",
         "password_reset_tokens",
@@ -802,6 +809,25 @@ def validate_database_structure(cursor):
             "has not been completed."
         )
 
+    validate_support_availability_structure(cursor)
+
+    if not migration_exists(cursor, SUPPORT_AVAILABILITY_MIGRATION):
+
+        raise RuntimeError("Support availability migration is incomplete.")
+
+    # Validate organization settings
+
+    validate_organization_settings_structure(cursor)
+
+    if not migration_exists(
+        cursor,
+        ORGANIZATION_SETTINGS_MIGRATION
+    ):
+
+        raise RuntimeError(
+            "Organization settings migration is incomplete."
+        )
+
     # ----------------------------------------
     # Validate inventory JSON column
     # ----------------------------------------
@@ -932,7 +958,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[1/12] Creating database tables...")
+        print("[1/14] Creating database tables...")
         print("-" * 60)
 
         # Verify the environment before creating
@@ -969,7 +995,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[2/11] Initializing migration tracking...")
+        print("[2/14] Initializing migration tracking...")
         print("-" * 60)
 
         create_migration_tracking_table(
@@ -983,7 +1009,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[3/11] Checking event migrations...")
+        print("[3/14] Checking event migrations...")
         print("-" * 60)
 
         update_events_table(
@@ -997,7 +1023,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[4/11] Checking inventory migrations...")
+        print("[4/14] Checking inventory migrations...")
         print("-" * 60)
 
         update_inventory_tables(
@@ -1015,7 +1041,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[5/11] Checking inventory JSON migration...")
+        print("[5/14] Checking inventory JSON migration...")
         print("-" * 60)
 
         migrate_inventory_categories_to_json(
@@ -1029,7 +1055,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[6/11] Checking account migrations...")
+        print("[6/14] Checking account migrations...")
         print("-" * 60)
 
         update_account_tables(
@@ -1043,7 +1069,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[7/11] Checking donation precision migration...")
+        print("[7/14] Checking donation precision migration...")
         print("-" * 60)
 
         update_donation_precision(cursor)
@@ -1055,7 +1081,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[8/11] Checking account seed data...")
+        print("[8/14] Checking account seed data...")
         print("-" * 60)
 
         # The seed function manages its own transaction.
@@ -1073,7 +1099,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[9/11] Checking person access permission migration...")
+        print("[9/14] Checking person access permission migration...")
         print("-" * 60)
 
         update_person_access_permissions(cursor)
@@ -1085,7 +1111,7 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[10/12] Checking attendee profile migration...")
+        print("[10/14] Checking attendee profile migration...")
         print("-" * 60)
 
         update_attendee_profile_fields(cursor)
@@ -1097,19 +1123,37 @@ def setup_database():
         # ----------------------------------------
 
         print()
-        print("[11/12] Checking individual event subscription migration...")
+        print("[11/14] Checking individual event subscription migration...")
         print("-" * 60)
 
         update_event_subscriptions(cursor)
 
         conn.commit()
 
+        # STEP 12: Apply organization settings migration
+
+        print()
+        print("[12/14] Checking organization settings migration...")
+
+        update_organization_settings(cursor)
+
+        conn.commit()
+
         # ----------------------------------------
-        # STEP 12: Validate database structure
+        # STEP 13: Apply support availability migration
+
+        print()
+        print("[13/14] Checking support availability migration...")
+
+        update_support_availability(cursor)
+
+        conn.commit()
+
+        # STEP 14: Validate database structure
         # ----------------------------------------
 
         print()
-        print("[12/12] Validating database structure...")
+        print("[14/14] Validating database structure...")
         print("-" * 60)
 
         validate_database_structure(

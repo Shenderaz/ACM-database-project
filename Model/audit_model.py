@@ -148,6 +148,10 @@ class AuditAction:
     ATTENDEE_ACCOUNT_LINKED = "ATTENDEE_ACCOUNT_LINKED"
     ATTENDEE_ACCOUNT_UNLINKED = "ATTENDEE_ACCOUNT_UNLINKED"
 
+    # Organization settings
+
+    ORGANIZATION_SETTINGS_UPDATED = "ORGANIZATION_SETTINGS_UPDATED"
+
     # General record management
 
     RECORD_CREATED = "RECORD_CREATED"
@@ -166,6 +170,8 @@ class AuditAction:
 class AuditEntity:
 
     USER = "User"
+
+    ORGANIZATION_SETTINGS = "OrganizationSettings"
 
     USER_PROFILE = "UserProfile"
     USER_PREFERENCES = "UserPreferences"
@@ -352,6 +358,13 @@ ALLOWED_AUDIT_FIELDS = frozenset({
     "restricted_by",
     "created_at",
     "updated_at",
+
+    # Organization settings
+
+    "support_email",
+    "support_phone",
+    "support_contact_visible",
+    "support_status",
 
     # General system information
 
