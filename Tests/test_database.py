@@ -11,7 +11,9 @@ from Database.database import (
 
 from Database.run_sql_file import (
     normalize_check_clause,
-    normalize_notification_check_clause
+    normalize_notification_check_clause,
+    validate_organization_settings_structure,
+    validate_support_availability_structure
 )
 
 
@@ -66,6 +68,7 @@ REQUIRED_TABLES = {
     "person_restrictions",
     "audit_logs",
     "user_event_preferences",
+    "organization_settings",
     "notifications",
     "notification_deliveries",
     "password_reset_tokens",
@@ -86,7 +89,10 @@ REQUIRED_MIGRATIONS = {
     "009_event_inventory_integrity",
     "010_donation_precision",
     "011_person_access_permissions",
-    "012_attendee_profile_fields"
+    "012_attendee_profile_fields",
+    "013_individual_event_subscriptions",
+    "014_organization_settings",
+    "015_support_availability"
 }
 
 REQUIRED_ROLES = {
@@ -2850,8 +2856,8 @@ class TestInitialSeedBaseline(DatabaseTestCase):
 
         expected_counts = {
             "roles": 4,
-            "permissions": 49,
-            "role_permissions": 80,
+            "permissions": 50,
+            "role_permissions": 81,
             "contributor_categories": 5,
             "contributor_roles": 21,
             "contributor_role_categories": 31,
@@ -2975,6 +2981,29 @@ class TestInitialSeedBaseline(DatabaseTestCase):
 # ============================================================
 # MAIN TEST EXECUTION
 # ============================================================
+
+class TestOrganizationSettings(DatabaseTestCase):
+
+    def test_organization_settings_structure(self):
+
+        validate_organization_settings_structure(
+            self.cursor
+        )
+
+    def test_support_availability_structure(self):
+
+        validate_support_availability_structure(self.cursor)
+
+    def test_organization_permission_is_protected(self):
+
+        from Model.permission_model import Permission
+
+        self.assertTrue(
+            Permission.is_protected_permission(
+                "organization.manage_settings"
+            )
+        )
+
 
 if __name__ == "__main__":
 

@@ -4919,3 +4919,236 @@ def update_event_subscriptions(cursor):
 # ============================================================
 # END OF DATABASE MIGRATION FUNCTIONS
 # ============================================================
+
+# ORGANIZATION SETTINGS MIGRATION
+
+ORGANIZATION_SETTINGS_MIGRATION = "014_organization_settings"
+
+
+def validate_organization_settings_structure(cursor):
+
+    validate_migration_database(cursor)
+    cursor.execute("""
+        SELECT column_name, column_type, is_nullable, column_key
+        FROM information_schema.columns
+        WHERE table_schema = %s AND table_name = 'organization_settings'
+    """, (DATABASE_NAME,))
+
+    columns = {row[0]: row[1:] for row in cursor.fetchall()}
+
+    expected = {
+        "id": ("int", "NO"),
+        "support_email": ("varchar(255)", "YES"),
+        "support_phone": ("varchar(30)", "YES"),
+        "updated_by": ("int", "YES"),
+        "updated_at": ("datetime", "NO")
+    }
+
+    for name, definition in expected.items():
+
+        if columns.get(name, ())[:2] != definition:
+
+            raise RuntimeError(f"Invalid organization settings column: {name}")
+
+    if [name for name, row in columns.items() if row[2] == "PRI"] != ["id"]:
+
+        raise RuntimeError("Invalid organization settings primary key.")
+
+    if not foreign_key_exists(cursor, "organization_settings", "updated_by", "users"):
+
+        raise RuntimeError("Missing organization settings foreign key.")
+    cursor.execute("""
+        SELECT tc.constraint_name, tc.enforced, cc.check_clause
+        FROM information_schema.table_constraints tc
+        JOIN information_schema.check_constraints cc
+          ON cc.constraint_schema = tc.constraint_schema
+         AND cc.constraint_name = tc.constraint_name
+        WHERE tc.table_schema = %s AND tc.table_name = 'organization_settings'
+          AND tc.constraint_type = 'CHECK'
+    """, (DATABASE_NAME,))
+
+    checks = {name: re.sub(r"[\s`()]+", "", clause.lower())
+              for name, enforced, clause in cursor.fetchall() if enforced == "YES"}
+
+    if checks.get("chk_organization_singleton") != "id=1":
+
+        raise RuntimeError("Missing enforced organization singleton check.")
+
+    if checks.get("chk_organization_contact") != (
+        "support_emailisnotnullandchar_lengthtrimsupport_email>0"
+        "orsupport_phoneisnotnullandchar_lengthtrimsupport_phone>0"
+    ):
+
+        raise RuntimeError("Invalid organization contact check.")
+
+    cursor.execute("SELECT id, support_email, support_phone FROM organization_settings")
+
+    rows = cursor.fetchall()
+
+    if len(rows) != 1 or rows[0][0] != 1 or not any(
+        value and value.strip() for value in rows[0][1:]
+    ):
+
+        raise RuntimeError("Invalid organization settings record.")
+    cursor.execute("""
+        SELECT module, contributor_assignable FROM permissions
+        WHERE name = 'organization.manage_settings'
+    """)
+
+    if cursor.fetchone() != ("Administration", 0):
+
+        raise RuntimeError("Invalid organization settings permission.")
+    cursor.execute("""
+        SELECT r.name FROM role_permissions rp
+        JOIN roles r ON r.id = rp.role_id
+        JOIN permissions p ON p.id = rp.permission_id
+        WHERE p.name = 'organization.manage_settings'
+    """)
+
+    if cursor.fetchall() != [("Admin",)]:
+
+        raise RuntimeError("Organization settings permission must belong to Admin only.")
+
+
+def update_organization_settings(cursor):
+    """Run after schema creation and account seeding; caller commits."""
+
+    validate_migration_database(cursor)
+
+    if not migration_exists(cursor, ACCOUNT_SEED_MIGRATION):
+
+        raise RuntimeError("Account seed must be completed first.")
+    cursor.execute("""
+        SELECT table_name, engine FROM information_schema.tables
+        WHERE table_schema = %s
+    """, (DATABASE_NAME,))
+
+    engines = dict(cursor.fetchall())
+
+    for table in ("organization_settings", "roles", "permissions",
+                  "role_permissions", "users", "user_roles", "schema_migrations"):
+
+        if (engines.get(table) or "").upper() != "INNODB":
+
+            raise RuntimeError(f"Organization settings requires InnoDB: {table}")
+
+    if migration_exists(cursor, ORGANIZATION_SETTINGS_MIGRATION):
+
+        validate_organization_settings_structure(cursor)
+
+        return False
+
+    cursor.execute("SELECT id FROM roles WHERE name = 'Admin' FOR UPDATE")
+
+    admin = cursor.fetchone()
+
+    if admin is None:
+
+        raise RuntimeError("Admin role not found.")
+
+    cursor.execute("SELECT id FROM organization_settings FOR UPDATE")
+
+    if cursor.fetchall():
+
+        raise RuntimeError("Unexpected organization settings before migration.")
+    cursor.execute("""
+        INSERT INTO organization_settings (id, support_email)
+        VALUES (1, 'support@acm.example.invalid')
+    """)
+    cursor.execute("""
+        INSERT INTO permissions (name, module, description, contributor_assignable)
+        VALUES ('organization.manage_settings', 'Administration',
+                'Manage organization-wide settings and public contact information.', FALSE)
+    """)
+
+    permission_id = cursor.lastrowid
+    cursor.execute("""
+        INSERT INTO role_permissions (role_id, permission_id) VALUES (%s, %s)
+    """, (admin[0], permission_id))
+    cursor.execute("""
+        UPDATE users SET session_version = session_version + 1
+        WHERE id IN (SELECT user_id FROM user_roles WHERE role_id = %s)
+    """, (admin[0],))
+
+    validate_organization_settings_structure(cursor)
+
+    record_migration(cursor, ORGANIZATION_SETTINGS_MIGRATION)
+
+    return True
+
+
+# SUPPORT AVAILABILITY MIGRATION
+
+SUPPORT_AVAILABILITY_MIGRATION = "015_support_availability"
+
+
+def validate_support_availability_structure(cursor):
+
+    validate_migration_database(cursor)
+
+    cursor.execute("""
+        SELECT column_name, column_type, is_nullable, column_default
+        FROM information_schema.columns
+        WHERE table_schema = %s AND table_name = 'organization_settings'
+    """, (DATABASE_NAME,))
+
+    columns = {row[0]: row[1:] for row in cursor.fetchall()}
+
+    if columns.get("support_contact_visible") != ("tinyint(1)", "NO", "1"):
+
+        raise RuntimeError("Invalid support visibility column.")
+
+    if columns.get("support_status") != (
+        "enum('Available','Temporarily Down','Unavailable')", "NO", "Available"
+    ):
+
+        raise RuntimeError("Invalid support status column.")
+
+    cursor.execute("""
+        SELECT support_contact_visible, support_status
+        FROM organization_settings WHERE id = 1
+    """)
+
+    row = cursor.fetchone()
+
+    if row is None or row[0] not in (0, 1) or row[1] not in (
+        "Available", "Temporarily Down", "Unavailable"
+    ):
+
+        raise RuntimeError("Invalid support availability settings.")
+
+
+def update_support_availability(cursor):
+
+    validate_migration_database(cursor)
+
+    if not migration_exists(cursor, ORGANIZATION_SETTINGS_MIGRATION):
+
+        raise RuntimeError("Organization settings migration must be completed first.")
+
+    if migration_exists(cursor, SUPPORT_AVAILABILITY_MIGRATION):
+
+        validate_support_availability_structure(cursor)
+
+        return False
+
+    if not column_exists(cursor, "organization_settings", "support_contact_visible"):
+
+        cursor.execute("""
+            ALTER TABLE organization_settings
+            ADD COLUMN support_contact_visible BOOLEAN NOT NULL DEFAULT TRUE
+        """)
+
+    if not column_exists(cursor, "organization_settings", "support_status"):
+
+        cursor.execute("""
+            ALTER TABLE organization_settings
+            ADD COLUMN support_status ENUM('Available', 'Temporarily Down', 'Unavailable')
+                NOT NULL DEFAULT 'Available'
+        """)
+
+    validate_support_availability_structure(cursor)
+
+    record_migration(cursor, SUPPORT_AVAILABILITY_MIGRATION)
+
+    return True

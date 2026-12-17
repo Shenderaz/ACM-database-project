@@ -78,5 +78,13 @@
                 Audit Log
             </a>
         {% endif %}
+        {% if 'organization.manage_settings' in effective_permissions %}
+            <a class="tab {% if activeTab == 'settings' %}active{% endif %}"
+               href="{{ url_for('admin.organization_settings') }}"
+               {% if activeTab == 'settings' %}aria-current="page"{% endif %}>
+                <i class="bi bi-gear" aria-hidden="true"></i>
+                Settings
+            </a>
+        {% endif %}
     </nav>
 </header>

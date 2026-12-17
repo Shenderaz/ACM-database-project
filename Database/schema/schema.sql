@@ -1241,3 +1241,27 @@ CREATE TABLE IF NOT EXISTS contribution_surveys (
   FOREIGN KEY (donor_id) REFERENCES donors(id) ON DELETE SET NULL,
   INDEX idx_survey_submitted_at (submitted_at)
 );
+
+-- ORGANIZATION SETTINGS
+
+CREATE TABLE IF NOT EXISTS organization_settings (
+    id INT NOT NULL PRIMARY KEY,
+
+    support_email VARCHAR(255) NULL,
+    support_phone VARCHAR(30) NULL,
+    support_contact_visible BOOLEAN NOT NULL DEFAULT TRUE,
+    support_status ENUM('Available', 'Temporarily Down', 'Unavailable') NOT NULL DEFAULT 'Available',
+
+    updated_by INT NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_organization_singleton CHECK (id = 1),
+
+    CONSTRAINT chk_organization_contact CHECK (
+        (support_email IS NOT NULL AND CHAR_LENGTH(TRIM(support_email)) > 0)
+        OR (support_phone IS NOT NULL AND CHAR_LENGTH(TRIM(support_phone)) > 0)
+    ),
+
+    CONSTRAINT fk_organization_updated_by FOREIGN KEY (updated_by)
+        REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;

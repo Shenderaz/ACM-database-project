@@ -25,6 +25,19 @@ class AuthenticationError(LogicError):
     """
 
 
+class AccountAccessDenied(AuthenticationError):
+    """A verified login or recently invalidated session is restricted."""
+
+    def __init__(self, account_status):
+
+        if account_status not in ("Suspended", "Disabled"):
+
+            raise ValueError("Invalid restricted account status.")
+
+        self.account_status = account_status
+        super().__init__("Account access is restricted.")
+
+
 class AuthorizationError(LogicError):
     """
     Raised when an operation is not permitted.

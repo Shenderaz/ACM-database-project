@@ -3,7 +3,7 @@ from dataclasses import FrozenInstanceError, asdict
 from unittest.mock import Mock, patch
 
 from Logic import authentication as auth
-from Logic.logic_utils import AuthenticationError, ValidationError
+from Logic.logic_utils import AccountAccessDenied, AuthenticationError, ValidationError
 
 
 # ============================================================
@@ -148,6 +148,32 @@ class TestAuthentication(unittest.TestCase):
         self.connection.commit.assert_not_called()
         self.update_last_login.assert_not_called()
         self.assertEqual(self.connection.rollback.call_count, 6)
+
+    def test_restricted_login_status(self):
+        for status in ("Suspended", "Disabled"):
+            with self.subTest(status=status):
+                self.get_by_id.return_value = dict(self.record, account_status=status)
+                with self.assertRaises(AccountAccessDenied) as error:
+                    self.login()
+                self.assertEqual(error.exception.account_status, status)
+        self.update_last_login.assert_not_called()
+
+    def test_restricted_wrong_password_stays_generic(self):
+        self.get_for_authentication.return_value = dict(self.record, account_status="Suspended")
+        self.verify_password.return_value = False
+        with self.assertRaises(AuthenticationError) as error:
+            self.login()
+        self.assertIs(type(error.exception), AuthenticationError)
+
+    def test_recent_restricted_session(self):
+        for status in ("Suspended", "Disabled"):
+            self.get_by_id.return_value = dict(self.record, account_status=status, session_version=4)
+            with self.assertRaises(AccountAccessDenied) as error:
+                auth.validate_session(42, 3)
+            self.assertEqual(error.exception.account_status, status)
+            with self.assertRaises(AuthenticationError) as stale:
+                auth.validate_session(42, 2)
+            self.assertIs(type(stale.exception), AuthenticationError)
 
     def test_deleted_account_during_login(self):
         self.get_by_id.return_value = None

@@ -20,7 +20,8 @@ PERMISSION_COLUMNS = """
 PROTECTED_PERMISSION_PREFIXES = (
     "users.",
     "contributors.",
-    "audit."
+    "audit.",
+    "organization."
 )
 
 

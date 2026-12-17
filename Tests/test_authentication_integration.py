@@ -9,7 +9,7 @@ from Logic.authentication import (
     hash_password,
     validate_session
 )
-from Logic.logic_utils import AuthenticationError
+from Logic.logic_utils import AccountAccessDenied, AuthenticationError
 from Model.audit_model import AuditLog
 
 
@@ -150,6 +150,28 @@ class AuthenticationIntegrationTests(unittest.TestCase):
                 self.set_status(status)
                 with self.assertRaises(AuthenticationError):
                     authenticate_user(self.username, self.PASSWORD)
+
+    def test_restricted_login_and_restoration(self):
+
+        for status in ("Suspended", "Disabled"):
+            with self.subTest(status=status):
+                self.set_status("Active")
+                result = authenticate_user(self.username, self.PASSWORD)
+                self.cursor.execute("UPDATE users SET account_status = %s, session_version = session_version + 1 WHERE id = %s", (status, self.user_id))
+                self.connection.commit()
+                with self.assertRaises(AccountAccessDenied) as error:
+                    validate_session(self.user_id, result.session_version)
+                self.assertEqual(error.exception.account_status, status)
+                with self.assertRaises(AccountAccessDenied):
+                    authenticate_user(self.username, self.PASSWORD)
+                with self.assertRaises(AuthenticationError) as wrong:
+                    authenticate_user(self.username, "incorrect")
+                self.assertIs(type(wrong.exception), AuthenticationError)
+                self.cursor.execute("UPDATE users SET account_status = 'Active', session_version = session_version + 1 WHERE id = %s", (self.user_id,))
+                self.connection.commit()
+                self.assertTrue(authenticate_user(self.username, self.PASSWORD).has_full_access)
+                with self.assertRaises(AuthenticationError):
+                    validate_session(self.user_id, result.session_version)
 
     def test_session_invalidation(self):
 

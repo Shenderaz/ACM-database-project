@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organization Settings | {{ org.shortName }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_secondary.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin_organization_settings.css') }}">
+</head>
+<body>
+    {% include '_admin_header.html' %}
+    <main class="admin-main">
+        <div class="admin-heading">
+            <div>
+                <h2>Organization Settings</h2>
+                <p>Manage organization-wide settings and public contact information.</p>
+            </div>
+            {% if 'users.manage' in effective_permissions %}
+                <a class="admin-return" href="{{ url_for('admin.index') }}">Administration Overview</a>
+            {% endif %}
+        </div>
+
+        <section class="secondary-panel organization-panel" aria-labelledby="support-heading">
+            <h3 id="support-heading">Support Contact Information</h3>
+            <p id="support-help">These details are saved even when public visibility is disabled. At least one contact method is required.</p>
+
+            {% for category, message in organization_messages %}
+                <p class="organization-feedback {{ category }}" role="{{ 'alert' if category == 'organization_error' else 'status' }}">{{ message }}</p>
+            {% endfor %}
+
+            <form class="organization-form" method="post" action="{{ url_for('admin.save_organization_settings') }}" aria-describedby="support-help">
+                <input type="hidden" name="csrf_token" value="{{ organization_csrf_token }}">
+                <label for="support-email">Support Email
+                    <input id="support-email" name="support_email" type="email" maxlength="255" value="{{ settings.support_email or '' }}">
+                </label>
+                <label for="support-phone">Support Phone
+                    <input id="support-phone" name="support_phone" type="tel" maxlength="30" value="{{ settings.support_phone or '' }}">
+                </label>
+                <p class="organization-note">Use a public organization contact, not private personal information. The example.invalid email is a placeholder and cannot receive mail.</p>
+                <label for="support-status">Support Availability
+                    <select id="support-status" name="support_status" required>
+                        {% for status in ('Available', 'Temporarily Down', 'Unavailable') %}
+                            <option value="{{ status }}"{% if settings.support_status == status %} selected{% endif %}>{{ status }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label for="support-visibility">Public Contact Visibility
+                    <select id="support-visibility" name="support_contact_visible" required>
+                        <option value="true"{% if settings.support_contact_visible %} selected{% endif %}>Display contact information</option>
+                        <option value="false"{% if not settings.support_contact_visible %} selected{% endif %}>Hide contact information</option>
+                    </select>
+                </label>
+                <p class="organization-note">Availability is shown independently of contact visibility. Hidden contact details remain saved.</p>
+                <div class="organization-actions">
+                    <button type="submit"><i class="bi bi-check-lg" aria-hidden="true"></i> Save Settings</button>
+                </div>
+            </form>
+            <div class="organization-metadata">
+                <p>Last updated: {{ settings.updated_at or 'Not yet updated' }}{% if settings.updated_at %} UTC{% endif %}</p>
+                <p>Updated by: {% if settings.updated_by %}Account #{{ settings.updated_by }}{% else %}System or unavailable{% endif %}</p>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

@@ -356,5 +356,87 @@ class TestPreferences(AccountManagementFixture):
         am.Role.assign_role.assert_not_called()
 
 
+class TestOrganizationSettings(unittest.TestCase):
+
+    def setUp(self):
+        from Logic import organization_settings as settings
+        self.settings = settings
+        self.connection = Mock(in_transaction=True)
+        self.current = dict(id=1, support_email='old@example.invalid',
+                            support_phone=None, support_contact_visible=True, support_status="Available", updated_by=7, updated_at=None)
+        for name in ('OrganizationSettings', 'AuditLog', 'require_transaction_permission'):
+            patcher = patch.object(settings, name)
+            setattr(self, name, patcher.start())
+            self.addCleanup(patcher.stop)
+        patcher = patch('Logic.logic_utils.get_connection', return_value=self.connection)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.OrganizationSettings.get.return_value = self.current
+        self.OrganizationSettings.validate_contact.return_value = ('new@example.invalid', None)
+        self.OrganizationSettings.update.return_value = True
+
+    def test_public_contact_excludes_metadata(self):
+        self.assertEqual(self.settings.get_public_support_contact(),
+                         dict(support_email='old@example.invalid', support_phone=None, support_contact_visible=True, support_status='Available'))
+        self.require_transaction_permission.assert_not_called()
+
+    def test_hidden_contact(self):
+        self.current.update(support_contact_visible=False, support_status='Temporarily Down')
+        self.assertEqual(self.settings.get_public_support_contact(), dict(
+            support_email=None, support_phone=None,
+            support_contact_visible=False, support_status='Temporarily Down'))
+
+    def test_admin_read_requires_permission(self):
+        self.assertEqual(self.settings.get_organization_settings(7, 3), self.current)
+        self.require_transaction_permission.assert_called_once_with(
+            user_id=7, session_version=3, permission_name='organization.manage_settings',
+            connection=self.connection, admin_required=True)
+
+    def test_update_and_audit(self):
+        self.assertTrue(self.settings.update_organization_settings(7, 3, 'new@example.invalid', None, support_contact_visible=True, support_status='Available'))
+        self.OrganizationSettings.update.assert_called_once_with(
+            support_email='new@example.invalid', support_phone=None,
+            updated_by=7, connection=self.connection,
+            support_contact_visible=True, support_status="Available")
+        self.AuditLog.record_changes.assert_called_once_with(
+            action=self.settings.AuditAction.ORGANIZATION_SETTINGS_UPDATED,
+            entity_type=self.settings.AuditEntity.ORGANIZATION_SETTINGS,
+            old_values=dict(support_email='old@example.invalid', support_phone=None, support_contact_visible=True, support_status='Available'),
+            new_values=dict(support_email='new@example.invalid', support_phone=None, support_contact_visible=True, support_status='Available'),
+            connection=self.connection, performed_by=7, entity_id=1)
+        self.connection.commit.assert_called_once_with()
+
+    def test_unchanged_contact(self):
+        self.OrganizationSettings.validate_contact.return_value = ('old@example.invalid', None)
+        self.assertFalse(self.settings.update_organization_settings(7, 3, 'old@example.invalid', None, support_contact_visible=True, support_status='Available'))
+        self.OrganizationSettings.update.assert_not_called()
+        self.AuditLog.record_changes.assert_not_called()
+
+    def test_denied_update(self):
+        from Logic.logic_utils import AuthorizationError
+        self.require_transaction_permission.side_effect = AuthorizationError('Denied')
+        with self.assertRaises(AuthorizationError):
+            self.settings.update_organization_settings(7, 3, 'new@example.invalid', None, support_contact_visible=True, support_status='Available')
+        self.OrganizationSettings.get.assert_not_called()
+        self.OrganizationSettings.update.assert_not_called()
+        self.AuditLog.record_changes.assert_not_called()
+        self.connection.rollback.assert_called_once_with()
+
+    def test_invalid_contact(self):
+        from Logic.logic_utils import ValidationError
+        self.OrganizationSettings.validate_contact.side_effect = ValueError('Invalid contact')
+        with self.assertRaises(ValidationError):
+            self.settings.update_organization_settings(7, 3, '', '', support_contact_visible=False, support_status='Unavailable')
+        self.OrganizationSettings.update.assert_not_called()
+        self.connection.rollback.assert_called_once_with()
+
+    def test_audit_failure_rolls_back(self):
+        self.AuditLog.record_changes.side_effect = RuntimeError('Audit failed')
+        with self.assertRaisesRegex(RuntimeError, 'Audit failed'):
+            self.settings.update_organization_settings(7, 3, 'new@example.invalid', None, support_contact_visible=True, support_status='Available')
+        self.connection.rollback.assert_called_once_with()
+        self.connection.commit.assert_not_called()
+
+
 if __name__ == '__main__':
     unittest.main()

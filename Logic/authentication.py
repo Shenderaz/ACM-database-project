@@ -8,6 +8,7 @@ from werkzeug.security import (
 )
 
 from Logic.logic_utils import (
+    AccountAccessDenied,
     AuthenticationError,
     ValidationError,
     logic_transaction
@@ -166,8 +167,15 @@ def authenticate_user(identifier, password):
             or current["session_version"] != record["session_version"]
             or current["username"] != record["username"]
             or current["email"] != record["email"]
-            or current["account_status"] not in LOGIN_ACCOUNT_STATUSES
         ):
+
+            raise AuthenticationError(INVALID_CREDENTIALS)
+
+        if current["account_status"] in ("Suspended", "Disabled"):
+
+            raise AccountAccessDenied(current["account_status"])
+
+        if current["account_status"] not in LOGIN_ACCOUNT_STATUSES:
 
             raise AuthenticationError(INVALID_CREDENTIALS)
 
@@ -197,6 +205,14 @@ def validate_session(user_id, session_version, connection=None):
         raise AuthenticationError(INVALID_SESSION)
 
     record = User.get_by_id(user_id, connection=connection)
+
+    if (
+        record is not None
+        and record["account_status"] in ("Suspended", "Disabled")
+        and record["session_version"] == session_version + 1
+    ):
+
+        raise AccountAccessDenied(record["account_status"])
 
     if (
         record is None
